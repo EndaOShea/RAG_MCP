@@ -40,7 +40,6 @@ if ! codex exec \
   --cd "$repo_root" \
   --model gpt-5.4 \
   --sandbox workspace-write \
-  --ask-for-approval never \
   --ephemeral \
   "$(cat "$prompt_file")" >"$log_file" 2>&1; then
   echo "doc-keeper hook: Codex run failed; see $log_file" >&2
