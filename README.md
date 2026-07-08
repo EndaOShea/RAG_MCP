@@ -146,6 +146,8 @@ Install dependencies:
 npm install
 ```
 
+Use Node 22 or newer.
+
 Run checks:
 
 ```sh
@@ -157,6 +159,12 @@ Build:
 
 ```sh
 npm run build
+```
+
+Run the TypeScript server directly during development:
+
+```sh
+npm run dev
 ```
 
 Run locally without Docker:

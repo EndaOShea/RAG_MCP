@@ -18,6 +18,7 @@ Generated output goes to `dist/` and should not be edited directly.
 ## Build, Test, and Development Commands
 
 - `npm install`: install dependencies.
+- `npm run dev`: run the TypeScript server directly with `tsx` for local development.
 - `npm run build`: compile TypeScript to `dist/`.
 - `npm test`: build and run all tests in `dist/test/*.test.js`.
 - `npm run validate:data`: build and validate `data/knowledge.json` against Zod schemas.
@@ -32,6 +33,7 @@ For VPS-style local execution, prefer Docker or Docker Compose.
 Use strict TypeScript with ES modules. Keep code readable and explicit.
 
 - Use 2-space indentation.
+- Target Node.js 22 or newer.
 - Use `camelCase` for variables/functions and `PascalCase` for exported types/schemas.
 - Name schema exports with a `Schema` suffix, for example `RagPatternSchema`.
 - Keep MCP tools small and delegate logic to `src/core/`.
