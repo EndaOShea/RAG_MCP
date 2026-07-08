@@ -1,0 +1,62 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+if [[ "${CODEX_DOC_KEEPER_SKIP:-}" == "1" ]]; then
+  exit 0
+fi
+
+if ! command -v codex >/dev/null 2>&1; then
+  echo "doc-keeper hook: codex command not found; skipping documentation update." >&2
+  exit 0
+fi
+
+repo_root="$(git rev-parse --show-toplevel)"
+cd "$repo_root"
+
+prompt_file=".codex/prompts/doc-keeper-after-commit.md"
+log_file=".git/doc-keeper-post-commit.log"
+
+if [[ ! -f "$prompt_file" ]]; then
+  echo "doc-keeper hook: missing $prompt_file; skipping documentation update." >&2
+  exit 0
+fi
+
+doc_paths=()
+[[ -e README.md ]] && doc_paths+=(README.md)
+[[ -e AGENTS.md ]] && doc_paths+=(AGENTS.md)
+[[ -d docs/superpowers/plans ]] && doc_paths+=(docs/superpowers/plans)
+
+if [[ "${#doc_paths[@]}" -eq 0 ]]; then
+  exit 0
+fi
+
+if ! git diff --quiet -- "${doc_paths[@]}" || ! git diff --cached --quiet -- "${doc_paths[@]}"; then
+  echo "doc-keeper hook: documentation already has uncommitted changes; skipping automatic update." >&2
+  exit 0
+fi
+
+echo "doc-keeper hook: running Codex documentation update for latest commit..." >&2
+if ! codex exec \
+  --cd "$repo_root" \
+  --model gpt-5.4 \
+  --sandbox workspace-write \
+  --ask-for-approval never \
+  --ephemeral \
+  "$(cat "$prompt_file")" >"$log_file" 2>&1; then
+  echo "doc-keeper hook: Codex run failed; see $log_file" >&2
+  exit 0
+fi
+
+if git diff --quiet -- "${doc_paths[@]}"; then
+  echo "doc-keeper hook: no documentation changes needed." >&2
+  exit 0
+fi
+
+git add -- "${doc_paths[@]}"
+if git diff --cached --quiet; then
+  echo "doc-keeper hook: no staged documentation changes." >&2
+  exit 0
+fi
+
+CODEX_DOC_KEEPER_SKIP=1 git commit -m "Update docs for latest commit" >/dev/null
+echo "doc-keeper hook: committed documentation updates." >&2

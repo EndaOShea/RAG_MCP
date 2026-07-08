@@ -1,0 +1,289 @@
+[
+  {
+    "id": "faiss",
+    "name": "FAISS",
+    "summary": "A local vector similarity library for efficient dense retrieval, especially useful for embedded or custom systems.",
+    "deployment": [
+      "local",
+      "embedded"
+    ],
+    "metadataFiltering": "partial",
+    "hybridSearch": "no",
+    "quantization": "yes",
+    "hnsw": "yes",
+    "gpuSupport": "yes",
+    "bestFor": [
+      "local prototypes",
+      "custom retrieval services",
+      "high-control indexing"
+    ],
+    "cautions": [
+      "not a full database",
+      "metadata and persistence need surrounding code"
+    ],
+    "operationsNotes": [
+      "Own backup and metadata store separately.",
+      "Good fit when you want library-level control."
+    ],
+    "citations": [
+      {
+        "title": "FAISS Documentation",
+        "url": "https://faiss.ai/"
+      }
+    ],
+    "confidence": "high",
+    "lastReviewed": "2026-07-08"
+  },
+  {
+    "id": "qdrant",
+    "name": "Qdrant",
+    "summary": "Open-source vector database with payload filtering, HNSW indexing, and local/server deployment options.",
+    "deployment": [
+      "local",
+      "server",
+      "managed"
+    ],
+    "metadataFiltering": "yes",
+    "hybridSearch": "partial",
+    "quantization": "yes",
+    "hnsw": "yes",
+    "gpuSupport": "partial",
+    "bestFor": [
+      "Docker deployments",
+      "metadata-heavy RAG",
+      "local-to-cloud migration"
+    ],
+    "cautions": [
+      "hybrid setups may need sparse vectors or companion lexical search depending on design"
+    ],
+    "operationsNotes": [
+      "Works well as a dedicated VPS service.",
+      "Use payload indexes for frequent filters."
+    ],
+    "citations": [
+      {
+        "title": "Qdrant Documentation",
+        "url": "https://qdrant.tech/documentation/"
+      }
+    ],
+    "confidence": "high",
+    "lastReviewed": "2026-07-08"
+  },
+  {
+    "id": "pgvector",
+    "name": "pgvector",
+    "summary": "PostgreSQL extension for vector storage and search inside an existing relational database.",
+    "deployment": [
+      "local",
+      "server",
+      "managed"
+    ],
+    "metadataFiltering": "yes",
+    "hybridSearch": "partial",
+    "quantization": "yes",
+    "hnsw": "yes",
+    "gpuSupport": "no",
+    "bestFor": [
+      "small to medium business apps",
+      "teams already using PostgreSQL",
+      "transactional metadata"
+    ],
+    "cautions": [
+      "not always the best fit for very large vector-only workloads",
+      "Postgres tuning still matters"
+    ],
+    "operationsNotes": [
+      "Good default when relational metadata and vectors must stay together.",
+      "Use HNSW or IVFFlat indexes after enough data exists."
+    ],
+    "citations": [
+      {
+        "title": "pgvector README",
+        "url": "https://github.com/pgvector/pgvector"
+      }
+    ],
+    "confidence": "high",
+    "lastReviewed": "2026-07-08"
+  },
+  {
+    "id": "milvus",
+    "name": "Milvus",
+    "summary": "Distributed vector database aimed at large-scale vector search and operational separation.",
+    "deployment": [
+      "server",
+      "distributed",
+      "managed"
+    ],
+    "metadataFiltering": "yes",
+    "hybridSearch": "yes",
+    "quantization": "yes",
+    "hnsw": "yes",
+    "gpuSupport": "yes",
+    "bestFor": [
+      "large corpora",
+      "distributed serving",
+      "high-scale retrieval teams"
+    ],
+    "cautions": [
+      "more operational complexity than embedded or single-node stores"
+    ],
+    "operationsNotes": [
+      "Use when scale and separation justify running a dedicated vector platform.",
+      "Plan monitoring, compaction, backups, and schema governance."
+    ],
+    "citations": [
+      {
+        "title": "Milvus Documentation",
+        "url": "https://milvus.io/docs"
+      }
+    ],
+    "confidence": "high",
+    "lastReviewed": "2026-07-08"
+  },
+  {
+    "id": "lancedb",
+    "name": "LanceDB",
+    "summary": "Vector database built around columnar Lance storage, useful for local and multimodal workloads.",
+    "deployment": [
+      "local",
+      "embedded",
+      "server",
+      "managed"
+    ],
+    "metadataFiltering": "yes",
+    "hybridSearch": "partial",
+    "quantization": "yes",
+    "hnsw": "partial",
+    "gpuSupport": "partial",
+    "bestFor": [
+      "multimodal data",
+      "local development",
+      "analytics-adjacent vector workflows"
+    ],
+    "cautions": [
+      "operational profile differs from traditional server-only vector DBs"
+    ],
+    "operationsNotes": [
+      "Good when vectors, images, and tabular metadata benefit from columnar storage.",
+      "Validate concurrency and deployment mode for business workloads."
+    ],
+    "citations": [
+      {
+        "title": "LanceDB Documentation",
+        "url": "https://lancedb.github.io/lancedb/"
+      }
+    ],
+    "confidence": "medium",
+    "lastReviewed": "2026-07-08"
+  },
+  {
+    "id": "chroma",
+    "name": "Chroma",
+    "summary": "Developer-friendly embedding database often used for prototypes and local RAG experiments.",
+    "deployment": [
+      "local",
+      "server"
+    ],
+    "metadataFiltering": "yes",
+    "hybridSearch": "partial",
+    "quantization": "unknown",
+    "hnsw": "yes",
+    "gpuSupport": "unknown",
+    "bestFor": [
+      "prototypes",
+      "local experiments",
+      "small apps"
+    ],
+    "cautions": [
+      "validate persistence, concurrency, and backup expectations before business use"
+    ],
+    "operationsNotes": [
+      "Useful for quick iteration.",
+      "For production, test durability and migration paths explicitly."
+    ],
+    "citations": [
+      {
+        "title": "Chroma Documentation",
+        "url": "https://docs.trychroma.com/"
+      }
+    ],
+    "confidence": "medium",
+    "lastReviewed": "2026-07-08"
+  },
+  {
+    "id": "elasticsearch-opensearch",
+    "name": "Elasticsearch / OpenSearch",
+    "summary": "Search platforms that combine mature lexical search, filters, aggregations, and increasingly capable vector search.",
+    "deployment": [
+      "local",
+      "server",
+      "managed",
+      "distributed"
+    ],
+    "metadataFiltering": "yes",
+    "hybridSearch": "yes",
+    "quantization": "partial",
+    "hnsw": "yes",
+    "gpuSupport": "no",
+    "bestFor": [
+      "hybrid search",
+      "metadata-heavy retrieval",
+      "teams already operating search clusters",
+      "logs and documentation search"
+    ],
+    "cautions": [
+      "vector behavior and limits vary by version and distribution",
+      "cluster tuning is still search engineering work"
+    ],
+    "operationsNotes": [
+      "Good when BM25, filtering, faceting, and vectors should live in one search stack.",
+      "Validate approximate kNN, shard sizing, and filter selectivity with production-like data."
+    ],
+    "citations": [
+      {
+        "title": "Elasticsearch Vector Search Documentation",
+        "url": "https://www.elastic.co/guide/en/elasticsearch/reference/current/knn-search.html"
+      }
+    ],
+    "confidence": "high",
+    "lastReviewed": "2026-07-08"
+  },
+  {
+    "id": "weaviate",
+    "name": "Weaviate",
+    "summary": "Open-source vector database with schema objects, metadata filtering, hybrid search, and local or managed deployment options.",
+    "deployment": [
+      "local",
+      "server",
+      "managed",
+      "distributed"
+    ],
+    "metadataFiltering": "yes",
+    "hybridSearch": "yes",
+    "quantization": "yes",
+    "hnsw": "yes",
+    "gpuSupport": "partial",
+    "bestFor": [
+      "hybrid RAG",
+      "schema-aware object search",
+      "teams wanting local-to-managed migration",
+      "metadata-rich document applications"
+    ],
+    "cautions": [
+      "schema design and tenant isolation should be tested early",
+      "managed and self-hosted operational profiles differ"
+    ],
+    "operationsNotes": [
+      "Good fit when object schema, metadata filters, and hybrid retrieval should be part of the vector platform.",
+      "Benchmark filter selectivity, multi-tenancy, backups, and HNSW settings with production-like data."
+    ],
+    "citations": [
+      {
+        "title": "Weaviate Documentation",
+        "url": "https://weaviate.io/developers/weaviate"
+      }
+    ],
+    "confidence": "high",
+    "lastReviewed": "2026-07-08"
+  }
+]

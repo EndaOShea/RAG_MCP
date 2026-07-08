@@ -1,0 +1,254 @@
+import { z } from "zod";
+
+export const CitationSchema = z.object({
+  title: z.string().min(1),
+  url: z.string().url().optional(),
+  note: z.string().min(1).optional()
+});
+
+export const ScaleRangeSchema = z.object({
+  minDocuments: z.number().int().nonnegative(),
+  maxDocuments: z.number().int().positive().nullable(),
+  minChunks: z.number().int().nonnegative(),
+  maxChunks: z.number().int().positive().nullable()
+});
+
+export const RagPatternSchema = z.object({
+  id: z.string().min(1),
+  name: z.string().min(1),
+  summary: z.string().min(1),
+  decisionGuidance: z.string().min(1),
+  complexity: z.enum(["low", "medium", "high", "very_high"]),
+  latency: z.enum(["low", "medium", "high"]),
+  localSupport: z.enum(["yes", "partial", "no"]),
+  businessSupport: z.enum(["yes", "partial", "no"]),
+  scaleRange: ScaleRangeSchema,
+  requiredComponents: z.array(z.string().min(1)),
+  goodFor: z.array(z.string().min(1)),
+  badFor: z.array(z.string().min(1)),
+  strengths: z.array(z.string().min(1)),
+  weaknesses: z.array(z.string().min(1)),
+  failureModes: z.array(z.string().min(1)),
+  recommendedChunking: z.array(z.string().min(1)),
+  retrievalFit: z.array(z.string().min(1)),
+  modalityNotes: z.array(z.string().min(1)),
+  citations: z.array(CitationSchema),
+  confidence: z.enum(["low", "medium", "high"]),
+  lastReviewed: z.string().regex(/^\d{4}-\d{2}-\d{2}$/)
+});
+
+export const ChunkingStrategySchema = z.object({
+  id: z.string().min(1),
+  name: z.string().min(1),
+  summary: z.string().min(1),
+  idealContent: z.array(z.string().min(1)),
+  chunkSizeTokens: z.object({
+    min: z.number().int().positive(),
+    max: z.number().int().positive()
+  }),
+  overlapTokens: z.object({
+    min: z.number().int().nonnegative(),
+    max: z.number().int().nonnegative()
+  }),
+  metadataRequired: z.array(z.string().min(1)),
+  advantages: z.array(z.string().min(1)),
+  disadvantages: z.array(z.string().min(1)),
+  failureModes: z.array(z.string().min(1)),
+  citations: z.array(CitationSchema),
+  confidence: z.enum(["low", "medium", "high"]),
+  lastReviewed: z.string().regex(/^\d{4}-\d{2}-\d{2}$/)
+});
+
+export const DocumentProcessorSchema = z.object({
+  format: z.string().min(1),
+  summary: z.string().min(1),
+  parserGuidance: z.array(z.string().min(1)),
+  metadataToPreserve: z.array(z.string().min(1)),
+  tableHandling: z.array(z.string().min(1)),
+  imageHandling: z.array(z.string().min(1)),
+  commonFailures: z.array(z.string().min(1)),
+  localToolingNeeds: z.array(z.string().min(1)),
+  citations: z.array(CitationSchema),
+  confidence: z.enum(["low", "medium", "high"]),
+  lastReviewed: z.string().regex(/^\d{4}-\d{2}-\d{2}$/)
+});
+
+export const ProblemGuideSchema = z.object({
+  id: z.string().min(1),
+  symptom: z.string().min(1),
+  likelyCauses: z.array(z.string().min(1)),
+  diagnostics: z.array(z.string().min(1)),
+  fixes: z.array(z.string().min(1)),
+  tradeoffs: z.array(z.string().min(1)),
+  metrics: z.array(z.string().min(1)),
+  citations: z.array(CitationSchema),
+  confidence: z.enum(["low", "medium", "high"]),
+  lastReviewed: z.string().regex(/^\d{4}-\d{2}-\d{2}$/)
+});
+
+const CapabilitySupportSchema = z.enum(["yes", "partial", "no", "unknown"]);
+
+export const RetrievalMethodSchema = z.object({
+  id: z.string().min(1),
+  name: z.string().min(1),
+  summary: z.string().min(1),
+  bestFor: z.array(z.string().min(1)),
+  poorFitFor: z.array(z.string().min(1)),
+  requiredComponents: z.array(z.string().min(1)),
+  latencyImpact: z.enum(["low", "medium", "high"]),
+  scaleNotes: z.string().min(1),
+  tuningKnobs: z.array(z.string().min(1)),
+  failureModes: z.array(z.string().min(1)),
+  citations: z.array(CitationSchema),
+  confidence: z.enum(["low", "medium", "high"]),
+  lastReviewed: z.string().regex(/^\d{4}-\d{2}-\d{2}$/)
+});
+
+export const EmbeddingOptionSchema = z.object({
+  id: z.string().min(1),
+  name: z.string().min(1),
+  summary: z.string().min(1),
+  modality: z.array(z.enum(["text", "code", "image", "multimodal"])),
+  localSupport: CapabilitySupportSchema,
+  multilingualSupport: CapabilitySupportSchema,
+  licenseNotes: z.string().min(1),
+  dimensionNotes: z.string().min(1),
+  contextNotes: z.string().min(1),
+  hardwareNotes: z.string().min(1),
+  bestFor: z.array(z.string().min(1)),
+  cautions: z.array(z.string().min(1)),
+  citations: z.array(CitationSchema),
+  confidence: z.enum(["low", "medium", "high"]),
+  lastReviewed: z.string().regex(/^\d{4}-\d{2}-\d{2}$/)
+});
+
+export const VectorDatabaseSchema = z.object({
+  id: z.string().min(1),
+  name: z.string().min(1),
+  summary: z.string().min(1),
+  deployment: z.array(z.enum(["local", "embedded", "server", "managed", "distributed"])),
+  metadataFiltering: CapabilitySupportSchema,
+  hybridSearch: CapabilitySupportSchema,
+  quantization: CapabilitySupportSchema,
+  hnsw: CapabilitySupportSchema,
+  gpuSupport: CapabilitySupportSchema,
+  bestFor: z.array(z.string().min(1)),
+  cautions: z.array(z.string().min(1)),
+  operationsNotes: z.array(z.string().min(1)),
+  citations: z.array(CitationSchema),
+  confidence: z.enum(["low", "medium", "high"]),
+  lastReviewed: z.string().regex(/^\d{4}-\d{2}-\d{2}$/)
+});
+
+export const EvaluationMetricSchema = z.object({
+  id: z.string().min(1),
+  name: z.string().min(1),
+  summary: z.string().min(1),
+  measures: z.string().min(1),
+  requires: z.array(z.string().min(1)),
+  bestFor: z.array(z.string().min(1)),
+  misleadingWhen: z.array(z.string().min(1)),
+  citations: z.array(CitationSchema),
+  confidence: z.enum(["low", "medium", "high"]),
+  lastReviewed: z.string().regex(/^\d{4}-\d{2}-\d{2}$/)
+});
+
+export const ScaleBandSchema = z.object({
+  id: z.string().min(1),
+  name: z.string().min(1),
+  documentRange: ScaleRangeSchema,
+  recommendedArchitecture: z.array(z.string().min(1)),
+  infrastructure: z.array(z.string().min(1)),
+  retrievalDefaults: z.array(z.string().min(1)),
+  operationalRisks: z.array(z.string().min(1)),
+  upgradeTriggers: z.array(z.string().min(1)),
+  citations: z.array(CitationSchema),
+  confidence: z.enum(["low", "medium", "high"]),
+  lastReviewed: z.string().regex(/^\d{4}-\d{2}-\d{2}$/)
+});
+
+export const ModalityGuideSchema = z.object({
+  id: z.string().min(1),
+  name: z.string().min(1),
+  summary: z.string().min(1),
+  extractionSteps: z.array(z.string().min(1)),
+  metadataToPreserve: z.array(z.string().min(1)),
+  indexingOptions: z.array(z.string().min(1)),
+  retrievalGuidance: z.array(z.string().min(1)),
+  commonFailures: z.array(z.string().min(1)),
+  citations: z.array(CitationSchema),
+  confidence: z.enum(["low", "medium", "high"]),
+  lastReviewed: z.string().regex(/^\d{4}-\d{2}-\d{2}$/)
+});
+
+export const DecisionRuleSchema = z.object({
+  id: z.string().min(1),
+  when: z.object({
+    maxDocuments: z.number().int().positive().optional(),
+    minDocuments: z.number().int().nonnegative().optional(),
+    includesFileTypes: z.array(z.string().min(1)).optional(),
+    contentTraits: z.array(z.string().min(1)).optional(),
+    constraints: z.array(z.string().min(1)).optional()
+  }),
+  recommend: z.array(z.string().min(1)),
+  avoid: z.array(z.string().min(1)).default([]),
+  score: z.number().int(),
+  explanation: z.string().min(1),
+  requiredExtras: z.array(z.string().min(1)).default([]),
+  warnings: z.array(z.string().min(1)).default([])
+});
+
+export const KnowledgeBaseSchema = z.object({
+  version: z.string().min(1),
+  lastReviewed: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  ragPatterns: z.array(RagPatternSchema),
+  chunkingStrategies: z.array(ChunkingStrategySchema),
+  documentProcessors: z.array(DocumentProcessorSchema),
+  problemGuides: z.array(ProblemGuideSchema),
+  retrievalMethods: z.array(RetrievalMethodSchema).default([]),
+  embeddingOptions: z.array(EmbeddingOptionSchema).default([]),
+  vectorDatabases: z.array(VectorDatabaseSchema).default([]),
+  evaluationMetrics: z.array(EvaluationMetricSchema).default([]),
+  scaleBands: z.array(ScaleBandSchema).default([]),
+  modalityGuides: z.array(ModalityGuideSchema).default([]),
+  decisionRules: z.array(DecisionRuleSchema)
+});
+
+const KnowledgeSectionFileRefSchema = z.union([
+  z.string().min(1),
+  z.array(z.string().min(1)).min(1)
+]);
+
+export const KnowledgeSectionFilesSchema = z.object({
+  ragPatterns: KnowledgeSectionFileRefSchema,
+  chunkingStrategies: KnowledgeSectionFileRefSchema,
+  documentProcessors: KnowledgeSectionFileRefSchema,
+  problemGuides: KnowledgeSectionFileRefSchema,
+  retrievalMethods: KnowledgeSectionFileRefSchema,
+  embeddingOptions: KnowledgeSectionFileRefSchema,
+  vectorDatabases: KnowledgeSectionFileRefSchema,
+  evaluationMetrics: KnowledgeSectionFileRefSchema,
+  scaleBands: KnowledgeSectionFileRefSchema,
+  modalityGuides: KnowledgeSectionFileRefSchema,
+  decisionRules: KnowledgeSectionFileRefSchema
+});
+
+export const KnowledgeManifestSchema = z.object({
+  version: z.string().min(1),
+  lastReviewed: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  sections: KnowledgeSectionFilesSchema
+});
+
+export type RagPattern = z.infer<typeof RagPatternSchema>;
+export type ChunkingStrategy = z.infer<typeof ChunkingStrategySchema>;
+export type DocumentProcessor = z.infer<typeof DocumentProcessorSchema>;
+export type ProblemGuide = z.infer<typeof ProblemGuideSchema>;
+export type RetrievalMethod = z.infer<typeof RetrievalMethodSchema>;
+export type EmbeddingOption = z.infer<typeof EmbeddingOptionSchema>;
+export type VectorDatabase = z.infer<typeof VectorDatabaseSchema>;
+export type EvaluationMetric = z.infer<typeof EvaluationMetricSchema>;
+export type ScaleBand = z.infer<typeof ScaleBandSchema>;
+export type ModalityGuide = z.infer<typeof ModalityGuideSchema>;
+export type DecisionRule = z.infer<typeof DecisionRuleSchema>;
+export type KnowledgeBase = z.infer<typeof KnowledgeBaseSchema>;
+export type KnowledgeManifest = z.infer<typeof KnowledgeManifestSchema>;

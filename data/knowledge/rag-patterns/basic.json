@@ -1,0 +1,459 @@
+[
+  {
+    "id": "naive-rag",
+    "name": "Naive RAG",
+    "summary": "Embed chunks, retrieve top-k by vector similarity, and pass them to the model.",
+    "decisionGuidance": "Use for prototypes, small corpora, and low-risk internal tools where retrieval precision is not yet business critical.",
+    "complexity": "low",
+    "latency": "low",
+    "localSupport": "yes",
+    "businessSupport": "partial",
+    "scaleRange": {
+      "minDocuments": 1,
+      "maxDocuments": 10000,
+      "minChunks": 1,
+      "maxChunks": 100000
+    },
+    "requiredComponents": [
+      "text extraction",
+      "embedding model",
+      "vector index"
+    ],
+    "goodFor": [
+      "prototypes",
+      "small knowledge bases",
+      "simple factual lookup"
+    ],
+    "badFor": [
+      "relationship-heavy questions",
+      "table-heavy documents",
+      "strict compliance answers"
+    ],
+    "strengths": [
+      "simple to build",
+      "easy to run locally",
+      "low latency"
+    ],
+    "weaknesses": [
+      "misses lexical matches",
+      "sensitive to chunking",
+      "weak explainability"
+    ],
+    "failureModes": [
+      "retrieves semantically similar but wrong chunks",
+      "drops required context across chunk boundaries"
+    ],
+    "recommendedChunking": [
+      "recursive",
+      "document-aware",
+      "sentence-window"
+    ],
+    "retrievalFit": [
+      "dense-vector"
+    ],
+    "modalityNotes": [
+      "Convert images and tables to text descriptions before indexing."
+    ],
+    "citations": [
+      {
+        "title": "Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks",
+        "url": "https://arxiv.org/abs/2005.11401"
+      }
+    ],
+    "confidence": "high",
+    "lastReviewed": "2026-07-08"
+  },
+  {
+    "id": "hybrid-rag",
+    "name": "Hybrid RAG",
+    "summary": "Combines dense vector retrieval with keyword search such as BM25, often followed by reranking.",
+    "decisionGuidance": "Default recommendation for many business document systems because it handles exact terms, acronyms, and semantic paraphrases.",
+    "complexity": "medium",
+    "latency": "medium",
+    "localSupport": "yes",
+    "businessSupport": "yes",
+    "scaleRange": {
+      "minDocuments": 100,
+      "maxDocuments": 500000,
+      "minChunks": 1000,
+      "maxChunks": 10000000
+    },
+    "requiredComponents": [
+      "embedding model",
+      "vector index",
+      "BM25 index",
+      "score fusion"
+    ],
+    "goodFor": [
+      "PDF collections",
+      "corporate documentation",
+      "technical support",
+      "mixed terminology"
+    ],
+    "badFor": [
+      "pure graph traversal",
+      "very high-volume low-latency search without tuning"
+    ],
+    "strengths": [
+      "strong recall",
+      "handles exact identifiers",
+      "works locally"
+    ],
+    "weaknesses": [
+      "requires score fusion tuning",
+      "two indexes to maintain"
+    ],
+    "failureModes": [
+      "BM25 overweights boilerplate",
+      "dense search hides rare exact terms if fusion is poor"
+    ],
+    "recommendedChunking": [
+      "recursive",
+      "parent-child",
+      "document-aware",
+      "table-aware"
+    ],
+    "retrievalFit": [
+      "bm25",
+      "dense-vector",
+      "reciprocal-rank-fusion",
+      "reranker"
+    ],
+    "modalityNotes": [
+      "Store table text, image captions, page number, and coordinates as metadata."
+    ],
+    "citations": [
+      {
+        "title": "Introduction to Information Retrieval",
+        "url": "https://nlp.stanford.edu/IR-book/"
+      }
+    ],
+    "confidence": "high",
+    "lastReviewed": "2026-07-08"
+  },
+  {
+    "id": "graph-rag",
+    "name": "GraphRAG",
+    "summary": "Builds entity and relationship indexes so retrieval can traverse connected concepts.",
+    "decisionGuidance": "Use when questions require relationships, provenance, communities, or multi-hop reasoning that chunk search cannot reliably recover.",
+    "complexity": "very_high",
+    "latency": "high",
+    "localSupport": "partial",
+    "businessSupport": "yes",
+    "scaleRange": {
+      "minDocuments": 10000,
+      "maxDocuments": 10000000,
+      "minChunks": 100000,
+      "maxChunks": null
+    },
+    "requiredComponents": [
+      "entity extraction",
+      "relationship extraction",
+      "graph store",
+      "graph retrieval strategy"
+    ],
+    "goodFor": [
+      "compliance",
+      "legal discovery",
+      "engineering systems",
+      "relationship-heavy corporate knowledge"
+    ],
+    "badFor": [
+      "small corpora",
+      "low-budget prototypes",
+      "simple FAQ retrieval"
+    ],
+    "strengths": [
+      "supports multi-hop relationship questions",
+      "improves global summarization",
+      "more explainable paths"
+    ],
+    "weaknesses": [
+      "expensive construction",
+      "entity resolution quality matters",
+      "harder operations"
+    ],
+    "failureModes": [
+      "bad extraction creates false relationships",
+      "graph construction cost outweighs benefit"
+    ],
+    "recommendedChunking": [
+      "document-aware",
+      "parent-child"
+    ],
+    "retrievalFit": [
+      "graph-traversal",
+      "bm25",
+      "dense-vector",
+      "community-summary"
+    ],
+    "modalityNotes": [
+      "Extract figure/table captions and references as graph nodes when they carry business meaning."
+    ],
+    "citations": [
+      {
+        "title": "From Local to Global: A Graph RAG Approach to Query-Focused Summarization",
+        "url": "https://arxiv.org/abs/2404.16130"
+      }
+    ],
+    "confidence": "high",
+    "lastReviewed": "2026-07-08"
+  },
+  {
+    "id": "parent-child-rag",
+    "name": "Parent-Child RAG",
+    "summary": "Retrieves small child chunks but returns larger parent context to the model.",
+    "decisionGuidance": "Use when small chunks improve retrieval but answers need surrounding paragraphs, sections, or pages.",
+    "complexity": "medium",
+    "latency": "medium",
+    "localSupport": "yes",
+    "businessSupport": "yes",
+    "scaleRange": {
+      "minDocuments": 100,
+      "maxDocuments": 1000000,
+      "minChunks": 1000,
+      "maxChunks": 20000000
+    },
+    "requiredComponents": [
+      "child chunk index",
+      "parent document store",
+      "parent-child metadata"
+    ],
+    "goodFor": [
+      "PDFs",
+      "manuals",
+      "policy docs",
+      "long pages"
+    ],
+    "badFor": [
+      "tiny snippets",
+      "highly structured tables without row IDs"
+    ],
+    "strengths": [
+      "reduces lost context",
+      "keeps precise retrieval",
+      "improves citations"
+    ],
+    "weaknesses": [
+      "parent context may add noise",
+      "requires chunk hierarchy"
+    ],
+    "failureModes": [
+      "wrong parent size floods context",
+      "metadata drift breaks reconstruction"
+    ],
+    "recommendedChunking": [
+      "parent-child",
+      "document-aware",
+      "recursive"
+    ],
+    "retrievalFit": [
+      "dense-vector",
+      "reciprocal-rank-fusion",
+      "reranker"
+    ],
+    "modalityNotes": [
+      "Use page or section as parent for PDFs and slide decks."
+    ],
+    "citations": [
+      {
+        "title": "LangChain Parent Document Retriever",
+        "url": "https://python.langchain.com/docs/how_to/parent_document_retriever/"
+      }
+    ],
+    "confidence": "high",
+    "lastReviewed": "2026-07-08"
+  },
+  {
+    "id": "raptor",
+    "name": "RAPTOR",
+    "summary": "Builds hierarchical summaries over clusters of chunks to support broader synthesis.",
+    "decisionGuidance": "Use when questions require summarizing across many related documents rather than retrieving only local passages.",
+    "complexity": "high",
+    "latency": "medium",
+    "localSupport": "partial",
+    "businessSupport": "partial",
+    "scaleRange": {
+      "minDocuments": 1000,
+      "maxDocuments": 1000000,
+      "minChunks": 10000,
+      "maxChunks": 20000000
+    },
+    "requiredComponents": [
+      "chunk embeddings",
+      "clustering",
+      "summary generation",
+      "hierarchical index"
+    ],
+    "goodFor": [
+      "research collections",
+      "long document sets",
+      "cross-document synthesis"
+    ],
+    "badFor": [
+      "low-cost ingestion",
+      "fast-changing data",
+      "strict verbatim citation needs"
+    ],
+    "strengths": [
+      "captures high-level themes",
+      "improves broad questions"
+    ],
+    "weaknesses": [
+      "summary quality controls answer quality",
+      "expensive ingestion"
+    ],
+    "failureModes": [
+      "summaries omit critical details",
+      "cluster drift creates misleading hierarchy"
+    ],
+    "recommendedChunking": [
+      "recursive",
+      "document-aware"
+    ],
+    "retrievalFit": [
+      "hierarchical-retrieval",
+      "dense-vector"
+    ],
+    "modalityNotes": [
+      "Summarize tables and images separately before adding them to hierarchy."
+    ],
+    "citations": [
+      {
+        "title": "RAPTOR: Recursive Abstractive Processing for Tree-Organized Retrieval",
+        "url": "https://arxiv.org/abs/2401.18059"
+      }
+    ],
+    "confidence": "medium",
+    "lastReviewed": "2026-07-08"
+  },
+  {
+    "id": "colbert-rag",
+    "name": "ColBERT / Late Interaction RAG",
+    "summary": "Uses token-level late interaction to improve retrieval precision beyond single-vector embeddings.",
+    "decisionGuidance": "Use when high recall and exact passage matching matter enough to accept heavier indexes and serving costs.",
+    "complexity": "high",
+    "latency": "medium",
+    "localSupport": "partial",
+    "businessSupport": "yes",
+    "scaleRange": {
+      "minDocuments": 10000,
+      "maxDocuments": 10000000,
+      "minChunks": 100000,
+      "maxChunks": null
+    },
+    "requiredComponents": [
+      "late interaction model",
+      "specialized index",
+      "GPU recommended for large corpora"
+    ],
+    "goodFor": [
+      "technical corpora",
+      "legal search",
+      "high-recall retrieval"
+    ],
+    "badFor": [
+      "small local apps",
+      "minimal infrastructure"
+    ],
+    "strengths": [
+      "strong passage retrieval",
+      "better token-level matching"
+    ],
+    "weaknesses": [
+      "larger indexes",
+      "more complex serving"
+    ],
+    "failureModes": [
+      "cost exceeds benefit for ordinary corpora",
+      "index size surprises operations"
+    ],
+    "recommendedChunking": [
+      "sentence-window",
+      "recursive",
+      "document-aware"
+    ],
+    "retrievalFit": [
+      "late-interaction",
+      "reranker"
+    ],
+    "modalityNotes": [
+      "Use text representations for tables/images unless using a multimodal late-interaction system."
+    ],
+    "citations": [
+      {
+        "title": "ColBERT: Efficient and Effective Passage Search via Contextualized Late Interaction",
+        "url": "https://arxiv.org/abs/2004.12832"
+      }
+    ],
+    "confidence": "high",
+    "lastReviewed": "2026-07-08"
+  },
+  {
+    "id": "agentic-rag",
+    "name": "Agentic RAG",
+    "summary": "Lets an agent plan retrieval steps, call tools, decompose queries, and verify evidence.",
+    "decisionGuidance": "Use when workflows require iterative lookup, multiple sources, or tool use, not just one retrieval call.",
+    "complexity": "high",
+    "latency": "high",
+    "localSupport": "partial",
+    "businessSupport": "yes",
+    "scaleRange": {
+      "minDocuments": 1000,
+      "maxDocuments": 10000000,
+      "minChunks": 10000,
+      "maxChunks": null
+    },
+    "requiredComponents": [
+      "retrieval tools",
+      "planning loop",
+      "tool budget",
+      "answer verifier"
+    ],
+    "goodFor": [
+      "research assistants",
+      "incident analysis",
+      "multi-step workflows"
+    ],
+    "badFor": [
+      "strict low-latency apps",
+      "simple FAQ bots"
+    ],
+    "strengths": [
+      "handles complex questions",
+      "can retry with better queries"
+    ],
+    "weaknesses": [
+      "higher cost",
+      "more failure modes",
+      "needs guardrails"
+    ],
+    "failureModes": [
+      "tool loops",
+      "over-retrieval",
+      "unsupported synthesis"
+    ],
+    "recommendedChunking": [
+      "document-aware",
+      "parent-child",
+      "table-aware"
+    ],
+    "retrievalFit": [
+      "multi-query",
+      "query-decomposition",
+      "reciprocal-rank-fusion",
+      "reranker"
+    ],
+    "modalityNotes": [
+      "Expose OCR, image caption, and table lookup as separate tools when needed."
+    ],
+    "citations": [
+      {
+        "title": "Self-Ask and Tool-Augmented Question Answering",
+        "url": "https://arxiv.org/abs/2210.03350"
+      }
+    ],
+    "confidence": "medium",
+    "lastReviewed": "2026-07-08"
+  }
+]

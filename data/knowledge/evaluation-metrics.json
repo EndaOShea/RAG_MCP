@@ -1,0 +1,361 @@
+[
+  {
+    "id": "recall-at-k",
+    "name": "Recall@K",
+    "summary": "Measures whether at least the relevant evidence appears in the top K retrieved items.",
+    "measures": "Retrieval coverage.",
+    "requires": [
+      "query set",
+      "known relevant documents or chunks",
+      "chosen K"
+    ],
+    "bestFor": [
+      "finding missed evidence",
+      "comparing retrievers",
+      "tuning top-k"
+    ],
+    "misleadingWhen": [
+      "labels are incomplete",
+      "chunks are too granular for judgment",
+      "high recall is achieved by flooding context"
+    ],
+    "citations": [
+      {
+        "title": "Introduction to Information Retrieval",
+        "url": "https://nlp.stanford.edu/IR-book/"
+      }
+    ],
+    "confidence": "high",
+    "lastReviewed": "2026-07-08"
+  },
+  {
+    "id": "mrr",
+    "name": "Mean Reciprocal Rank",
+    "summary": "Rewards systems that place the first relevant result near the top.",
+    "measures": "Rank quality for first relevant hit.",
+    "requires": [
+      "query set",
+      "relevance labels",
+      "ranked retrieval results"
+    ],
+    "bestFor": [
+      "FAQ-like lookup",
+      "single-answer retrieval",
+      "comparing rankers"
+    ],
+    "misleadingWhen": [
+      "questions require many evidence chunks",
+      "multiple relevant documents have different usefulness"
+    ],
+    "citations": [
+      {
+        "title": "Introduction to Information Retrieval",
+        "url": "https://nlp.stanford.edu/IR-book/"
+      }
+    ],
+    "confidence": "high",
+    "lastReviewed": "2026-07-08"
+  },
+  {
+    "id": "ndcg",
+    "name": "nDCG",
+    "summary": "Measures ranked retrieval quality with graded relevance and position discounting.",
+    "measures": "How well highly relevant results appear early in the ranking.",
+    "requires": [
+      "graded relevance labels",
+      "ranked retrieval results",
+      "cutoff K"
+    ],
+    "bestFor": [
+      "search quality",
+      "multi-relevance corpora",
+      "reranker comparison"
+    ],
+    "misleadingWhen": [
+      "labels are binary but the task needs evidence completeness",
+      "judgments are inconsistent"
+    ],
+    "citations": [
+      {
+        "title": "Cumulated Gain-Based Evaluation of IR Techniques",
+        "url": "https://dl.acm.org/doi/10.1145/582415.582418"
+      }
+    ],
+    "confidence": "high",
+    "lastReviewed": "2026-07-08"
+  },
+  {
+    "id": "faithfulness",
+    "name": "Faithfulness / Groundedness",
+    "summary": "Measures whether generated answer claims are supported by retrieved context.",
+    "measures": "Answer support against evidence.",
+    "requires": [
+      "answer",
+      "retrieved context",
+      "claim checking method or judge"
+    ],
+    "bestFor": [
+      "hallucination control",
+      "citation quality",
+      "business-critical QA"
+    ],
+    "misleadingWhen": [
+      "the judge model is weak",
+      "retrieved context is incomplete",
+      "answer abstention is not tracked"
+    ],
+    "citations": [
+      {
+        "title": "RAGAS: Automated Evaluation of Retrieval Augmented Generation",
+        "url": "https://arxiv.org/abs/2309.15217"
+      }
+    ],
+    "confidence": "medium",
+    "lastReviewed": "2026-07-08"
+  },
+  {
+    "id": "context-precision",
+    "name": "Context Precision",
+    "summary": "Measures how much retrieved context is actually relevant to the answer.",
+    "measures": "Noise level in retrieved context.",
+    "requires": [
+      "query",
+      "retrieved context",
+      "relevance judgments or evaluator"
+    ],
+    "bestFor": [
+      "reducing irrelevant context",
+      "reranker tuning",
+      "chunking comparison"
+    ],
+    "misleadingWhen": [
+      "answers need broad context",
+      "evaluation ignores citation requirements"
+    ],
+    "citations": [
+      {
+        "title": "RAGAS: Automated Evaluation of Retrieval Augmented Generation",
+        "url": "https://arxiv.org/abs/2309.15217"
+      }
+    ],
+    "confidence": "medium",
+    "lastReviewed": "2026-07-08"
+  },
+  {
+    "id": "answer-relevance",
+    "name": "Answer Relevance",
+    "summary": "Measures whether the generated answer addresses the user's question directly without adding off-topic material.",
+    "measures": "Alignment between question intent and final answer.",
+    "requires": [
+      "question",
+      "generated answer",
+      "human or model-based relevance judge"
+    ],
+    "bestFor": [
+      "detecting evasive answers",
+      "prompt comparison",
+      "agentic workflows that may wander"
+    ],
+    "misleadingWhen": [
+      "the answer is relevant but unsupported",
+      "the question is ambiguous",
+      "the judge rewards fluent but ungrounded answers"
+    ],
+    "citations": [
+      {
+        "title": "RAGAS: Automated Evaluation of Retrieval Augmented Generation",
+        "url": "https://arxiv.org/abs/2309.15217"
+      }
+    ],
+    "confidence": "medium",
+    "lastReviewed": "2026-07-08"
+  },
+  {
+    "id": "citation-coverage",
+    "name": "Citation Coverage",
+    "summary": "Measures whether answer claims that require evidence include usable citations to retrieved sources.",
+    "measures": "How completely claims are backed by source references.",
+    "requires": [
+      "generated answer",
+      "claim extraction or human review",
+      "retrieved source metadata",
+      "citation mapping"
+    ],
+    "bestFor": [
+      "compliance answers",
+      "legal or policy QA",
+      "business-critical support responses"
+    ],
+    "misleadingWhen": [
+      "citations exist but do not support the claim",
+      "the answer has unsupported synthesis across multiple sources",
+      "source metadata lacks stable anchors"
+    ],
+    "citations": [
+      {
+        "title": "RAGAS: Automated Evaluation of Retrieval Augmented Generation",
+        "url": "https://arxiv.org/abs/2309.15217"
+      }
+    ],
+    "confidence": "medium",
+    "lastReviewed": "2026-07-08"
+  },
+  {
+    "id": "abstention-accuracy",
+    "name": "Abstention Accuracy",
+    "summary": "Measures whether the system refuses or escalates when available evidence is insufficient and answers when evidence is adequate.",
+    "measures": "Decision quality around answer versus abstain.",
+    "requires": [
+      "answerable and unanswerable query set",
+      "retrieval traces",
+      "abstention labels or policy",
+      "generated answer"
+    ],
+    "bestFor": [
+      "high-stakes RAG",
+      "corrective retrieval",
+      "support escalation workflows",
+      "low-confidence evidence handling"
+    ],
+    "misleadingWhen": [
+      "the evaluation set lacks unanswerable questions",
+      "abstention text is counted as a failed answer without policy context",
+      "retrieval failure and generation refusal are not separated"
+    ],
+    "citations": [
+      {
+        "title": "Corrective Retrieval Augmented Generation",
+        "url": "https://arxiv.org/abs/2401.15884"
+      }
+    ],
+    "confidence": "medium",
+    "lastReviewed": "2026-07-08"
+  },
+  {
+    "id": "latency-p95",
+    "name": "P95 Latency",
+    "summary": "Measures tail answer latency, usually by stage and end-to-end, so slow retrieval or generation paths are visible.",
+    "measures": "The 95th percentile of elapsed time for retrieval, reranking, generation, and full answer response.",
+    "requires": [
+      "request traces",
+      "stage timing",
+      "route or query type labels",
+      "cache hit or miss label"
+    ],
+    "bestFor": [
+      "production readiness",
+      "latency-sensitive assistants",
+      "cache-aware RAG",
+      "federated retrieval"
+    ],
+    "misleadingWhen": [
+      "cache hits and misses are mixed without labels",
+      "timeouts are excluded from the sample",
+      "offline batch evaluation is used as a proxy for production latency"
+    ],
+    "citations": [
+      {
+        "title": "The Tail at Scale",
+        "url": "https://research.google/pubs/the-tail-at-scale/"
+      }
+    ],
+    "confidence": "high",
+    "lastReviewed": "2026-07-08"
+  },
+  {
+    "id": "cost-per-answer",
+    "name": "Cost Per Answer",
+    "summary": "Measures average and percentile cost of a complete answer, including embeddings, retrieval, reranking, generation, and evaluation calls.",
+    "measures": "Unit cost per answered request segmented by route, tenant, query type, and cache status.",
+    "requires": [
+      "model token usage",
+      "embedding calls",
+      "reranking calls",
+      "infrastructure cost allocation",
+      "cache hit labels"
+    ],
+    "bestFor": [
+      "cost-sensitive deployments",
+      "adaptive RAG",
+      "semantic caching",
+      "capacity planning"
+    ],
+    "misleadingWhen": [
+      "ingestion and query costs are mixed without attribution",
+      "failed or abstained answers are excluded",
+      "large tenants hide small-tenant cost outliers"
+    ],
+    "citations": [
+      {
+        "title": "Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks",
+        "url": "https://arxiv.org/abs/2005.11401"
+      }
+    ],
+    "confidence": "medium",
+    "lastReviewed": "2026-07-08"
+  },
+  {
+    "id": "source-freshness",
+    "name": "Source Freshness",
+    "summary": "Measures whether retrieved and cited evidence reflects the newest approved source state.",
+    "measures": "Age of retrieved sources, deleted-source exposure, superseded-source exposure, and freshness policy compliance.",
+    "requires": [
+      "source modified time",
+      "ingestion time",
+      "deletion markers",
+      "supersession links",
+      "retrieval traces"
+    ],
+    "bestFor": [
+      "freshness-aware RAG",
+      "support knowledge bases",
+      "policy repositories",
+      "release notes"
+    ],
+    "misleadingWhen": [
+      "file migration time is used as content time",
+      "source deletion events are not tracked",
+      "freshness is measured without source authority"
+    ],
+    "citations": [
+      {
+        "title": "Introduction to Information Retrieval",
+        "url": "https://nlp.stanford.edu/IR-book/"
+      }
+    ],
+    "confidence": "high",
+    "lastReviewed": "2026-07-08"
+  },
+  {
+    "id": "permission-leakage-rate",
+    "name": "Permission Leakage Rate",
+    "summary": "Measures how often retrieved context, citations, or generated answers expose evidence the user should not access.",
+    "measures": "Unauthorized source exposure per evaluated query, separated by retrieval, citation, and answer surface.",
+    "requires": [
+      "permission fixtures",
+      "user and group mappings",
+      "retrieval traces",
+      "citation source IDs",
+      "expected allow or deny labels"
+    ],
+    "bestFor": [
+      "permissioned RAG",
+      "multi-tenant systems",
+      "regulated corpora",
+      "enterprise search"
+    ],
+    "misleadingWhen": [
+      "tests only cover allowed users",
+      "derived OCR, image captions, or summaries are not checked",
+      "revoked permissions are missing from fixtures"
+    ],
+    "citations": [
+      {
+        "title": "NIST SP 800-53 Rev. 5: Security and Privacy Controls",
+        "url": "https://csrc.nist.gov/publications/detail/sp/800-53/rev-5/final"
+      }
+    ],
+    "confidence": "high",
+    "lastReviewed": "2026-07-08"
+  }
+]

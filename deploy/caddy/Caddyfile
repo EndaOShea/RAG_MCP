@@ -1,0 +1,9 @@
+{$RAG_MCP_HOST} {
+	encode gzip zstd
+
+	@health path /healthz /version
+	reverse_proxy @health rag-mcp:4001
+
+	@mcp path /mcp
+	reverse_proxy @mcp rag-mcp:4001
+}

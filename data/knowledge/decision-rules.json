@@ -1,0 +1,484 @@
+[
+  {
+    "id": "small-low-latency",
+    "when": {
+      "maxDocuments": 10000,
+      "constraints": [
+        "low_latency"
+      ]
+    },
+    "recommend": [
+      "naive-rag",
+      "hybrid-rag"
+    ],
+    "avoid": [
+      "graph-rag",
+      "raptor"
+    ],
+    "score": 20,
+    "explanation": "Small low-latency corpora rarely justify graph or hierarchy construction overhead.",
+    "requiredExtras": [],
+    "warnings": [
+      "Add hybrid retrieval if exact identifiers or acronyms matter."
+    ]
+  },
+  {
+    "id": "pdf-collection",
+    "when": {
+      "includesFileTypes": [
+        "pdf"
+      ]
+    },
+    "recommend": [
+      "hybrid-rag",
+      "parent-child-rag"
+    ],
+    "avoid": [],
+    "score": 30,
+    "explanation": "PDF collections benefit from dense plus lexical retrieval and parent context for page-grounded answers.",
+    "requiredExtras": [
+      "layout-aware PDF parsing",
+      "page metadata",
+      "table extraction for tabular pages"
+    ],
+    "warnings": [
+      "Detect scanned pages before assuming text extraction succeeded."
+    ]
+  },
+  {
+    "id": "scanned-documents",
+    "when": {
+      "includesFileTypes": [
+        "scanned_pdf"
+      ],
+      "contentTraits": [
+        "scanned"
+      ]
+    },
+    "recommend": [
+      "hybrid-rag",
+      "parent-child-rag"
+    ],
+    "avoid": [
+      "naive-rag"
+    ],
+    "score": 35,
+    "explanation": "Scanned documents need OCR and layout analysis before retrieval architecture matters.",
+    "requiredExtras": [
+      "OCR",
+      "layout analysis",
+      "OCR confidence metadata",
+      "image coordinates"
+    ],
+    "warnings": [
+      "Avoid plain text extraction as the only ingestion path."
+    ]
+  },
+  {
+    "id": "relationship-heavy",
+    "when": {
+      "minDocuments": 10000,
+      "contentTraits": [
+        "relationships"
+      ]
+    },
+    "recommend": [
+      "graph-rag",
+      "hybrid-rag"
+    ],
+    "avoid": [
+      "naive-rag"
+    ],
+    "score": 35,
+    "explanation": "Relationship-heavy corpora need traversal or entity-aware retrieval in addition to chunk search.",
+    "requiredExtras": [
+      "entity extraction",
+      "relationship extraction",
+      "entity resolution"
+    ],
+    "warnings": [
+      "Validate extraction quality before committing to GraphRAG operations."
+    ]
+  },
+  {
+    "id": "codebase",
+    "when": {
+      "includesFileTypes": [
+        "code"
+      ],
+      "contentTraits": [
+        "code"
+      ]
+    },
+    "recommend": [
+      "hybrid-rag",
+      "parent-child-rag"
+    ],
+    "avoid": [
+      "naive-rag"
+    ],
+    "score": 25,
+    "explanation": "Codebases need symbol-aware chunking and exact identifier matching.",
+    "requiredExtras": [
+      "AST chunking",
+      "file path metadata",
+      "symbol metadata",
+      "BM25 index"
+    ],
+    "warnings": [
+      "Avoid fixed-size chunks as the primary strategy for code."
+    ]
+  },
+  {
+    "id": "cross-document-synthesis",
+    "when": {
+      "minDocuments": 1000,
+      "contentTraits": [
+        "synthesis"
+      ]
+    },
+    "recommend": [
+      "raptor",
+      "agentic-rag",
+      "hybrid-rag"
+    ],
+    "avoid": [],
+    "score": 20,
+    "explanation": "Broad synthesis often needs hierarchy or iterative retrieval instead of one top-k call.",
+    "requiredExtras": [
+      "evaluation dataset",
+      "summary quality checks"
+    ],
+    "warnings": [
+      "Hierarchical summaries can omit details required for citations."
+    ]
+  },
+  {
+    "id": "table-heavy",
+    "when": {
+      "contentTraits": [
+        "tables"
+      ]
+    },
+    "recommend": [
+      "hybrid-rag",
+      "parent-child-rag"
+    ],
+    "avoid": [
+      "naive-rag"
+    ],
+    "score": 25,
+    "explanation": "Table-heavy corpora need table-aware extraction and lexical matching for labels, units, and exact values.",
+    "requiredExtras": [
+      "table-aware chunking",
+      "headers attached to rows",
+      "table coordinates",
+      "structured table store when analytical queries are needed"
+    ],
+    "warnings": [
+      "Whole-table embeddings alone often miss row-level answers."
+    ]
+  },
+  {
+    "id": "permissioned-corpus",
+    "when": {
+      "contentTraits": [
+        "permissions"
+      ]
+    },
+    "recommend": [
+      "permissioned-rag"
+    ],
+    "avoid": [
+      "naive-rag"
+    ],
+    "score": 35,
+    "explanation": "Permissioned corpora need authorization-aware retrieval before context reaches the model.",
+    "requiredExtras": [
+      "ACL metadata",
+      "tenant filters",
+      "pre-generation authorization",
+      "audit logging"
+    ],
+    "warnings": [
+      "Do not rely on post-generation filtering for access control."
+    ]
+  },
+  {
+    "id": "freshness-sensitive",
+    "when": {
+      "contentTraits": [
+        "freshness"
+      ]
+    },
+    "recommend": [
+      "freshness-aware-rag",
+      "hybrid-rag"
+    ],
+    "avoid": [],
+    "score": 30,
+    "explanation": "Freshness-sensitive corpora need timestamps, deletion propagation, and recency-aware retrieval.",
+    "requiredExtras": [
+      "source timestamps",
+      "incremental ingestion",
+      "deletion handling",
+      "stale citation monitoring"
+    ],
+    "warnings": [
+      "Verify that source last-modified dates reflect content freshness, not only migration time."
+    ]
+  },
+  {
+    "id": "multi-domain-routing",
+    "when": {
+      "contentTraits": [
+        "routing"
+      ]
+    },
+    "recommend": [
+      "router-rag",
+      "hybrid-rag"
+    ],
+    "avoid": [
+      "naive-rag"
+    ],
+    "score": 25,
+    "explanation": "Multi-domain corpora need routing so queries reach the right retriever, corpus, or modality-specific index.",
+    "requiredExtras": [
+      "query classifier",
+      "retriever registry",
+      "fallback route",
+      "routing evaluation set"
+    ],
+    "warnings": [
+      "Track route decisions because a wrong route can hide all relevant evidence."
+    ]
+  },
+  {
+    "id": "abstention-sensitive",
+    "when": {
+      "contentTraits": [
+        "abstention"
+      ]
+    },
+    "recommend": [
+      "corrective-rag",
+      "hybrid-rag"
+    ],
+    "avoid": [
+      "naive-rag"
+    ],
+    "score": 30,
+    "explanation": "Abstention-sensitive workflows need retrieval quality checks, retry policy, and explicit answer thresholds.",
+    "requiredExtras": [
+      "retrieval quality grader",
+      "abstention threshold",
+      "unanswerable query tests",
+      "fallback retrieval"
+    ],
+    "warnings": [
+      "Do not force an answer when retrieved evidence is empty, contradictory, or below threshold."
+    ]
+  },
+  {
+    "id": "api-json-records",
+    "when": {
+      "includesFileTypes": [
+        "api_json"
+      ]
+    },
+    "recommend": [
+      "router-rag",
+      "hybrid-rag"
+    ],
+    "avoid": [
+      "naive-rag"
+    ],
+    "score": 25,
+    "explanation": "API and JSON sources need schema-aware processing and routing between retrieval and structured lookup.",
+    "requiredExtras": [
+      "schema-aware normalization",
+      "stable record IDs",
+      "field path metadata",
+      "structured lookup for aggregations"
+    ],
+    "warnings": [
+      "Do not answer numeric aggregations from vector chunks when structured queries are available."
+    ]
+  },
+  {
+    "id": "offline-local",
+    "when": {
+      "constraints": [
+        "offline"
+      ]
+    },
+    "recommend": [
+      "naive-rag",
+      "hybrid-rag",
+      "parent-child-rag"
+    ],
+    "avoid": [
+      "graph-rag",
+      "raptor",
+      "agentic-rag"
+    ],
+    "score": 20,
+    "explanation": "Offline local deployments should prefer simple local indexes, local embeddings, and minimal operational dependencies.",
+    "requiredExtras": [
+      "local embedding model",
+      "embedded vector store",
+      "local lexical index",
+      "manual or scheduled local refresh"
+    ],
+    "warnings": [
+      "Validate local model quality and ingestion speed before committing to offline-only operation."
+    ]
+  },
+  {
+    "id": "latency-cost-sensitive",
+    "when": {
+      "constraints": [
+        "low_latency",
+        "low_cost"
+      ]
+    },
+    "recommend": [
+      "cache-aware-rag",
+      "adaptive-rag"
+    ],
+    "avoid": [
+      "agentic-rag",
+      "graph-rag"
+    ],
+    "score": 24,
+    "explanation": "Latency and cost constraints should first reduce repeated work with caching and route only hard queries to expensive retrieval paths.",
+    "requiredExtras": [
+      "semantic cache",
+      "cache invalidation policy",
+      "retrieval budget",
+      "latency p95 tracing"
+    ],
+    "warnings": [
+      "Do not cache answers across tenants, permission scopes, or source versions."
+    ]
+  },
+  {
+    "id": "repeated-questions",
+    "when": {
+      "contentTraits": [
+        "repeated_questions"
+      ]
+    },
+    "recommend": [
+      "cache-aware-rag"
+    ],
+    "avoid": [],
+    "score": 22,
+    "explanation": "Repeated intents benefit from exact and semantic caches for retrieval results, reranking outputs, and safe answer reuse.",
+    "requiredExtras": [
+      "semantic cache",
+      "tenant-aware cache keys",
+      "source version hash"
+    ],
+    "warnings": [
+      "Measure cache correctness separately from cache hit rate."
+    ]
+  },
+  {
+    "id": "federated-sources",
+    "when": {
+      "contentTraits": [
+        "federated"
+      ]
+    },
+    "recommend": [
+      "federated-rag",
+      "router-rag",
+      "permissioned-rag"
+    ],
+    "avoid": [
+      "naive-rag"
+    ],
+    "score": 26,
+    "explanation": "Federated source systems need routing, per-source retrieval policies, result fusion, and permission propagation.",
+    "requiredExtras": [
+      "source router",
+      "per-source retrievers",
+      "result fusion",
+      "permission propagation"
+    ],
+    "warnings": [
+      "Measure partial-source outages and slow-source timeout behavior."
+    ]
+  },
+  {
+    "id": "dynamic-complexity",
+    "when": {
+      "contentTraits": [
+        "dynamic"
+      ]
+    },
+    "recommend": [
+      "adaptive-rag",
+      "freshness-aware-rag"
+    ],
+    "avoid": [],
+    "score": 18,
+    "explanation": "Dynamic workloads should select retrieval depth and freshness controls based on query difficulty and source volatility.",
+    "requiredExtras": [
+      "policy-based retriever selection",
+      "freshness threshold",
+      "query difficulty classifier"
+    ],
+    "warnings": [
+      "Track when the adaptive policy chooses a cheaper path that later fails evaluation."
+    ]
+  },
+  {
+    "id": "self-checking-required",
+    "when": {
+      "contentTraits": [
+        "self_checking"
+      ]
+    },
+    "recommend": [
+      "self-rag",
+      "corrective-rag"
+    ],
+    "avoid": [],
+    "score": 18,
+    "explanation": "Self-checking workloads need explicit evidence critique, answer revision, and abstention behavior.",
+    "requiredExtras": [
+      "evidence critique",
+      "answer revision step",
+      "faithfulness evaluation"
+    ],
+    "warnings": [
+      "Self-critique must be evaluated against source-grounded labels, not trusted by default."
+    ]
+  },
+  {
+    "id": "temporal-content",
+    "when": {
+      "contentTraits": [
+        "temporal"
+      ]
+    },
+    "recommend": [
+      "freshness-aware-rag",
+      "adaptive-rag"
+    ],
+    "avoid": [],
+    "score": 16,
+    "explanation": "Temporal questions need event-time metadata, validity windows, and recency-aware retrieval.",
+    "requiredExtras": [
+      "event time metadata",
+      "validity windows",
+      "temporal retrieval policy"
+    ],
+    "warnings": [
+      "Do not treat ingestion time as source event time."
+    ]
+  }
+]

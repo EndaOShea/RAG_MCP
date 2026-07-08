@@ -1,0 +1,274 @@
+[
+  {
+    "format": "api_json",
+    "summary": "API and JSON data need schema-aware normalization, stable IDs, timestamps, and field-level metadata before indexing.",
+    "parserGuidance": [
+      "Preserve object IDs and parent-child relationships.",
+      "Flatten nested fields only with path metadata.",
+      "Separate machine fields from human-readable text.",
+      "Track source endpoint and extraction time."
+    ],
+    "metadataToPreserve": [
+      "source_id",
+      "object_id",
+      "schema_version",
+      "field_path",
+      "updated_at",
+      "endpoint",
+      "tenant_id"
+    ],
+    "tableHandling": [
+      "Index arrays of records as structured rows when users ask aggregations or exact field lookups."
+    ],
+    "imageHandling": [
+      "For image URLs or attachments, preserve URLs and run image-aware processing when visual evidence matters."
+    ],
+    "commonFailures": [
+      "nested paths lose meaning",
+      "IDs are dropped during flattening",
+      "timestamps reflect crawl time instead of source update time",
+      "large JSON blobs dilute retrieval"
+    ],
+    "localToolingNeeds": [
+      "JSON schema inference",
+      "API connector",
+      "normalizer",
+      "incremental sync"
+    ],
+    "citations": [
+      {
+        "title": "JSON Schema",
+        "url": "https://json-schema.org/"
+      }
+    ],
+    "confidence": "high",
+    "lastReviewed": "2026-07-08"
+  },
+  {
+    "format": "slide_deck",
+    "summary": "Slide decks need slide-level text, speaker notes, image captions, chart extraction, and slide numbers for usable citations.",
+    "parserGuidance": [
+      "Extract visible text per slide.",
+      "Preserve speaker notes separately.",
+      "Capture slide title and order.",
+      "Link images and charts to their slide."
+    ],
+    "metadataToPreserve": [
+      "source_id",
+      "slide_number",
+      "slide_title",
+      "speaker_notes",
+      "layout_type",
+      "bbox"
+    ],
+    "tableHandling": [
+      "Extract embedded tables and charts with labels, legends, and units."
+    ],
+    "imageHandling": [
+      "Generate captions for diagrams and preserve image coordinates within the slide."
+    ],
+    "commonFailures": [
+      "reading order ignores layout",
+      "charts are skipped as images",
+      "speaker notes are merged with visible slide text",
+      "slide numbers are lost"
+    ],
+    "localToolingNeeds": [
+      "presentation parser",
+      "OCR for rendered slides",
+      "chart or image captioning",
+      "layout extractor"
+    ],
+    "citations": [
+      {
+        "title": "Office Open XML PresentationML",
+        "url": "https://learn.microsoft.com/en-us/office/open-xml/presentation/structure-of-a-presentationml-document"
+      }
+    ],
+    "confidence": "medium",
+    "lastReviewed": "2026-07-08"
+  },
+  {
+    "format": "docx",
+    "summary": "Office documents need structure-aware extraction for headings, comments, tables, footnotes, tracked changes, and embedded media.",
+    "parserGuidance": [
+      "Use an OOXML-aware parser rather than plain text extraction.",
+      "Preserve heading hierarchy and section order.",
+      "Separate comments, footnotes, headers, and tracked changes from body text.",
+      "Extract embedded images and tables as linked artifacts."
+    ],
+    "metadataToPreserve": [
+      "source_id",
+      "document_title",
+      "heading_path",
+      "section_id",
+      "page_or_paragraph",
+      "author",
+      "modified_at"
+    ],
+    "tableHandling": [
+      "Preserve table captions, headers, row order, merged cells, and units."
+    ],
+    "imageHandling": [
+      "Extract embedded images and preserve alt text, captions, and surrounding paragraph context."
+    ],
+    "commonFailures": [
+      "heading hierarchy is flattened",
+      "comments are mixed into body text",
+      "tracked deletions appear as current content",
+      "tables lose header relationships"
+    ],
+    "localToolingNeeds": [
+      "OOXML parser",
+      "table extractor",
+      "image extractor",
+      "metadata normalizer"
+    ],
+    "citations": [
+      {
+        "title": "Office Open XML WordprocessingML",
+        "url": "https://learn.microsoft.com/en-us/office/open-xml/word/structure-of-a-wordprocessingml-document"
+      }
+    ],
+    "confidence": "high",
+    "lastReviewed": "2026-07-08"
+  },
+  {
+    "format": "confluence_notion_wiki",
+    "summary": "Wiki and workspace pages need block-aware extraction, page hierarchy, author/time metadata, backlinks, and permission propagation.",
+    "parserGuidance": [
+      "Use source APIs where possible instead of rendered HTML scraping.",
+      "Preserve page hierarchy, block order, anchors, backlinks, and database fields.",
+      "Capture current content separately from comments and change history.",
+      "Record source permissions at page and space or workspace level."
+    ],
+    "metadataToPreserve": [
+      "source_id",
+      "workspace",
+      "space_or_parent",
+      "page_id",
+      "page_title",
+      "anchor",
+      "last_edited_at",
+      "acl"
+    ],
+    "tableHandling": [
+      "Convert database/table blocks to fielded records with row IDs and linked page references."
+    ],
+    "imageHandling": [
+      "Preserve captions, alt text, file IDs, and page anchors for embedded images."
+    ],
+    "commonFailures": [
+      "nested blocks lose order",
+      "synced blocks duplicate content",
+      "page permissions are not copied to derived chunks",
+      "database rows are flattened into unreadable prose"
+    ],
+    "localToolingNeeds": [
+      "source API connector",
+      "block tree parser",
+      "permission sync",
+      "field normalizer"
+    ],
+    "citations": [
+      {
+        "title": "Confluence REST API Content",
+        "url": "https://developer.atlassian.com/cloud/confluence/rest/v2/"
+      }
+    ],
+    "confidence": "medium",
+    "lastReviewed": "2026-07-08"
+  },
+  {
+    "format": "logs",
+    "summary": "Logs should be parsed as timestamped, fielded events rather than arbitrary text chunks.",
+    "parserGuidance": [
+      "Parse timestamp, severity, service, host, trace ID, request ID, and message fields.",
+      "Normalize event time separately from ingestion time.",
+      "Group related lines into events before chunking stack traces or multiline logs.",
+      "Preserve field names for fielded and temporal retrieval."
+    ],
+    "metadataToPreserve": [
+      "source_id",
+      "event_time",
+      "ingested_at",
+      "service",
+      "severity",
+      "host",
+      "trace_id",
+      "request_id"
+    ],
+    "tableHandling": [
+      "Treat structured logs as records with searchable fields rather than tables."
+    ],
+    "imageHandling": [
+      "No image handling is usually required unless logs include attached screenshots."
+    ],
+    "commonFailures": [
+      "stack traces are split into unrelated chunks",
+      "timestamps are parsed as plain text",
+      "high-cardinality IDs are dropped",
+      "PII and secrets are indexed without redaction"
+    ],
+    "localToolingNeeds": [
+      "log parser",
+      "timestamp normalizer",
+      "field schema",
+      "redaction pipeline"
+    ],
+    "citations": [
+      {
+        "title": "Elastic Common Schema",
+        "url": "https://www.elastic.co/guide/en/ecs/current/index.html"
+      }
+    ],
+    "confidence": "high",
+    "lastReviewed": "2026-07-08"
+  },
+  {
+    "format": "chat_transcript",
+    "summary": "Chat transcripts need speaker, timestamp, thread, channel, and message-boundary preservation to avoid misleading context.",
+    "parserGuidance": [
+      "Preserve one message as the smallest atomic unit.",
+      "Group messages into thread or time-window parents.",
+      "Keep speaker role, channel, reactions, edits, and deleted-message markers.",
+      "Apply the source conversation permissions to all derived chunks."
+    ],
+    "metadataToPreserve": [
+      "source_id",
+      "conversation_id",
+      "thread_id",
+      "message_id",
+      "speaker",
+      "sent_at",
+      "channel",
+      "acl"
+    ],
+    "tableHandling": [
+      "Preserve pasted tables or CSV snippets as separate table-aware artifacts linked to the message."
+    ],
+    "imageHandling": [
+      "Extract attachments, OCR screenshots where appropriate, and preserve attachment IDs."
+    ],
+    "commonFailures": [
+      "speaker attribution is lost",
+      "threads are flattened into confusing chronology",
+      "edited or deleted messages are treated as current",
+      "private-channel permissions are not propagated"
+    ],
+    "localToolingNeeds": [
+      "chat export parser",
+      "thread grouper",
+      "attachment extractor",
+      "permission sync"
+    ],
+    "citations": [
+      {
+        "title": "Slack Web API Conversations",
+        "url": "https://api.slack.com/methods/conversations.history"
+      }
+    ],
+    "confidence": "medium",
+    "lastReviewed": "2026-07-08"
+  }
+]

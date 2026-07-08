@@ -1,0 +1,448 @@
+[
+  {
+    "id": "hallucinations",
+    "symptom": "Answers contain unsupported claims or cite irrelevant sources.",
+    "likelyCauses": [
+      "low retrieval precision",
+      "missing citation enforcement",
+      "overlarge context",
+      "no faithfulness check"
+    ],
+    "diagnostics": [
+      "inspect top-k chunks",
+      "measure context precision",
+      "compare answer claims to retrieved evidence"
+    ],
+    "fixes": [
+      "add reranking",
+      "tighten chunking",
+      "require citations per claim",
+      "use answer verification"
+    ],
+    "tradeoffs": [
+      "rerankers add latency",
+      "stricter citation rules may reduce answer coverage"
+    ],
+    "metrics": [
+      "faithfulness",
+      "groundedness",
+      "context precision"
+    ],
+    "citations": [
+      {
+        "title": "RAGAS: Automated Evaluation of Retrieval Augmented Generation",
+        "url": "https://arxiv.org/abs/2309.15217"
+      }
+    ],
+    "confidence": "high",
+    "lastReviewed": "2026-07-08"
+  },
+  {
+    "id": "poor-retrieval",
+    "symptom": "The right document exists but does not appear in retrieved context.",
+    "likelyCauses": [
+      "bad chunking",
+      "embedding mismatch",
+      "missing BM25",
+      "metadata filters too strict",
+      "query vocabulary mismatch"
+    ],
+    "diagnostics": [
+      "run lexical and semantic searches separately",
+      "test known-answer queries",
+      "inspect filter hit counts"
+    ],
+    "fixes": [
+      "use hybrid retrieval",
+      "add query rewriting",
+      "adjust chunk size",
+      "add metadata normalization",
+      "evaluate Recall@K"
+    ],
+    "tradeoffs": [
+      "hybrid adds index complexity",
+      "larger top-k increases latency"
+    ],
+    "metrics": [
+      "Recall@K",
+      "Hit Rate",
+      "MRR",
+      "nDCG"
+    ],
+    "citations": [
+      {
+        "title": "Introduction to Information Retrieval",
+        "url": "https://nlp.stanford.edu/IR-book/"
+      }
+    ],
+    "confidence": "high",
+    "lastReviewed": "2026-07-08"
+  },
+  {
+    "id": "tables-not-retrieved",
+    "symptom": "Questions about values in tables fail or return unrelated prose.",
+    "likelyCauses": [
+      "tables flattened without headers",
+      "cells lack row/column context",
+      "table extraction failed"
+    ],
+    "diagnostics": [
+      "inspect extracted table text",
+      "check headers attached to chunks",
+      "query exact row labels"
+    ],
+    "fixes": [
+      "use table-aware chunking",
+      "store table metadata",
+      "preserve HTML/Markdown tables",
+      "consider SQL conversion for analytical queries"
+    ],
+    "tradeoffs": [
+      "structured extraction increases ingestion complexity",
+      "whole-table embeddings can be too coarse"
+    ],
+    "metrics": [
+      "Recall@K",
+      "context precision",
+      "answer exact match for table QA"
+    ],
+    "citations": [
+      {
+        "title": "Camelot PDF Table Extraction",
+        "url": "https://camelot-py.readthedocs.io/"
+      }
+    ],
+    "confidence": "high",
+    "lastReviewed": "2026-07-08"
+  },
+  {
+    "id": "stale-answers",
+    "symptom": "Answers cite outdated policies, old tickets, superseded releases, or deleted documents.",
+    "likelyCauses": [
+      "incremental ingestion misses updates",
+      "deletions are not propagated",
+      "retrieval ignores effective dates",
+      "duplicates keep older versions alive"
+    ],
+    "diagnostics": [
+      "compare source timestamps to index timestamps",
+      "query known superseded documents",
+      "inspect duplicate clusters",
+      "check delete tombstones"
+    ],
+    "fixes": [
+      "add freshness-aware retrieval",
+      "store effective and indexed timestamps",
+      "implement deletion propagation",
+      "boost canonical current sources",
+      "alert on ingestion lag"
+    ],
+    "tradeoffs": [
+      "recency boosts can hide stable canonical material",
+      "incremental indexing adds operational complexity"
+    ],
+    "metrics": [
+      "freshness lag",
+      "stale citation rate",
+      "Recall@K on current-source test set"
+    ],
+    "citations": [
+      {
+        "title": "Introduction to Information Retrieval",
+        "url": "https://nlp.stanford.edu/IR-book/"
+      }
+    ],
+    "confidence": "high",
+    "lastReviewed": "2026-07-08"
+  },
+  {
+    "id": "permission-leakage",
+    "symptom": "Retrieved context or generated answers include documents the current user should not be allowed to access.",
+    "likelyCauses": [
+      "authorization applied after generation",
+      "missing ACL metadata on chunks",
+      "derived artifacts lack source permissions",
+      "tenant filters are optional instead of mandatory"
+    ],
+    "diagnostics": [
+      "run cross-tenant canary queries",
+      "audit retrieved chunk ACLs",
+      "test revoked-access fixtures",
+      "verify derived OCR and captions inherit source permissions"
+    ],
+    "fixes": [
+      "use permissioned RAG",
+      "filter before generation",
+      "store ACL and tenant metadata on every chunk",
+      "add audit logs and denial tests"
+    ],
+    "tradeoffs": [
+      "strict filters may reduce recall",
+      "ACL joins or filters can add latency"
+    ],
+    "metrics": [
+      "unauthorized retrieval rate",
+      "permission-filter recall",
+      "audit coverage"
+    ],
+    "citations": [
+      {
+        "title": "NIST SP 800-53 Rev. 5: Security and Privacy Controls",
+        "url": "https://csrc.nist.gov/publications/detail/sp/800-53/rev-5/final"
+      }
+    ],
+    "confidence": "high",
+    "lastReviewed": "2026-07-08"
+  },
+  {
+    "id": "duplicate-context",
+    "symptom": "Retrieved context contains many repeated chunks from the same source while other relevant evidence is missing.",
+    "likelyCauses": [
+      "chunk overlap is too large",
+      "same document exists in multiple versions",
+      "fusion lacks deduplication",
+      "email or ticket quotes are indexed repeatedly"
+    ],
+    "diagnostics": [
+      "group top-k results by source_id",
+      "inspect content hashes for near duplicates",
+      "compare overlap settings to chunk size",
+      "check versioned documents and quoted replies"
+    ],
+    "fixes": [
+      "add source deduplication",
+      "cap results per source",
+      "canonicalize versions during ingestion",
+      "strip quoted replies where safe",
+      "use MMR for diversity"
+    ],
+    "tradeoffs": [
+      "aggressive deduplication can hide meaningful version differences",
+      "diversity reranking may move the single best passage lower"
+    ],
+    "metrics": [
+      "unique source count in top-k",
+      "context precision",
+      "duplicate chunk rate"
+    ],
+    "citations": [
+      {
+        "title": "The Use of MMR, Diversity-Based Reranking for Reordering Documents and Producing Summaries",
+        "url": "https://dl.acm.org/doi/10.1145/290941.291025"
+      }
+    ],
+    "confidence": "high",
+    "lastReviewed": "2026-07-08"
+  },
+  {
+    "id": "missing-abstention",
+    "symptom": "The system answers confidently even when retrieved evidence is weak, empty, contradictory, or below policy threshold.",
+    "likelyCauses": [
+      "no retrieval quality gate",
+      "prompt forces an answer",
+      "faithfulness is measured without abstention",
+      "fallback retrieval is missing"
+    ],
+    "diagnostics": [
+      "review low-score retrieval traces",
+      "test unanswerable questions",
+      "measure unsupported claims separately from refusals",
+      "inspect whether answer prompts allow abstention"
+    ],
+    "fixes": [
+      "add corrective RAG",
+      "define abstention thresholds",
+      "retry with query rewrites before answering",
+      "return evidence gaps explicitly",
+      "track abstention accuracy"
+    ],
+    "tradeoffs": [
+      "stricter abstention can reduce answer coverage",
+      "extra retrieval checks add latency"
+    ],
+    "metrics": [
+      "abstention accuracy",
+      "faithfulness",
+      "unsupported answer rate"
+    ],
+    "citations": [
+      {
+        "title": "Corrective Retrieval Augmented Generation",
+        "url": "https://arxiv.org/abs/2401.15884"
+      }
+    ],
+    "confidence": "medium",
+    "lastReviewed": "2026-07-08"
+  },
+  {
+    "id": "latency-too-high",
+    "symptom": "Answers take too long because retrieval, reranking, generation, or source fanout exceeds the user-facing latency budget.",
+    "likelyCauses": [
+      "too many retrievers are queried",
+      "reranker candidate count is too high",
+      "agentic retries are unbounded",
+      "source systems respond slowly",
+      "cache hit rate is low"
+    ],
+    "diagnostics": [
+      "trace p50, p95, and p99 latency by stage",
+      "measure candidate counts before reranking",
+      "compare cache hits versus misses",
+      "inspect slow source fanout and timeout behavior"
+    ],
+    "fixes": [
+      "add semantic caching for repeated intents",
+      "cap reranker candidates",
+      "route easy queries to cheaper retrieval paths",
+      "set per-source timeouts",
+      "precompute expensive metadata or summaries"
+    ],
+    "tradeoffs": [
+      "lower latency can reduce recall",
+      "caching requires invalidation and permission-aware keys",
+      "aggressive timeouts may hide slow but relevant sources"
+    ],
+    "metrics": [
+      "latency p95",
+      "cache hit rate",
+      "reranker candidate count",
+      "timeout rate"
+    ],
+    "citations": [
+      {
+        "title": "The Tail at Scale",
+        "url": "https://research.google/pubs/the-tail-at-scale/"
+      }
+    ],
+    "confidence": "high",
+    "lastReviewed": "2026-07-08"
+  },
+  {
+    "id": "cost-too-high",
+    "symptom": "Per-answer cost is too high because retrieval, reranking, generation, or ingestion work is over-applied.",
+    "likelyCauses": [
+      "every query uses the most expensive path",
+      "too many chunks are sent to the model",
+      "multi-query rewriting is uncapped",
+      "large models are used for routing or grading",
+      "low cache reuse"
+    ],
+    "diagnostics": [
+      "break down cost by embedding, retrieval, reranking, generation, and evaluation",
+      "measure tokens per answer and retrieved chunk count",
+      "compare simple versus complex query paths",
+      "inspect repeated questions that miss cache"
+    ],
+    "fixes": [
+      "use adaptive RAG policies",
+      "cache repeated retrieval and answer paths",
+      "reduce final context size with reranking or deduplication",
+      "use smaller models for routing and grading",
+      "batch ingestion embeddings"
+    ],
+    "tradeoffs": [
+      "cost caps can lower answer quality",
+      "smaller models may misroute edge cases",
+      "caching needs correctness and freshness controls"
+    ],
+    "metrics": [
+      "cost per answer",
+      "tokens per answer",
+      "retrieval calls per answer",
+      "cache hit rate"
+    ],
+    "citations": [
+      {
+        "title": "Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks",
+        "url": "https://arxiv.org/abs/2005.11401"
+      }
+    ],
+    "confidence": "medium",
+    "lastReviewed": "2026-07-08"
+  },
+  {
+    "id": "bad-citations",
+    "symptom": "Answers cite missing, stale, inaccessible, overly broad, or weakly related sources.",
+    "likelyCauses": [
+      "chunk metadata lacks page, section, or source IDs",
+      "parent context is cited without child evidence",
+      "source deduplication selects stale copies",
+      "citation formatter is disconnected from retrieval traces"
+    ],
+    "diagnostics": [
+      "check whether cited spans appear in retrieved context",
+      "sample citation source IDs against current source files",
+      "measure citation coverage and citation precision",
+      "verify page, row, timestamp, or message anchors"
+    ],
+    "fixes": [
+      "preserve source anchors during ingestion",
+      "cite child evidence while returning parent context",
+      "deduplicate by canonical source and version",
+      "require answer claims to map to retrieved source IDs",
+      "add citation coverage evaluation"
+    ],
+    "tradeoffs": [
+      "narrow citations require more metadata",
+      "claim-level citation checks add latency",
+      "strict citation rules may increase abstentions"
+    ],
+    "metrics": [
+      "citation coverage",
+      "citation precision",
+      "source freshness",
+      "faithfulness"
+    ],
+    "citations": [
+      {
+        "title": "RAGAS: Automated Evaluation of Retrieval Augmented Generation",
+        "url": "https://arxiv.org/abs/2309.15217"
+      }
+    ],
+    "confidence": "high",
+    "lastReviewed": "2026-07-08"
+  },
+  {
+    "id": "permissions-reducing-recall",
+    "symptom": "Permission filters prevent users from seeing relevant evidence they should be allowed to access.",
+    "likelyCauses": [
+      "ACL metadata is stale or incomplete",
+      "filters are applied at the wrong granularity",
+      "derived chunks lost inherited permissions",
+      "tenant or group mappings are out of sync",
+      "post-filtering leaves too few results"
+    ],
+    "diagnostics": [
+      "compare retrieval with and without ACL filters for known users",
+      "audit inherited permissions on derived chunks",
+      "test recently added and revoked group memberships",
+      "measure filtered candidate counts by query"
+    ],
+    "fixes": [
+      "sync ACLs during ingestion and before query",
+      "store permissions on every derived artifact",
+      "apply filters before retrieval when the index supports it",
+      "fallback to broader allowed scopes when candidate count is too low",
+      "create permission fixtures for regression tests"
+    ],
+    "tradeoffs": [
+      "fallback expansion can raise leakage risk if policy is unclear",
+      "fine-grained ACLs increase index size",
+      "strict prefilters can reduce semantic recall"
+    ],
+    "metrics": [
+      "permission-filtered recall",
+      "permission leakage rate",
+      "empty-result rate",
+      "ACL sync lag"
+    ],
+    "citations": [
+      {
+        "title": "NIST SP 800-53 Rev. 5: Security and Privacy Controls",
+        "url": "https://csrc.nist.gov/publications/detail/sp/800-53/rev-5/final"
+      }
+    ],
+    "confidence": "high",
+    "lastReviewed": "2026-07-08"
+  }
+]

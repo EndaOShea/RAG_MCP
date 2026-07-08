@@ -1,0 +1,725 @@
+[
+  {
+    "id": "bm25",
+    "name": "BM25 Keyword Retrieval",
+    "summary": "Lexical retrieval that scores documents by term frequency, inverse document frequency, and document length normalization.",
+    "bestFor": [
+      "exact terms",
+      "acronyms",
+      "part numbers",
+      "legal clauses",
+      "error messages"
+    ],
+    "poorFitFor": [
+      "paraphrase-only queries",
+      "cross-lingual semantic matching"
+    ],
+    "requiredComponents": [
+      "tokenizer",
+      "inverted index",
+      "field weighting"
+    ],
+    "latencyImpact": "low",
+    "scaleNotes": "Scales well on ordinary text indexes and is commonly paired with dense retrieval for business RAG.",
+    "tuningKnobs": [
+      "tokenization",
+      "stop words",
+      "field boosts",
+      "k1",
+      "b",
+      "top-k"
+    ],
+    "failureModes": [
+      "misses synonyms",
+      "overweights repeated boilerplate",
+      "tokenization can break identifiers"
+    ],
+    "citations": [
+      {
+        "title": "Introduction to Information Retrieval",
+        "url": "https://nlp.stanford.edu/IR-book/"
+      }
+    ],
+    "confidence": "high",
+    "lastReviewed": "2026-07-08"
+  },
+  {
+    "id": "dense-vector",
+    "name": "Dense Vector Retrieval",
+    "summary": "Embeds queries and chunks into vectors and retrieves nearest neighbors by cosine, dot product, or similar distance.",
+    "bestFor": [
+      "semantic paraphrases",
+      "natural language questions",
+      "conceptual lookup"
+    ],
+    "poorFitFor": [
+      "rare exact identifiers without lexical support",
+      "tables with isolated values"
+    ],
+    "requiredComponents": [
+      "embedding model",
+      "vector index",
+      "distance metric"
+    ],
+    "latencyImpact": "low",
+    "scaleNotes": "Works from small local indexes to distributed systems, but index choice and recall settings matter at high scale.",
+    "tuningKnobs": [
+      "embedding model",
+      "chunk size",
+      "distance metric",
+      "top-k",
+      "HNSW efSearch",
+      "metadata filters"
+    ],
+    "failureModes": [
+      "semantic neighbors are plausible but wrong",
+      "embedding model mismatches domain",
+      "large chunks dilute signal"
+    ],
+    "citations": [
+      {
+        "title": "Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks",
+        "url": "https://arxiv.org/abs/2005.11401"
+      }
+    ],
+    "confidence": "high",
+    "lastReviewed": "2026-07-08"
+  },
+  {
+    "id": "reranker",
+    "name": "Cross-Encoder Reranking",
+    "summary": "Reranks retrieved candidates with a query-document model that jointly scores relevance.",
+    "bestFor": [
+      "improving precision",
+      "business-critical answers",
+      "reducing irrelevant context"
+    ],
+    "poorFitFor": [
+      "ultra-low latency paths",
+      "very large candidate sets without pruning"
+    ],
+    "requiredComponents": [
+      "candidate retriever",
+      "reranking model",
+      "candidate limit"
+    ],
+    "latencyImpact": "medium",
+    "scaleNotes": "Usually applied to the top 20-200 candidates rather than the full corpus.",
+    "tuningKnobs": [
+      "candidate count",
+      "reranker model",
+      "score threshold",
+      "final top-k"
+    ],
+    "failureModes": [
+      "adds latency",
+      "domain mismatch reranks useful evidence down",
+      "too few candidates caps recall"
+    ],
+    "citations": [
+      {
+        "title": "Sentence-BERT: Sentence Embeddings using Siamese BERT-Networks",
+        "url": "https://arxiv.org/abs/1908.10084"
+      }
+    ],
+    "confidence": "high",
+    "lastReviewed": "2026-07-08"
+  },
+  {
+    "id": "mmr",
+    "name": "Maximum Marginal Relevance",
+    "summary": "Selects results that balance relevance and diversity to reduce redundant context.",
+    "bestFor": [
+      "duplicate-heavy corpora",
+      "multi-aspect questions",
+      "broad summaries"
+    ],
+    "poorFitFor": [
+      "questions needing one exact passage",
+      "very small top-k values"
+    ],
+    "requiredComponents": [
+      "candidate scores",
+      "similarity between candidates",
+      "diversity parameter"
+    ],
+    "latencyImpact": "low",
+    "scaleNotes": "Runs after candidate retrieval and is cheap compared with model reranking.",
+    "tuningKnobs": [
+      "lambda diversity weight",
+      "candidate pool size",
+      "final top-k"
+    ],
+    "failureModes": [
+      "too much diversity drops the best evidence",
+      "similar duplicates still pass when chunking is poor"
+    ],
+    "citations": [
+      {
+        "title": "The Use of MMR, Diversity-Based Reranking for Reordering Documents and Producing Summaries",
+        "url": "https://dl.acm.org/doi/10.1145/290941.291025"
+      }
+    ],
+    "confidence": "high",
+    "lastReviewed": "2026-07-08"
+  },
+  {
+    "id": "hyde",
+    "name": "Hypothetical Document Embeddings",
+    "summary": "Generates a hypothetical answer or document, embeds it, and retrieves documents similar to that generated text.",
+    "bestFor": [
+      "short vague queries",
+      "semantic mismatch",
+      "question-style search"
+    ],
+    "poorFitFor": [
+      "strict low-cost systems",
+      "queries where generated assumptions can mislead retrieval"
+    ],
+    "requiredComponents": [
+      "generator model",
+      "embedding model",
+      "dense retriever"
+    ],
+    "latencyImpact": "medium",
+    "scaleNotes": "Adds generation before retrieval, so it is best for quality-sensitive paths rather than every query.",
+    "tuningKnobs": [
+      "prompt",
+      "generated length",
+      "number of hypothetical documents",
+      "retrieval top-k"
+    ],
+    "failureModes": [
+      "generated text introduces false assumptions",
+      "extra model call increases latency and cost"
+    ],
+    "citations": [
+      {
+        "title": "Precise Zero-Shot Dense Retrieval without Relevance Labels",
+        "url": "https://arxiv.org/abs/2212.10496"
+      }
+    ],
+    "confidence": "medium",
+    "lastReviewed": "2026-07-08"
+  },
+  {
+    "id": "query-decomposition",
+    "name": "Query Decomposition",
+    "summary": "Breaks a complex question into smaller subqueries, retrieves evidence per subquery, and synthesizes the final answer.",
+    "bestFor": [
+      "multi-hop questions",
+      "comparisons",
+      "questions spanning several documents"
+    ],
+    "poorFitFor": [
+      "single-fact lookup",
+      "strict low-latency chat"
+    ],
+    "requiredComponents": [
+      "query planner",
+      "retrieval loop",
+      "evidence merger"
+    ],
+    "latencyImpact": "high",
+    "scaleNotes": "Cost scales with the number of subqueries and retrieval calls.",
+    "tuningKnobs": [
+      "subquery count",
+      "per-subquery top-k",
+      "deduplication",
+      "answer synthesis rules"
+    ],
+    "failureModes": [
+      "bad decomposition misses the real intent",
+      "subanswers conflict",
+      "latency grows quickly"
+    ],
+    "citations": [
+      {
+        "title": "Least-to-Most Prompting Enables Complex Reasoning in Large Language Models",
+        "url": "https://arxiv.org/abs/2205.10625"
+      }
+    ],
+    "confidence": "medium",
+    "lastReviewed": "2026-07-08"
+  },
+  {
+    "id": "multi-query",
+    "name": "Multi-Query Retrieval",
+    "summary": "Generates several query rewrites for the same user request, retrieves for each rewrite, and fuses or deduplicates the results.",
+    "bestFor": [
+      "ambiguous wording",
+      "synonym-heavy domains",
+      "recall-sensitive lookup",
+      "user queries with missing terminology"
+    ],
+    "poorFitFor": [
+      "ultra-low latency paths",
+      "queries dominated by exact IDs",
+      "systems without deduplication"
+    ],
+    "requiredComponents": [
+      "query rewrite model or templates",
+      "retriever",
+      "result fusion",
+      "deduplication"
+    ],
+    "latencyImpact": "medium",
+    "scaleNotes": "Usually multiplies retrieval calls by 3-8, so cap rewrites and cache frequent query variants.",
+    "tuningKnobs": [
+      "rewrite count",
+      "rewrite prompt",
+      "per-query top-k",
+      "fusion method",
+      "duplicate threshold"
+    ],
+    "failureModes": [
+      "rewrites drift from the user's intent",
+      "duplicate evidence crowds out diversity",
+      "latency increases without recall gains"
+    ],
+    "citations": [
+      {
+        "title": "Query Expansion Techniques for Information Retrieval: A Survey",
+        "url": "https://arxiv.org/abs/1708.00247"
+      }
+    ],
+    "confidence": "medium",
+    "lastReviewed": "2026-07-08"
+  },
+  {
+    "id": "metadata-filtered-retrieval",
+    "name": "Metadata-Filtered Retrieval",
+    "summary": "Restricts or boosts candidates using structured metadata such as tenant, ACL, date, source type, language, or product area.",
+    "bestFor": [
+      "permissioned corpora",
+      "multi-tenant systems",
+      "freshness-sensitive search",
+      "domain-specific filters",
+      "compliance citations"
+    ],
+    "poorFitFor": [
+      "metadata-poor corpora",
+      "ambiguous queries where filters are guessed",
+      "systems with unreliable source attributes"
+    ],
+    "requiredComponents": [
+      "normalized metadata",
+      "filter-capable index",
+      "filter policy",
+      "fallback behavior"
+    ],
+    "latencyImpact": "low",
+    "scaleNotes": "Filter selectivity affects recall and latency; highly selective filters can starve dense retrieval unless indexed and tested.",
+    "tuningKnobs": [
+      "required filters",
+      "soft boosts",
+      "date windows",
+      "tenant and ACL fields",
+      "fallback expansion"
+    ],
+    "failureModes": [
+      "bad metadata hides relevant evidence",
+      "post-filtering top-k leaves too few results",
+      "optional security filters are skipped by callers"
+    ],
+    "citations": [
+      {
+        "title": "Introduction to Information Retrieval",
+        "url": "https://nlp.stanford.edu/IR-book/"
+      }
+    ],
+    "confidence": "high",
+    "lastReviewed": "2026-07-08"
+  },
+  {
+    "id": "reciprocal-rank-fusion",
+    "name": "Reciprocal Rank Fusion",
+    "summary": "Combines ranked results from multiple retrievers by rewarding candidates that appear high across result lists.",
+    "bestFor": [
+      "hybrid search",
+      "combining BM25 and dense retrieval",
+      "ensembles with differently scaled scores",
+      "recall-sensitive systems"
+    ],
+    "poorFitFor": [
+      "single retriever systems",
+      "cases where calibrated absolute scores are required",
+      "very small candidate pools"
+    ],
+    "requiredComponents": [
+      "ranked candidate lists",
+      "fusion constant",
+      "deduplication key"
+    ],
+    "latencyImpact": "low",
+    "scaleNotes": "Runs after retrievers return candidates and avoids needing to normalize incomparable BM25 and vector scores.",
+    "tuningKnobs": [
+      "candidate count per retriever",
+      "fusion constant",
+      "deduplication key",
+      "retriever weights"
+    ],
+    "failureModes": [
+      "duplicate chunks from one source dominate fused rankings",
+      "weak retrievers add noise",
+      "too few candidates from one retriever cap recall"
+    ],
+    "citations": [
+      {
+        "title": "Reciprocal Rank Fusion outperforms Condorcet and individual Rank Learning Methods",
+        "url": "https://plg.uwaterloo.ca/~gvcormac/cormacksigir09-rrf.pdf"
+      }
+    ],
+    "confidence": "high",
+    "lastReviewed": "2026-07-08"
+  },
+  {
+    "id": "source-deduplication",
+    "name": "Source Deduplication",
+    "summary": "Groups or suppresses near-duplicate chunks so retrieved context covers distinct evidence rather than repeated copies.",
+    "bestFor": [
+      "duplicate-heavy corpora",
+      "email threads",
+      "versioned policies",
+      "web crawls",
+      "chunk overlap cleanup"
+    ],
+    "poorFitFor": [
+      "questions where repeated independent evidence is needed",
+      "tiny corpora",
+      "systems without stable source IDs"
+    ],
+    "requiredComponents": [
+      "source IDs",
+      "content hashes or similarity checks",
+      "canonical source selection"
+    ],
+    "latencyImpact": "low",
+    "scaleNotes": "Can run during ingestion, retrieval post-processing, or both; ingestion-time canonicalization is cheaper at query time.",
+    "tuningKnobs": [
+      "hash granularity",
+      "similarity threshold",
+      "canonical source priority",
+      "per-source result cap"
+    ],
+    "failureModes": [
+      "suppresses legitimately different versions",
+      "overlap chunks look like duplicates",
+      "canonical source is stale or less authoritative"
+    ],
+    "citations": [
+      {
+        "title": "Introduction to Information Retrieval",
+        "url": "https://nlp.stanford.edu/IR-book/"
+      }
+    ],
+    "confidence": "high",
+    "lastReviewed": "2026-07-08"
+  },
+  {
+    "id": "graph-traversal",
+    "name": "Graph Traversal Retrieval",
+    "summary": "Retrieves evidence by following entity, document, and relationship edges in a graph index.",
+    "bestFor": [
+      "relationship-heavy questions",
+      "multi-hop provenance",
+      "entity-centric corpora",
+      "compliance investigations"
+    ],
+    "poorFitFor": [
+      "small corpora without stable entities",
+      "simple semantic lookup",
+      "low-budget ingestion paths"
+    ],
+    "requiredComponents": [
+      "entity extraction",
+      "relationship extraction",
+      "graph store",
+      "traversal policy"
+    ],
+    "latencyImpact": "medium",
+    "scaleNotes": "Traversal cost depends on graph degree, hop limits, and whether candidate paths are pruned before answer synthesis.",
+    "tuningKnobs": [
+      "hop limit",
+      "edge type filters",
+      "entity confidence threshold",
+      "path scoring",
+      "fallback vector retrieval"
+    ],
+    "failureModes": [
+      "bad entity resolution creates false paths",
+      "high-degree nodes flood retrieval",
+      "missing edges hide relevant evidence"
+    ],
+    "citations": [
+      {
+        "title": "From Local to Global: A Graph RAG Approach to Query-Focused Summarization",
+        "url": "https://arxiv.org/abs/2404.16130"
+      }
+    ],
+    "confidence": "high",
+    "lastReviewed": "2026-07-08"
+  },
+  {
+    "id": "community-summary",
+    "name": "Community Summary Retrieval",
+    "summary": "Retrieves graph community or cluster summaries before drilling into supporting source passages.",
+    "bestFor": [
+      "global questions over large corpora",
+      "topic-level synthesis",
+      "relationship-heavy document sets",
+      "broad exploratory queries"
+    ],
+    "poorFitFor": [
+      "strict citation-only answers",
+      "fast-changing corpora without summary refresh",
+      "single fact lookup"
+    ],
+    "requiredComponents": [
+      "graph or cluster construction",
+      "summary generation",
+      "summary-to-source links",
+      "refresh policy"
+    ],
+    "latencyImpact": "medium",
+    "scaleNotes": "Moves some query cost to ingestion, but summaries must be refreshed when source clusters change.",
+    "tuningKnobs": [
+      "community granularity",
+      "summary length",
+      "source expansion depth",
+      "freshness threshold"
+    ],
+    "failureModes": [
+      "summaries omit minority facts",
+      "generated summaries drift from source evidence",
+      "stale summaries override newer passages"
+    ],
+    "citations": [
+      {
+        "title": "From Local to Global: A Graph RAG Approach to Query-Focused Summarization",
+        "url": "https://arxiv.org/abs/2404.16130"
+      }
+    ],
+    "confidence": "medium",
+    "lastReviewed": "2026-07-08"
+  },
+  {
+    "id": "hierarchical-retrieval",
+    "name": "Hierarchical Retrieval",
+    "summary": "Searches across summary, section, and leaf-chunk layers so broad questions can find both themes and detailed evidence.",
+    "bestFor": [
+      "cross-document synthesis",
+      "long document collections",
+      "research corpora",
+      "questions spanning many sections"
+    ],
+    "poorFitFor": [
+      "low-cost ingestion",
+      "highly volatile content",
+      "questions needing only one exact passage"
+    ],
+    "requiredComponents": [
+      "hierarchical chunks or summaries",
+      "links between layers",
+      "layer-aware retriever",
+      "source expansion"
+    ],
+    "latencyImpact": "medium",
+    "scaleNotes": "Query-time cost is moderate, but ingestion and refresh cost increase because upper layers depend on lower-layer summaries.",
+    "tuningKnobs": [
+      "layer weights",
+      "summary granularity",
+      "leaf expansion count",
+      "deduplication across layers"
+    ],
+    "failureModes": [
+      "summary layers hide important details",
+      "expansion returns too much context",
+      "stale parent summaries conflict with leaf chunks"
+    ],
+    "citations": [
+      {
+        "title": "RAPTOR: Recursive Abstractive Processing for Tree-Organized Retrieval",
+        "url": "https://arxiv.org/abs/2401.18059"
+      }
+    ],
+    "confidence": "medium",
+    "lastReviewed": "2026-07-08"
+  },
+  {
+    "id": "late-interaction",
+    "name": "Late Interaction Retrieval",
+    "summary": "Uses token-level query-document interactions, such as ColBERT-style MaxSim scoring, instead of one vector per chunk.",
+    "bestFor": [
+      "high-recall passage search",
+      "technical corpora",
+      "legal search",
+      "queries where exact token evidence matters"
+    ],
+    "poorFitFor": [
+      "minimal infrastructure",
+      "very small corpora",
+      "strictly embedded local apps"
+    ],
+    "requiredComponents": [
+      "late interaction model",
+      "token embedding index",
+      "specialized scorer"
+    ],
+    "latencyImpact": "medium",
+    "scaleNotes": "Improves retrieval quality for difficult passage search, but index size and serving complexity are higher than dense-vector retrieval.",
+    "tuningKnobs": [
+      "candidate pruning",
+      "token compression",
+      "top-k",
+      "GPU batching",
+      "rerank cutoff"
+    ],
+    "failureModes": [
+      "index size exceeds operations budget",
+      "domain mismatch reduces gains",
+      "serving complexity outweighs quality improvements"
+    ],
+    "citations": [
+      {
+        "title": "ColBERT: Efficient and Effective Passage Search via Contextualized Late Interaction",
+        "url": "https://arxiv.org/abs/2004.12832"
+      }
+    ],
+    "confidence": "high",
+    "lastReviewed": "2026-07-08"
+  },
+  {
+    "id": "semantic-caching",
+    "name": "Semantic Caching",
+    "summary": "Caches retrieval results or generated answers using exact and embedding-based similarity keys so repeated intents can skip expensive work.",
+    "bestFor": [
+      "repeated questions",
+      "support assistants",
+      "latency reduction",
+      "cost control"
+    ],
+    "poorFitFor": [
+      "highly volatile answers",
+      "permissioned corpora without secure cache keys",
+      "one-off research queries"
+    ],
+    "requiredComponents": [
+      "cache key policy",
+      "embedding similarity threshold",
+      "source version tracking",
+      "tenant and permission scoping"
+    ],
+    "latencyImpact": "low",
+    "scaleNotes": "Cache hit rate matters more than corpus size; invalidation must follow source freshness, permissions, and retrieval configuration changes.",
+    "tuningKnobs": [
+      "similarity threshold",
+      "time to live",
+      "cache scope",
+      "source version hash",
+      "minimum confidence"
+    ],
+    "failureModes": [
+      "stale answer survives source update",
+      "semantic near-match answers the wrong question",
+      "shared cache leaks tenant-specific evidence"
+    ],
+    "citations": [
+      {
+        "title": "Semantic Caching to Accelerate Query Processing",
+        "url": "https://dl.acm.org/doi/10.1145/645923.671005"
+      }
+    ],
+    "confidence": "medium",
+    "lastReviewed": "2026-07-08"
+  },
+  {
+    "id": "fielded-search",
+    "name": "Fielded Search",
+    "summary": "Indexes and searches specific fields such as title, path, author, timestamp, product, severity, or speaker with field-specific boosts and filters.",
+    "bestFor": [
+      "logs",
+      "structured records",
+      "wiki pages",
+      "support tickets",
+      "source-specific search"
+    ],
+    "poorFitFor": [
+      "metadata-poor corpora",
+      "free-form prose without stable fields",
+      "queries where fields are guessed unreliably"
+    ],
+    "requiredComponents": [
+      "field schema",
+      "field normalization",
+      "field boosts",
+      "filter-capable index"
+    ],
+    "latencyImpact": "low",
+    "scaleNotes": "Works well with lexical and hybrid indexes; field cardinality and analyzer choice affect both latency and recall.",
+    "tuningKnobs": [
+      "field weights",
+      "analyzers",
+      "required filters",
+      "soft boosts",
+      "default searchable fields"
+    ],
+    "failureModes": [
+      "wrong field mapping hides evidence",
+      "over-boosted titles bury body matches",
+      "unparsed fields make filters ineffective"
+    ],
+    "citations": [
+      {
+        "title": "Introduction to Information Retrieval",
+        "url": "https://nlp.stanford.edu/IR-book/"
+      }
+    ],
+    "confidence": "high",
+    "lastReviewed": "2026-07-08"
+  },
+  {
+    "id": "temporal-retrieval",
+    "name": "Temporal Retrieval",
+    "summary": "Uses document timestamps, event time, validity windows, and recency-aware ranking to retrieve time-appropriate evidence.",
+    "bestFor": [
+      "freshness-sensitive answers",
+      "incident logs",
+      "policies with effective dates",
+      "pricing and release notes"
+    ],
+    "poorFitFor": [
+      "static archives",
+      "corpora with unreliable timestamps",
+      "historical analysis where recency should not dominate"
+    ],
+    "requiredComponents": [
+      "event time metadata",
+      "ingestion time metadata",
+      "validity windows",
+      "deletion and supersession handling"
+    ],
+    "latencyImpact": "low",
+    "scaleNotes": "Temporal filters are cheap when indexed, but fallback behavior is needed when strict date windows return too little evidence.",
+    "tuningKnobs": [
+      "recency boost",
+      "date window",
+      "effective-date policy",
+      "fallback expansion",
+      "staleness threshold"
+    ],
+    "failureModes": [
+      "migration timestamps masquerade as content timestamps",
+      "fresh but low-authority content outranks canonical sources",
+      "deleted documents remain retrievable"
+    ],
+    "citations": [
+      {
+        "title": "Introduction to Information Retrieval",
+        "url": "https://nlp.stanford.edu/IR-book/"
+      }
+    ],
+    "confidence": "high",
+    "lastReviewed": "2026-07-08"
+  }
+]

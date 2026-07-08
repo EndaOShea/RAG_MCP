@@ -1,0 +1,199 @@
+[
+  {
+    "id": "local-small-text",
+    "name": "Local Small Text Embeddings",
+    "summary": "Compact open embedding models suitable for CPU or modest GPU local deployments.",
+    "modality": [
+      "text"
+    ],
+    "localSupport": "yes",
+    "multilingualSupport": "partial",
+    "licenseNotes": "Check the specific model license before business use.",
+    "dimensionNotes": "Often lower dimensional than hosted frontier embeddings, reducing memory and storage.",
+    "contextNotes": "Usually optimized for passages rather than very long documents.",
+    "hardwareNotes": "Can run on CPU for small throughput; GPU improves ingestion speed.",
+    "bestFor": [
+      "private local RAG",
+      "small to medium corpora",
+      "cost-sensitive deployments"
+    ],
+    "cautions": [
+      "quality varies by domain",
+      "multilingual quality may be uneven"
+    ],
+    "citations": [
+      {
+        "title": "MTEB: Massive Text Embedding Benchmark",
+        "url": "https://arxiv.org/abs/2210.07316"
+      }
+    ],
+    "confidence": "high",
+    "lastReviewed": "2026-07-08"
+  },
+  {
+    "id": "hosted-general-text",
+    "name": "Hosted General Text Embeddings",
+    "summary": "API-hosted embedding models that trade local control for quality, maintenance simplicity, and elastic throughput.",
+    "modality": [
+      "text",
+      "code"
+    ],
+    "localSupport": "no",
+    "multilingualSupport": "yes",
+    "licenseNotes": "Provider terms and data-use policy govern business suitability.",
+    "dimensionNotes": "Dimensions are provider-specific; store dimension in collection metadata to avoid index mismatches.",
+    "contextNotes": "Often support longer inputs than small local models, but chunking still matters for retrieval precision.",
+    "hardwareNotes": "No local GPU required; network latency and provider rate limits matter.",
+    "bestFor": [
+      "managed business apps",
+      "fast prototypes",
+      "multilingual corpora"
+    ],
+    "cautions": [
+      "external dependency",
+      "privacy review needed",
+      "cost scales with ingestion and query volume"
+    ],
+    "citations": [
+      {
+        "title": "OpenAI Embeddings Documentation",
+        "url": "https://platform.openai.com/docs/guides/embeddings"
+      }
+    ],
+    "confidence": "high",
+    "lastReviewed": "2026-07-08"
+  },
+  {
+    "id": "code-embedding",
+    "name": "Code-Oriented Embeddings",
+    "summary": "Embedding models chosen or tuned for source code, symbol names, and developer queries.",
+    "modality": [
+      "text",
+      "code"
+    ],
+    "localSupport": "partial",
+    "multilingualSupport": "partial",
+    "licenseNotes": "Model and training-data licenses should be reviewed for commercial code search.",
+    "dimensionNotes": "Dimension varies; keep one collection per embedding family.",
+    "contextNotes": "Pair with AST chunking because code structure matters as much as token similarity.",
+    "hardwareNotes": "Local feasibility depends on model size and ingestion volume.",
+    "bestFor": [
+      "codebase RAG",
+      "API lookup",
+      "symbol search"
+    ],
+    "cautions": [
+      "fixed-size chunks hurt retrieval",
+      "identifier exact match still needs BM25"
+    ],
+    "citations": [
+      {
+        "title": "CodeBERT: A Pre-Trained Model for Programming and Natural Languages",
+        "url": "https://arxiv.org/abs/2002.08155"
+      }
+    ],
+    "confidence": "medium",
+    "lastReviewed": "2026-07-08"
+  },
+  {
+    "id": "multimodal-embedding",
+    "name": "Multimodal Embeddings",
+    "summary": "Embeddings that place text and images in a shared or comparable representation space.",
+    "modality": [
+      "image",
+      "text",
+      "multimodal"
+    ],
+    "localSupport": "partial",
+    "multilingualSupport": "partial",
+    "licenseNotes": "Check model license and whether visual content may be sent to hosted providers.",
+    "dimensionNotes": "Use separate collections or explicit modality metadata when mixing text and image vectors.",
+    "contextNotes": "Image retrieval still needs captions, OCR text, page references, and coordinates for grounded answers.",
+    "hardwareNotes": "GPU is often needed for practical local image embedding throughput.",
+    "bestFor": [
+      "diagram search",
+      "slide decks",
+      "scanned documents",
+      "image-heavy manuals"
+    ],
+    "cautions": [
+      "visual similarity is not the same as answer relevance",
+      "captions may outperform image vectors for text-heavy figures"
+    ],
+    "citations": [
+      {
+        "title": "Learning Transferable Visual Models From Natural Language Supervision",
+        "url": "https://arxiv.org/abs/2103.00020"
+      }
+    ],
+    "confidence": "medium",
+    "lastReviewed": "2026-07-08"
+  },
+  {
+    "id": "long-context-text",
+    "name": "Long-Context Text Embeddings",
+    "summary": "Embedding models or ingestion modes that accept larger text windows while still producing retrievable passage vectors.",
+    "modality": [
+      "text",
+      "code"
+    ],
+    "localSupport": "partial",
+    "multilingualSupport": "partial",
+    "licenseNotes": "Review model-specific licenses and provider retention terms before indexing sensitive long documents.",
+    "dimensionNotes": "Longer context does not imply better vector separation; benchmark dimensions and retrieval quality together.",
+    "contextNotes": "Use for section-level or document-level representations alongside smaller passage chunks, not as a replacement for precise chunks.",
+    "hardwareNotes": "Longer inputs increase ingestion memory and latency; local GPU memory can become the limiting factor.",
+    "bestFor": [
+      "section retrieval",
+      "document-level fallback search",
+      "parent summaries",
+      "long policy or legal documents"
+    ],
+    "cautions": [
+      "large windows can dilute exact evidence",
+      "citations still need page or paragraph anchors",
+      "mixing long and short vectors may need separate indexes"
+    ],
+    "citations": [
+      {
+        "title": "MTEB: Massive Text Embedding Benchmark",
+        "url": "https://arxiv.org/abs/2210.07316"
+      }
+    ],
+    "confidence": "medium",
+    "lastReviewed": "2026-07-08"
+  },
+  {
+    "id": "sparse-embedding",
+    "name": "Sparse Retrieval Embeddings",
+    "summary": "Learned sparse representations that preserve lexical-like matching behavior while improving term expansion and hybrid retrieval.",
+    "modality": [
+      "text"
+    ],
+    "localSupport": "partial",
+    "multilingualSupport": "partial",
+    "licenseNotes": "Check model and serving implementation licenses before commercial deployment.",
+    "dimensionNotes": "Sparse vectors can have very high logical dimensionality but store only non-zero weighted terms.",
+    "contextNotes": "Works best on passage-sized chunks and complements dense vectors for exact terms, acronyms, and domain vocabulary.",
+    "hardwareNotes": "Local feasibility depends on sparse model size and index support; CPU serving is often plausible for moderate throughput.",
+    "bestFor": [
+      "hybrid retrieval",
+      "technical documentation",
+      "acronyms and exact terms",
+      "domains where BM25 under-expands synonyms"
+    ],
+    "cautions": [
+      "requires vector store or search stack support for sparse vectors",
+      "not a replacement for permissions or metadata filters",
+      "quality depends on tokenizer and domain fit"
+    ],
+    "citations": [
+      {
+        "title": "SPLADE: Sparse Lexical and Expansion Model for First Stage Ranking",
+        "url": "https://arxiv.org/abs/2107.05720"
+      }
+    ],
+    "confidence": "medium",
+    "lastReviewed": "2026-07-08"
+  }
+]

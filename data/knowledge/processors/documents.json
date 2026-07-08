@@ -1,0 +1,252 @@
+[
+  {
+    "format": "pdf",
+    "summary": "PDFs need text extraction plus layout, page, table, and image metadata for reliable RAG.",
+    "parserGuidance": [
+      "Use layout-aware extraction for complex PDFs.",
+      "Preserve page number and section headings.",
+      "Detect scanned pages and route them to OCR."
+    ],
+    "metadataToPreserve": [
+      "source_id",
+      "page",
+      "bbox",
+      "heading",
+      "document_date"
+    ],
+    "tableHandling": [
+      "Extract tables separately when possible.",
+      "Attach headers and captions to every table chunk."
+    ],
+    "imageHandling": [
+      "Store captions, OCR text, image coordinates, and page references."
+    ],
+    "commonFailures": [
+      "reading order errors",
+      "headers/footers duplicated",
+      "tables flattened incorrectly",
+      "scanned pages extracted as empty text"
+    ],
+    "localToolingNeeds": [
+      "PDF parser",
+      "OCR engine for scanned pages",
+      "table extractor for tabular PDFs"
+    ],
+    "citations": [
+      {
+        "title": "PyMuPDF Documentation",
+        "url": "https://pymupdf.readthedocs.io/"
+      }
+    ],
+    "confidence": "high",
+    "lastReviewed": "2026-07-08"
+  },
+  {
+    "format": "scanned_pdf",
+    "summary": "Scanned PDFs require OCR and layout reconstruction before normal text retrieval works.",
+    "parserGuidance": [
+      "Run OCR per page.",
+      "Keep confidence scores.",
+      "Preserve image coordinates.",
+      "Separate handwritten or low-confidence regions."
+    ],
+    "metadataToPreserve": [
+      "source_id",
+      "page",
+      "bbox",
+      "ocr_confidence",
+      "rotation"
+    ],
+    "tableHandling": [
+      "Use table detection before plain OCR text chunking.",
+      "Keep row and header coordinates."
+    ],
+    "imageHandling": [
+      "Keep original page image references for evidence and reprocessing."
+    ],
+    "commonFailures": [
+      "low OCR quality",
+      "rotated pages",
+      "columns merged out of order",
+      "tables become incoherent text"
+    ],
+    "localToolingNeeds": [
+      "OCR engine",
+      "image preprocessing",
+      "layout analysis"
+    ],
+    "citations": [
+      {
+        "title": "Tesseract OCR",
+        "url": "https://github.com/tesseract-ocr/tesseract"
+      }
+    ],
+    "confidence": "high",
+    "lastReviewed": "2026-07-08"
+  },
+  {
+    "format": "html_markdown",
+    "summary": "HTML and Markdown should be chunked by headings, lists, tables, and semantic blocks.",
+    "parserGuidance": [
+      "Preserve heading hierarchy.",
+      "Remove navigation boilerplate.",
+      "Keep links as metadata."
+    ],
+    "metadataToPreserve": [
+      "url",
+      "heading_path",
+      "anchor",
+      "last_modified"
+    ],
+    "tableHandling": [
+      "Preserve HTML tables or convert to Markdown with headers intact."
+    ],
+    "imageHandling": [
+      "Keep alt text, captions, and source URL."
+    ],
+    "commonFailures": [
+      "navigation indexed as content",
+      "heading hierarchy lost",
+      "dynamic content missing"
+    ],
+    "localToolingNeeds": [
+      "HTML parser",
+      "Markdown parser"
+    ],
+    "citations": [
+      {
+        "title": "HTML Standard",
+        "url": "https://html.spec.whatwg.org/"
+      }
+    ],
+    "confidence": "high",
+    "lastReviewed": "2026-07-08"
+  },
+  {
+    "format": "spreadsheet",
+    "summary": "Spreadsheets need sheet, header, row, unit, and formula awareness; raw row text alone is often ambiguous.",
+    "parserGuidance": [
+      "Identify header rows.",
+      "Preserve sheet names.",
+      "Capture formulas and units when available."
+    ],
+    "metadataToPreserve": [
+      "workbook",
+      "sheet",
+      "row_range",
+      "column_range",
+      "headers"
+    ],
+    "tableHandling": [
+      "Chunk by logical table or row groups.",
+      "Attach headers to each chunk."
+    ],
+    "imageHandling": [
+      "Extract embedded charts as images with captions or summaries."
+    ],
+    "commonFailures": [
+      "merged headers lost",
+      "units detached",
+      "multiple tables on one sheet confused"
+    ],
+    "localToolingNeeds": [
+      "spreadsheet parser",
+      "table detector"
+    ],
+    "citations": [
+      {
+        "title": "OpenXML SDK Spreadsheet Concepts",
+        "url": "https://learn.microsoft.com/en-us/office/open-xml/spreadsheet/structure-of-a-spreadsheetml-document"
+      }
+    ],
+    "confidence": "high",
+    "lastReviewed": "2026-07-08"
+  },
+  {
+    "format": "codebase",
+    "summary": "Code RAG should preserve symbols, dependencies, file paths, and line ranges.",
+    "parserGuidance": [
+      "Chunk by AST units.",
+      "Index README and docs separately.",
+      "Keep import/export relationships."
+    ],
+    "metadataToPreserve": [
+      "file_path",
+      "language",
+      "symbol",
+      "start_line",
+      "end_line",
+      "imports"
+    ],
+    "tableHandling": [
+      "Treat tabular fixtures and CSVs as structured data, not prose."
+    ],
+    "imageHandling": [
+      "Index architecture diagrams with captions and file references."
+    ],
+    "commonFailures": [
+      "fixed chunks split functions",
+      "generated files dominate search",
+      "dependency context missing"
+    ],
+    "localToolingNeeds": [
+      "language parsers",
+      "ignore-file support",
+      "symbol extractor"
+    ],
+    "citations": [
+      {
+        "title": "Tree-sitter",
+        "url": "https://tree-sitter.github.io/tree-sitter/"
+      }
+    ],
+    "confidence": "high",
+    "lastReviewed": "2026-07-08"
+  },
+  {
+    "format": "email_ticket",
+    "summary": "Email and support-ticket corpora need thread structure, participants, timestamps, redaction, and permission metadata.",
+    "parserGuidance": [
+      "Preserve thread and message IDs.",
+      "Strip quoted duplicates where safe.",
+      "Separate customer text from agent notes.",
+      "Normalize timestamps and participants."
+    ],
+    "metadataToPreserve": [
+      "thread_id",
+      "message_id",
+      "sender",
+      "recipient",
+      "sent_at",
+      "case_id",
+      "visibility",
+      "tenant_id"
+    ],
+    "tableHandling": [
+      "Extract pasted tables as table-aware chunks when they contain status, pricing, or incident data."
+    ],
+    "imageHandling": [
+      "Run OCR on attached screenshots and preserve attachment filenames and message references."
+    ],
+    "commonFailures": [
+      "quoted replies duplicate old content",
+      "private notes leak into customer-facing answers",
+      "attachments are ignored",
+      "threads split without chronology"
+    ],
+    "localToolingNeeds": [
+      "email parser",
+      "ticket API connector",
+      "PII redaction",
+      "attachment extractor"
+    ],
+    "citations": [
+      {
+        "title": "RFC 5322: Internet Message Format",
+        "url": "https://www.rfc-editor.org/rfc/rfc5322"
+      }
+    ],
+    "confidence": "high",
+    "lastReviewed": "2026-07-08"
+  }
+]

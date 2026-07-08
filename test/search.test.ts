@@ -1,0 +1,36 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { loadKnowledgeBase } from "../src/core/knowledge.js";
+import { searchKnowledge } from "../src/core/search.js";
+
+test("search finds table guidance", () => {
+  const results = searchKnowledge(loadKnowledgeBase(), "table headers row", undefined, 5);
+  assert.ok(results.some((item) => item.id === "table-aware" || item.id === "tables-not-retrieved"));
+});
+
+test("search can filter categories", () => {
+  const results = searchKnowledge(loadKnowledgeBase(), "pdf", "documentProcessors", 10);
+  assert.ok(results.length > 0);
+  assert.ok(results.every((item) => item.category === "documentProcessors"));
+});
+
+test("search covers newly added knowledge sections", () => {
+  const results = searchKnowledge(loadKnowledgeBase(), "HNSW metadata filtering", undefined, 10);
+  assert.ok(results.some((item) => item.category === "vectorDatabases"));
+});
+
+test("search covers expanded RAG section entries", () => {
+  const kb = loadKnowledgeBase();
+
+  assert.ok(searchKnowledge(kb, "query rewrites fusion", undefined, 10).some((item) => item.id === "multi-query"));
+  assert.ok(searchKnowledge(kb, "timestamped transcript speaker", undefined, 10).some((item) => item.id === "audio-video"));
+  assert.ok(searchKnowledge(kb, "answer addresses question intent", undefined, 10).some((item) => item.id === "answer-relevance"));
+  assert.ok(searchKnowledge(kb, "ACL tenant authorization", undefined, 10).some((item) => item.id === "permissioned-rag"));
+  assert.ok(searchKnowledge(kb, "deleted documents stale citations", undefined, 10).some((item) => item.id === "stale-answers"));
+  assert.ok(searchKnowledge(kb, "retriever registry route classifier", undefined, 10).some((item) => item.id === "router-rag"));
+  assert.ok(searchKnowledge(kb, "retrieval quality grader abstention", undefined, 10).some((item) => item.id === "corrective-rag"));
+  assert.ok(searchKnowledge(kb, "rank fusion BM25 dense", undefined, 10).some((item) => item.id === "reciprocal-rank-fusion"));
+  assert.ok(searchKnowledge(kb, "schema field path records", undefined, 10).some((item) => item.id === "structured-records"));
+  assert.ok(searchKnowledge(kb, "sparse vectors acronyms exact terms", undefined, 10).some((item) => item.id === "sparse-embedding"));
+  assert.ok(searchKnowledge(kb, "slide speaker notes chart", undefined, 10).some((item) => item.id === "slide_deck"));
+});

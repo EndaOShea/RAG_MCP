@@ -1,0 +1,234 @@
+[
+  {
+    "id": "tiny-local",
+    "name": "Tiny Local RAG",
+    "documentRange": {
+      "minDocuments": 1,
+      "maxDocuments": 1000,
+      "minChunks": 1,
+      "maxChunks": 50000
+    },
+    "recommendedArchitecture": [
+      "naive-rag",
+      "hybrid-rag"
+    ],
+    "infrastructure": [
+      "single process or small container",
+      "local embedding model or hosted embeddings",
+      "FAISS, Chroma, LanceDB, or pgvector"
+    ],
+    "retrievalDefaults": [
+      "recursive chunking",
+      "top-k 4-8",
+      "metadata citations"
+    ],
+    "operationalRisks": [
+      "no evaluation set",
+      "bad PDF extraction hidden by small scale"
+    ],
+    "upgradeTriggers": [
+      "exact terms are missed",
+      "tables/images matter",
+      "multiple users need consistent answers"
+    ],
+    "citations": [
+      {
+        "title": "Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks",
+        "url": "https://arxiv.org/abs/2005.11401"
+      }
+    ],
+    "confidence": "high",
+    "lastReviewed": "2026-07-08"
+  },
+  {
+    "id": "small-business",
+    "name": "Small Business RAG",
+    "documentRange": {
+      "minDocuments": 1000,
+      "maxDocuments": 100000,
+      "minChunks": 50000,
+      "maxChunks": 2000000
+    },
+    "recommendedArchitecture": [
+      "hybrid-rag",
+      "parent-child-rag"
+    ],
+    "infrastructure": [
+      "Dockerized API",
+      "dedicated vector database",
+      "BM25 or sparse index",
+      "scheduled ingestion"
+    ],
+    "retrievalDefaults": [
+      "hybrid search",
+      "parent-child context",
+      "rerank top candidates",
+      "Recall@K evaluation"
+    ],
+    "operationalRisks": [
+      "metadata drift",
+      "duplicate chunks",
+      "untested ingestion failures"
+    ],
+    "upgradeTriggers": [
+      "relationship questions fail",
+      "latency grows with top-k",
+      "permissions or tenancy become required"
+    ],
+    "citations": [
+      {
+        "title": "Introduction to Information Retrieval",
+        "url": "https://nlp.stanford.edu/IR-book/"
+      }
+    ],
+    "confidence": "high",
+    "lastReviewed": "2026-07-08"
+  },
+  {
+    "id": "mid-market",
+    "name": "Mid-Market RAG",
+    "documentRange": {
+      "minDocuments": 50000,
+      "maxDocuments": 1000000,
+      "minChunks": 1000000,
+      "maxChunks": 20000000
+    },
+    "recommendedArchitecture": [
+      "hybrid-rag",
+      "parent-child-rag",
+      "agentic-rag"
+    ],
+    "infrastructure": [
+      "dedicated ingestion workers",
+      "managed or replicated vector database",
+      "lexical search service",
+      "reranker service",
+      "evaluation and observability pipeline"
+    ],
+    "retrievalDefaults": [
+      "hybrid retrieval",
+      "metadata filters",
+      "rerank top 50-200",
+      "query rewriting for weak recall",
+      "permission filters before answer generation"
+    ],
+    "operationalRisks": [
+      "index rebuilds become disruptive",
+      "permission filters reduce recall",
+      "model and vector version drift",
+      "evaluation labels lag content changes"
+    ],
+    "upgradeTriggers": [
+      "multi-tenant isolation is required",
+      "freshness SLA falls below business need",
+      "cross-source synthesis becomes routine",
+      "manual relevance review no longer scales"
+    ],
+    "citations": [
+      {
+        "title": "Introduction to Information Retrieval",
+        "url": "https://nlp.stanford.edu/IR-book/"
+      }
+    ],
+    "confidence": "medium",
+    "lastReviewed": "2026-07-08"
+  },
+  {
+    "id": "large-enterprise",
+    "name": "Large Enterprise RAG",
+    "documentRange": {
+      "minDocuments": 100000,
+      "maxDocuments": 10000000,
+      "minChunks": 2000000,
+      "maxChunks": null
+    },
+    "recommendedArchitecture": [
+      "hybrid-rag",
+      "graph-rag",
+      "raptor",
+      "agentic-rag"
+    ],
+    "infrastructure": [
+      "distributed vector database",
+      "sharding",
+      "ingestion queues",
+      "reranker service",
+      "cache layer",
+      "evaluation pipeline"
+    ],
+    "retrievalDefaults": [
+      "hybrid retrieval",
+      "metadata filters",
+      "reranking",
+      "hierarchical retrieval for broad synthesis"
+    ],
+    "operationalRisks": [
+      "tenant isolation",
+      "permission filtering",
+      "index rebuild time",
+      "stale data",
+      "cost spikes"
+    ],
+    "upgradeTriggers": [
+      "cross-document synthesis becomes common",
+      "entity relationships drive decisions",
+      "global summaries are required"
+    ],
+    "citations": [
+      {
+        "title": "From Local to Global: A Graph RAG Approach to Query-Focused Summarization",
+        "url": "https://arxiv.org/abs/2404.16130"
+      }
+    ],
+    "confidence": "medium",
+    "lastReviewed": "2026-07-08"
+  },
+  {
+    "id": "offline-local",
+    "name": "Offline Local RAG",
+    "documentRange": {
+      "minDocuments": 1,
+      "maxDocuments": 50000,
+      "minChunks": 1,
+      "maxChunks": 1000000
+    },
+    "recommendedArchitecture": [
+      "naive-rag",
+      "hybrid-rag",
+      "parent-child-rag"
+    ],
+    "infrastructure": [
+      "local process or desktop app",
+      "local embedding model",
+      "embedded vector store",
+      "local lexical index",
+      "file-based backups"
+    ],
+    "retrievalDefaults": [
+      "recursive or document-aware chunking",
+      "top-k 4-10",
+      "metadata citations",
+      "optional BM25 for exact terms"
+    ],
+    "operationalRisks": [
+      "limited memory",
+      "slow ingestion on CPU",
+      "no central audit logs",
+      "manual index refresh"
+    ],
+    "upgradeTriggers": [
+      "multiple users need shared answers",
+      "permissions or tenancy are required",
+      "corpus refresh must be automated",
+      "local model quality is not enough"
+    ],
+    "citations": [
+      {
+        "title": "FAISS Documentation",
+        "url": "https://faiss.ai/"
+      }
+    ],
+    "confidence": "high",
+    "lastReviewed": "2026-07-08"
+  }
+]

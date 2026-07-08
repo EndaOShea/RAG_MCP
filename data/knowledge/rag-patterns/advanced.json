@@ -1,0 +1,554 @@
+[
+  {
+    "id": "permissioned-rag",
+    "name": "Permissioned RAG",
+    "summary": "Applies authorization, tenancy, and document-level access controls before retrieved context reaches the model.",
+    "decisionGuidance": "Use for internal business systems where users must only see evidence they are allowed to access.",
+    "complexity": "high",
+    "latency": "medium",
+    "localSupport": "yes",
+    "businessSupport": "yes",
+    "scaleRange": {
+      "minDocuments": 1000,
+      "maxDocuments": 10000000,
+      "minChunks": 10000,
+      "maxChunks": null
+    },
+    "requiredComponents": [
+      "identity mapping",
+      "ACL metadata",
+      "pre-retrieval or retrieval-time filters",
+      "audit logging"
+    ],
+    "goodFor": [
+      "multi-tenant SaaS",
+      "internal company search",
+      "regulated knowledge bases",
+      "role-specific assistants"
+    ],
+    "badFor": [
+      "public corpora",
+      "anonymous FAQ bots",
+      "prototypes without identity data"
+    ],
+    "strengths": [
+      "reduces data leakage risk",
+      "keeps citations access-controlled",
+      "matches enterprise governance needs"
+    ],
+    "weaknesses": [
+      "filtering can reduce recall",
+      "ACL synchronization is operationally sensitive",
+      "testing requires permission fixtures"
+    ],
+    "failureModes": [
+      "post-generation filtering leaks evidence",
+      "stale ACL metadata exposes revoked documents",
+      "overly strict filters hide relevant context"
+    ],
+    "recommendedChunking": [
+      "parent-child",
+      "document-aware",
+      "recursive"
+    ],
+    "retrievalFit": [
+      "metadata-filtered-retrieval",
+      "reciprocal-rank-fusion",
+      "reranker"
+    ],
+    "modalityNotes": [
+      "Apply the same ACL metadata to derived OCR, captions, transcripts, and table rows as to their source documents."
+    ],
+    "citations": [
+      {
+        "title": "NIST SP 800-53 Rev. 5: Security and Privacy Controls",
+        "url": "https://csrc.nist.gov/publications/detail/sp/800-53/rev-5/final"
+      }
+    ],
+    "confidence": "high",
+    "lastReviewed": "2026-07-08"
+  },
+  {
+    "id": "freshness-aware-rag",
+    "name": "Freshness-Aware RAG",
+    "summary": "Combines retrieval with source timestamps, incremental indexing, stale-content controls, and recency-aware ranking.",
+    "decisionGuidance": "Use when policy, pricing, operational, or support answers depend on the newest approved content.",
+    "complexity": "medium",
+    "latency": "medium",
+    "localSupport": "yes",
+    "businessSupport": "yes",
+    "scaleRange": {
+      "minDocuments": 1000,
+      "maxDocuments": 10000000,
+      "minChunks": 10000,
+      "maxChunks": null
+    },
+    "requiredComponents": [
+      "source timestamps",
+      "incremental ingestion",
+      "deletion handling",
+      "recency ranking or filters"
+    ],
+    "goodFor": [
+      "support knowledge bases",
+      "policy repositories",
+      "release notes",
+      "incident runbooks",
+      "pricing documentation"
+    ],
+    "badFor": [
+      "static archives",
+      "historical analysis where older sources must remain equally visible"
+    ],
+    "strengths": [
+      "reduces stale answers",
+      "supports content lifecycle controls",
+      "works with ordinary hybrid retrieval"
+    ],
+    "weaknesses": [
+      "requires reliable source freshness metadata",
+      "recency boosts can bury canonical older material"
+    ],
+    "failureModes": [
+      "deleted documents remain indexed",
+      "last-modified dates reflect migration time rather than content time",
+      "fresh but low-quality snippets outrank authoritative sources"
+    ],
+    "recommendedChunking": [
+      "document-aware",
+      "parent-child",
+      "recursive"
+    ],
+    "retrievalFit": [
+      "metadata-filtered-retrieval",
+      "reciprocal-rank-fusion",
+      "multi-query"
+    ],
+    "modalityNotes": [
+      "For audio, video, and scanned PDFs, track both source publish date and derived-artifact generation date."
+    ],
+    "citations": [
+      {
+        "title": "Introduction to Information Retrieval",
+        "url": "https://nlp.stanford.edu/IR-book/"
+      }
+    ],
+    "confidence": "high",
+    "lastReviewed": "2026-07-08"
+  },
+  {
+    "id": "router-rag",
+    "name": "Router RAG",
+    "summary": "Routes each query to the most appropriate retriever, index, corpus, or tool before answer generation.",
+    "decisionGuidance": "Use when one application spans distinct corpora, modalities, tenants, or retrieval strategies that should not all be queried every time.",
+    "complexity": "high",
+    "latency": "medium",
+    "localSupport": "yes",
+    "businessSupport": "yes",
+    "scaleRange": {
+      "minDocuments": 1000,
+      "maxDocuments": 10000000,
+      "minChunks": 10000,
+      "maxChunks": null
+    },
+    "requiredComponents": [
+      "query classifier",
+      "retriever registry",
+      "routing policy",
+      "fallback retriever"
+    ],
+    "goodFor": [
+      "multi-domain assistants",
+      "separate product documentation",
+      "mixed structured and unstructured sources",
+      "multi-modal corpora"
+    ],
+    "badFor": [
+      "single homogeneous corpora",
+      "small prototypes",
+      "applications without labeled routing examples"
+    ],
+    "strengths": [
+      "reduces irrelevant context",
+      "keeps specialized retrievers isolated",
+      "can lower cost versus querying every index"
+    ],
+    "weaknesses": [
+      "routing errors can miss all relevant evidence",
+      "requires fallback and observability",
+      "classification labels must evolve with content"
+    ],
+    "failureModes": [
+      "wrong route produces confident unsupported answer",
+      "fallback route is too broad and noisy",
+      "new corpus is not added to routing policy"
+    ],
+    "recommendedChunking": [
+      "document-aware",
+      "table-aware",
+      "image-aware"
+    ],
+    "retrievalFit": [
+      "metadata-filtered-retrieval",
+      "reciprocal-rank-fusion",
+      "query-decomposition"
+    ],
+    "modalityNotes": [
+      "Route visual, table, code, and transcript questions to indexes that preserve the needed modality metadata."
+    ],
+    "citations": [
+      {
+        "title": "Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks",
+        "url": "https://arxiv.org/abs/2005.11401"
+      }
+    ],
+    "confidence": "medium",
+    "lastReviewed": "2026-07-08"
+  },
+  {
+    "id": "corrective-rag",
+    "name": "Corrective RAG",
+    "summary": "Evaluates retrieved evidence quality and retries, rewrites, broadens, or abstains when the first retrieval pass is weak.",
+    "decisionGuidance": "Use when wrong answers are more costly than extra latency and the system needs a controlled recovery path for poor retrieval.",
+    "complexity": "high",
+    "latency": "high",
+    "localSupport": "partial",
+    "businessSupport": "yes",
+    "scaleRange": {
+      "minDocuments": 1000,
+      "maxDocuments": 10000000,
+      "minChunks": 10000,
+      "maxChunks": null
+    },
+    "requiredComponents": [
+      "retrieval quality grader",
+      "retry policy",
+      "query rewriting",
+      "abstention rule"
+    ],
+    "goodFor": [
+      "business-critical QA",
+      "support escalation",
+      "compliance assistants",
+      "low-confidence retrieval recovery"
+    ],
+    "badFor": [
+      "strict low-latency chat",
+      "simple FAQ lookup",
+      "systems without evaluation data"
+    ],
+    "strengths": [
+      "reduces unsupported answers",
+      "makes retrieval failure explicit",
+      "supports abstention when evidence is weak"
+    ],
+    "weaknesses": [
+      "adds model calls or heuristics",
+      "requires thresholds",
+      "can over-retry difficult questions"
+    ],
+    "failureModes": [
+      "grader accepts irrelevant context",
+      "retry loop increases latency without new evidence",
+      "abstention threshold blocks useful answers"
+    ],
+    "recommendedChunking": [
+      "parent-child",
+      "sentence-window",
+      "recursive"
+    ],
+    "retrievalFit": [
+      "reranker",
+      "multi-query",
+      "metadata-filtered-retrieval"
+    ],
+    "modalityNotes": [
+      "Quality graders should inspect modality-specific evidence such as table headers, OCR confidence, or transcript timestamps."
+    ],
+    "citations": [
+      {
+        "title": "Corrective Retrieval Augmented Generation",
+        "url": "https://arxiv.org/abs/2401.15884"
+      }
+    ],
+    "confidence": "medium",
+    "lastReviewed": "2026-07-08"
+  },
+  {
+    "id": "adaptive-rag",
+    "name": "Adaptive RAG",
+    "summary": "Selects retrieval depth, retrievers, reranking, and verification steps dynamically based on query difficulty and risk.",
+    "decisionGuidance": "Use when workload complexity varies and simple questions should stay fast while difficult or risky questions get stronger retrieval.",
+    "complexity": "high",
+    "latency": "medium",
+    "localSupport": "yes",
+    "businessSupport": "yes",
+    "scaleRange": {
+      "minDocuments": 1000,
+      "maxDocuments": 10000000,
+      "minChunks": 10000,
+      "maxChunks": null
+    },
+    "requiredComponents": [
+      "query classifier",
+      "policy-based retriever selection",
+      "retrieval budget",
+      "quality signals"
+    ],
+    "goodFor": [
+      "mixed complexity workloads",
+      "business assistants",
+      "cost-sensitive systems",
+      "dynamic corpora"
+    ],
+    "badFor": [
+      "tiny prototypes",
+      "systems without observability",
+      "single-mode retrieval"
+    ],
+    "strengths": [
+      "keeps easy queries cheap",
+      "adds rigor for hard queries",
+      "supports latency and quality tradeoffs"
+    ],
+    "weaknesses": [
+      "policy tuning is required",
+      "routing mistakes can under-retrieve",
+      "observability is more important"
+    ],
+    "failureModes": [
+      "classifier underestimates query difficulty",
+      "budget policy suppresses needed reranking",
+      "hard-query path becomes the default and raises cost"
+    ],
+    "recommendedChunking": [
+      "document-aware",
+      "parent-child",
+      "sentence-window"
+    ],
+    "retrievalFit": [
+      "multi-query",
+      "reranker",
+      "metadata-filtered-retrieval"
+    ],
+    "modalityNotes": [
+      "Route table, log, transcript, and image questions to modality-aware indexes instead of treating all queries as prose search."
+    ],
+    "citations": [
+      {
+        "title": "Corrective Retrieval Augmented Generation",
+        "url": "https://arxiv.org/abs/2401.15884"
+      }
+    ],
+    "confidence": "medium",
+    "lastReviewed": "2026-07-08"
+  },
+  {
+    "id": "federated-rag",
+    "name": "Federated RAG",
+    "summary": "Queries multiple independently owned sources or indexes through a routing, permission, and result-fusion layer.",
+    "decisionGuidance": "Use when content cannot be merged into one index because of ownership, residency, tenant, source-system, or freshness constraints.",
+    "complexity": "very_high",
+    "latency": "high",
+    "localSupport": "partial",
+    "businessSupport": "yes",
+    "scaleRange": {
+      "minDocuments": 10000,
+      "maxDocuments": null,
+      "minChunks": 100000,
+      "maxChunks": null
+    },
+    "requiredComponents": [
+      "source router",
+      "per-source retrievers",
+      "permission propagation",
+      "result fusion",
+      "source observability"
+    ],
+    "goodFor": [
+      "enterprise search",
+      "multi-tenant SaaS",
+      "regulated data boundaries",
+      "heterogeneous source systems"
+    ],
+    "badFor": [
+      "small homogeneous corpora",
+      "low-latency chat",
+      "teams without source ownership alignment"
+    ],
+    "strengths": [
+      "respects source boundaries",
+      "lets indexes evolve independently",
+      "supports specialized retrievers per source"
+    ],
+    "weaknesses": [
+      "harder ranking calibration",
+      "more moving parts",
+      "partial outages need explicit behavior"
+    ],
+    "failureModes": [
+      "one source dominates fused rankings",
+      "permission context differs across systems",
+      "slow source stalls the whole answer"
+    ],
+    "recommendedChunking": [
+      "document-aware",
+      "table-aware",
+      "sentence-window"
+    ],
+    "retrievalFit": [
+      "fielded-search",
+      "metadata-filtered-retrieval",
+      "reciprocal-rank-fusion"
+    ],
+    "modalityNotes": [
+      "Keep source-native IDs and permissions on every derived table row, transcript segment, log event, and page chunk."
+    ],
+    "citations": [
+      {
+        "title": "Introduction to Information Retrieval",
+        "url": "https://nlp.stanford.edu/IR-book/"
+      }
+    ],
+    "confidence": "medium",
+    "lastReviewed": "2026-07-08"
+  },
+  {
+    "id": "self-rag",
+    "name": "Self-RAG",
+    "summary": "Uses model-generated reflection or critique signals to decide when to retrieve, whether evidence supports the answer, and when to revise.",
+    "decisionGuidance": "Use for quality-sensitive assistants where the system should explicitly check evidence use and revise unsupported generations.",
+    "complexity": "high",
+    "latency": "high",
+    "localSupport": "partial",
+    "businessSupport": "yes",
+    "scaleRange": {
+      "minDocuments": 1000,
+      "maxDocuments": 10000000,
+      "minChunks": 10000,
+      "maxChunks": null
+    },
+    "requiredComponents": [
+      "retrieval decision policy",
+      "evidence critique",
+      "answer revision step",
+      "faithfulness evaluation"
+    ],
+    "goodFor": [
+      "high-stakes QA",
+      "research assistants",
+      "support escalation",
+      "evidence-sensitive answers"
+    ],
+    "badFor": [
+      "ultra-low latency",
+      "cheap FAQ bots",
+      "unobserved production paths"
+    ],
+    "strengths": [
+      "can reduce unsupported answers",
+      "makes evidence checks explicit",
+      "pairs well with abstention"
+    ],
+    "weaknesses": [
+      "adds model calls",
+      "self-critique can be overconfident",
+      "requires thresholds and evaluation"
+    ],
+    "failureModes": [
+      "critic accepts weak evidence",
+      "revision changes correct answers",
+      "reflection tokens increase cost without quality gains"
+    ],
+    "recommendedChunking": [
+      "parent-child",
+      "sentence-window",
+      "document-aware"
+    ],
+    "retrievalFit": [
+      "reranker",
+      "multi-query",
+      "metadata-filtered-retrieval"
+    ],
+    "modalityNotes": [
+      "Reflection prompts should require modality-specific evidence such as table headers, source timestamps, and transcript speaker labels."
+    ],
+    "citations": [
+      {
+        "title": "Self-RAG: Learning to Retrieve, Generate, and Critique through Self-Reflection",
+        "url": "https://arxiv.org/abs/2310.11511"
+      }
+    ],
+    "confidence": "medium",
+    "lastReviewed": "2026-07-08"
+  },
+  {
+    "id": "cache-aware-rag",
+    "name": "Cache-Aware RAG",
+    "summary": "Uses semantic and exact caches for repeated questions, retrieval results, generated answers, and expensive reranking paths.",
+    "decisionGuidance": "Use when latency or cost is too high and many requests repeat by intent, tenant, product area, or support workflow.",
+    "complexity": "medium",
+    "latency": "low",
+    "localSupport": "yes",
+    "businessSupport": "yes",
+    "scaleRange": {
+      "minDocuments": 1000,
+      "maxDocuments": 10000000,
+      "minChunks": 10000,
+      "maxChunks": null
+    },
+    "requiredComponents": [
+      "semantic cache",
+      "cache invalidation policy",
+      "tenant-aware cache keys",
+      "freshness checks"
+    ],
+    "goodFor": [
+      "support bots",
+      "repeated employee questions",
+      "latency-sensitive assistants",
+      "cost-sensitive deployments"
+    ],
+    "badFor": [
+      "rare one-off research questions",
+      "highly volatile answers without invalidation",
+      "permissioned corpora without secure cache keys"
+    ],
+    "strengths": [
+      "reduces repeated retrieval and generation cost",
+      "improves tail latency",
+      "can protect reranker budgets"
+    ],
+    "weaknesses": [
+      "stale caches can preserve wrong answers",
+      "permission keys must be exact",
+      "cache hit metrics can hide quality regressions"
+    ],
+    "failureModes": [
+      "answer cache ignores changed source documents",
+      "semantic match returns answer for a subtly different question",
+      "shared cache leaks tenant-specific evidence"
+    ],
+    "recommendedChunking": [
+      "document-aware",
+      "recursive",
+      "parent-child"
+    ],
+    "retrievalFit": [
+      "semantic-caching",
+      "metadata-filtered-retrieval",
+      "source-deduplication"
+    ],
+    "modalityNotes": [
+      "Cache entries should include modality artifact versions, source timestamps, permissions, and retrieval configuration hashes."
+    ],
+    "citations": [
+      {
+        "title": "Semantic Caching to Accelerate Query Processing",
+        "url": "https://dl.acm.org/doi/10.1145/645923.671005"
+      }
+    ],
+    "confidence": "medium",
+    "lastReviewed": "2026-07-08"
+  }
+]

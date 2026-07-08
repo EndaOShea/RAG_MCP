@@ -1,0 +1,340 @@
+[
+  {
+    "id": "recursive",
+    "name": "Recursive Text Chunking",
+    "summary": "Splits text by progressively smaller boundaries such as sections, paragraphs, sentences, and tokens.",
+    "idealContent": [
+      "PDF text",
+      "DOCX",
+      "HTML",
+      "Markdown",
+      "general prose"
+    ],
+    "chunkSizeTokens": {
+      "min": 300,
+      "max": 900
+    },
+    "overlapTokens": {
+      "min": 40,
+      "max": 120
+    },
+    "metadataRequired": [
+      "source_id",
+      "section",
+      "page",
+      "chunk_index"
+    ],
+    "advantages": [
+      "good default",
+      "preserves natural boundaries",
+      "simple to tune"
+    ],
+    "disadvantages": [
+      "not enough for tables",
+      "can split semantic units in messy PDFs"
+    ],
+    "failureModes": [
+      "headers detached from content",
+      "boilerplate repeated across chunks"
+    ],
+    "citations": [
+      {
+        "title": "LangChain Text Splitters",
+        "url": "https://python.langchain.com/docs/concepts/text_splitters/"
+      }
+    ],
+    "confidence": "high",
+    "lastReviewed": "2026-07-08"
+  },
+  {
+    "id": "parent-child",
+    "name": "Parent-Child Chunking",
+    "summary": "Indexes small child chunks while keeping a larger parent unit for answer context.",
+    "idealContent": [
+      "manuals",
+      "policy documents",
+      "long PDFs",
+      "knowledge base articles"
+    ],
+    "chunkSizeTokens": {
+      "min": 120,
+      "max": 450
+    },
+    "overlapTokens": {
+      "min": 20,
+      "max": 80
+    },
+    "metadataRequired": [
+      "parent_id",
+      "child_id",
+      "page",
+      "section",
+      "source_id"
+    ],
+    "advantages": [
+      "precise retrieval with enough context",
+      "better citations"
+    ],
+    "disadvantages": [
+      "requires hierarchy storage",
+      "larger answer contexts"
+    ],
+    "failureModes": [
+      "parents too large",
+      "child-parent links missing"
+    ],
+    "citations": [
+      {
+        "title": "LangChain Parent Document Retriever",
+        "url": "https://python.langchain.com/docs/how_to/parent_document_retriever/"
+      }
+    ],
+    "confidence": "high",
+    "lastReviewed": "2026-07-08"
+  },
+  {
+    "id": "table-aware",
+    "name": "Table-Aware Chunking",
+    "summary": "Preserves headers, captions, row identity, and source coordinates while chunking tables.",
+    "idealContent": [
+      "Excel",
+      "CSV",
+      "PDF tables",
+      "HTML tables",
+      "financial reports"
+    ],
+    "chunkSizeTokens": {
+      "min": 100,
+      "max": 700
+    },
+    "overlapTokens": {
+      "min": 0,
+      "max": 80
+    },
+    "metadataRequired": [
+      "table_id",
+      "headers",
+      "row_range",
+      "page",
+      "caption",
+      "source_id"
+    ],
+    "advantages": [
+      "keeps cells interpretable",
+      "improves row retrieval",
+      "supports citations"
+    ],
+    "disadvantages": [
+      "requires table extraction quality",
+      "wide tables may need summaries"
+    ],
+    "failureModes": [
+      "headers lost",
+      "merged cells misread",
+      "rows retrieved without units"
+    ],
+    "citations": [
+      {
+        "title": "Camelot PDF Table Extraction",
+        "url": "https://camelot-py.readthedocs.io/"
+      }
+    ],
+    "confidence": "high",
+    "lastReviewed": "2026-07-08"
+  },
+  {
+    "id": "ast-code",
+    "name": "AST / Code-Aware Chunking",
+    "summary": "Chunks code by syntax tree units such as functions, classes, modules, and symbols.",
+    "idealContent": [
+      "codebases",
+      "API docs",
+      "configuration files"
+    ],
+    "chunkSizeTokens": {
+      "min": 100,
+      "max": 900
+    },
+    "overlapTokens": {
+      "min": 0,
+      "max": 120
+    },
+    "metadataRequired": [
+      "language",
+      "symbol",
+      "file_path",
+      "start_line",
+      "end_line",
+      "imports"
+    ],
+    "advantages": [
+      "preserves executable structure",
+      "better symbol lookup"
+    ],
+    "disadvantages": [
+      "requires language parsers",
+      "generated code needs filtering"
+    ],
+    "failureModes": [
+      "fixed splitting breaks functions",
+      "missing dependency context"
+    ],
+    "citations": [
+      {
+        "title": "Tree-sitter",
+        "url": "https://tree-sitter.github.io/tree-sitter/"
+      }
+    ],
+    "confidence": "high",
+    "lastReviewed": "2026-07-08"
+  },
+  {
+    "id": "image-aware",
+    "name": "Image-Aware Chunking",
+    "summary": "Creates text and/or multimodal index entries for images, diagrams, captions, OCR, and coordinates.",
+    "idealContent": [
+      "images",
+      "scanned PDFs",
+      "slide decks",
+      "technical diagrams"
+    ],
+    "chunkSizeTokens": {
+      "min": 50,
+      "max": 500
+    },
+    "overlapTokens": {
+      "min": 0,
+      "max": 50
+    },
+    "metadataRequired": [
+      "image_id",
+      "page",
+      "bbox",
+      "caption",
+      "ocr_text",
+      "source_id"
+    ],
+    "advantages": [
+      "makes visual evidence retrievable",
+      "supports page-grounded citations"
+    ],
+    "disadvantages": [
+      "caption quality varies",
+      "multimodal embeddings may add infrastructure"
+    ],
+    "failureModes": [
+      "OCR errors",
+      "diagrams summarized incorrectly",
+      "coordinates lost"
+    ],
+    "citations": [
+      {
+        "title": "Tesseract OCR",
+        "url": "https://github.com/tesseract-ocr/tesseract"
+      }
+    ],
+    "confidence": "medium",
+    "lastReviewed": "2026-07-08"
+  },
+  {
+    "id": "sentence-window",
+    "name": "Sentence-Window Chunking",
+    "summary": "Indexes individual sentences or small sentence groups while returning nearby sentences as answer context.",
+    "idealContent": [
+      "dense prose",
+      "policies",
+      "contracts",
+      "medical or legal guidance",
+      "short factual passages"
+    ],
+    "chunkSizeTokens": {
+      "min": 40,
+      "max": 220
+    },
+    "overlapTokens": {
+      "min": 0,
+      "max": 80
+    },
+    "metadataRequired": [
+      "source_id",
+      "sentence_index",
+      "window_start",
+      "window_end",
+      "page",
+      "section"
+    ],
+    "advantages": [
+      "highly precise retrieval",
+      "reduces irrelevant context",
+      "keeps citations narrow"
+    ],
+    "disadvantages": [
+      "needs reconstruction for fluent answers",
+      "poor fit for tables and code"
+    ],
+    "failureModes": [
+      "sentence lacks required definitions",
+      "window too small for caveats",
+      "neighbor reconstruction breaks when sentence order is lost"
+    ],
+    "citations": [
+      {
+        "title": "Sentence-BERT: Sentence Embeddings using Siamese BERT-Networks",
+        "url": "https://arxiv.org/abs/1908.10084"
+      }
+    ],
+    "confidence": "medium",
+    "lastReviewed": "2026-07-08"
+  },
+  {
+    "id": "document-aware",
+    "name": "Document-Aware Chunking",
+    "summary": "Splits content according to document-specific structure such as title, abstract, sections, appendices, captions, and references.",
+    "idealContent": [
+      "reports",
+      "policies",
+      "contracts",
+      "academic papers",
+      "slide decks",
+      "multi-section PDFs"
+    ],
+    "chunkSizeTokens": {
+      "min": 250,
+      "max": 1200
+    },
+    "overlapTokens": {
+      "min": 40,
+      "max": 160
+    },
+    "metadataRequired": [
+      "source_id",
+      "document_title",
+      "section_id",
+      "heading_path",
+      "page_range",
+      "document_date"
+    ],
+    "advantages": [
+      "keeps authorial structure intact",
+      "improves section-level citations",
+      "works well with parent-child retrieval"
+    ],
+    "disadvantages": [
+      "requires format-aware parsing",
+      "bad heading detection creates uneven chunks"
+    ],
+    "failureModes": [
+      "appendices and footnotes lose links to main text",
+      "repeated headers become false section titles",
+      "section chunks exceed context budgets"
+    ],
+    "citations": [
+      {
+        "title": "PyMuPDF Documentation",
+        "url": "https://pymupdf.readthedocs.io/"
+      }
+    ],
+    "confidence": "high",
+    "lastReviewed": "2026-07-08"
+  }
+]

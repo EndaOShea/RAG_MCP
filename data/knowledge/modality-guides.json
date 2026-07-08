@@ -1,0 +1,231 @@
+[
+  {
+    "id": "images",
+    "name": "Images and Diagrams",
+    "summary": "Images need OCR, captions, page coordinates, and sometimes multimodal embeddings to be useful in RAG.",
+    "extractionSteps": [
+      "detect images",
+      "run OCR when text is present",
+      "generate or import captions",
+      "store page and bounding box",
+      "link image to surrounding text"
+    ],
+    "metadataToPreserve": [
+      "source_id",
+      "page",
+      "bbox",
+      "caption",
+      "ocr_text",
+      "image_hash"
+    ],
+    "indexingOptions": [
+      "caption text index",
+      "OCR text index",
+      "multimodal vector index",
+      "separate image asset store"
+    ],
+    "retrievalGuidance": [
+      "retrieve by caption/OCR for text-heavy figures",
+      "use multimodal embeddings for visual similarity",
+      "return source page and coordinates for citations"
+    ],
+    "commonFailures": [
+      "caption omits key details",
+      "OCR reads diagrams in wrong order",
+      "image coordinates are lost",
+      "visual match is not answer relevance"
+    ],
+    "citations": [
+      {
+        "title": "Learning Transferable Visual Models From Natural Language Supervision",
+        "url": "https://arxiv.org/abs/2103.00020"
+      }
+    ],
+    "confidence": "medium",
+    "lastReviewed": "2026-07-08"
+  },
+  {
+    "id": "tables",
+    "name": "Tables",
+    "summary": "Tables should preserve headers, units, row identity, captions, and source coordinates rather than being flattened into anonymous text.",
+    "extractionSteps": [
+      "detect table boundaries",
+      "identify headers",
+      "normalize merged cells",
+      "preserve captions and units",
+      "chunk by row groups or logical sections"
+    ],
+    "metadataToPreserve": [
+      "table_id",
+      "headers",
+      "row_range",
+      "column_range",
+      "units",
+      "caption",
+      "page",
+      "bbox"
+    ],
+    "indexingOptions": [
+      "Markdown table text",
+      "row-level chunks",
+      "whole-table summary",
+      "SQL or dataframe store for analytical queries"
+    ],
+    "retrievalGuidance": [
+      "attach headers to every row chunk",
+      "use lexical retrieval for exact labels and values",
+      "use structured queries for aggregation"
+    ],
+    "commonFailures": [
+      "headers detached from rows",
+      "wide tables exceed chunk limits",
+      "merged cells lose meaning",
+      "whole-table embeddings miss row-level facts"
+    ],
+    "citations": [
+      {
+        "title": "Camelot PDF Table Extraction",
+        "url": "https://camelot-py.readthedocs.io/"
+      }
+    ],
+    "confidence": "high",
+    "lastReviewed": "2026-07-08"
+  },
+  {
+    "id": "pages-paragraphs",
+    "name": "Pages and Paragraphs",
+    "summary": "Page and paragraph structure should be preserved as metadata and used for citations, parent context, and layout-aware retrieval.",
+    "extractionSteps": [
+      "extract reading order",
+      "detect headings",
+      "split paragraphs",
+      "attach page numbers",
+      "remove repeated headers and footers"
+    ],
+    "metadataToPreserve": [
+      "source_id",
+      "page",
+      "paragraph_index",
+      "heading_path",
+      "bbox",
+      "reading_order"
+    ],
+    "indexingOptions": [
+      "paragraph chunks",
+      "sentence-window chunks",
+      "page parent documents",
+      "section summaries"
+    ],
+    "retrievalGuidance": [
+      "retrieve paragraphs or sentences, return page/section parent context",
+      "deduplicate headers and footers before indexing"
+    ],
+    "commonFailures": [
+      "columns read out of order",
+      "footers pollute retrieval",
+      "citations lack page anchors",
+      "paragraphs are split from headings"
+    ],
+    "citations": [
+      {
+        "title": "PyMuPDF Documentation",
+        "url": "https://pymupdf.readthedocs.io/"
+      }
+    ],
+    "confidence": "high",
+    "lastReviewed": "2026-07-08"
+  },
+  {
+    "id": "audio-video",
+    "name": "Audio and Video",
+    "summary": "Audio and video RAG needs transcripts, timestamps, speaker or scene metadata, and links back to playable media spans.",
+    "extractionSteps": [
+      "transcribe speech",
+      "segment by speaker or scene",
+      "extract slide text or on-screen OCR",
+      "preserve timestamps",
+      "summarize long segments"
+    ],
+    "metadataToPreserve": [
+      "source_id",
+      "start_time",
+      "end_time",
+      "speaker",
+      "scene_id",
+      "transcript_confidence",
+      "media_url"
+    ],
+    "indexingOptions": [
+      "timestamped transcript chunks",
+      "speaker-aware chunks",
+      "scene summaries",
+      "OCR text index",
+      "multimodal vector index for keyframes"
+    ],
+    "retrievalGuidance": [
+      "retrieve transcript spans with timestamps",
+      "return adjacent context for conversational continuity",
+      "use keyframe or OCR indexes when visual content carries the answer"
+    ],
+    "commonFailures": [
+      "transcripts omit domain terms",
+      "speaker labels drift",
+      "timestamps are too coarse for citations",
+      "visual-only facts are missing from transcript search"
+    ],
+    "citations": [
+      {
+        "title": "Whisper: Robust Speech Recognition via Large-Scale Weak Supervision",
+        "url": "https://arxiv.org/abs/2212.04356"
+      }
+    ],
+    "confidence": "medium",
+    "lastReviewed": "2026-07-08"
+  },
+  {
+    "id": "structured-records",
+    "name": "Structured Records",
+    "summary": "Structured records need field paths, stable IDs, schema versions, and query routing between retrieval and structured lookup.",
+    "extractionSteps": [
+      "identify record type and primary key",
+      "preserve nested field paths",
+      "normalize timestamps and enums",
+      "separate searchable text fields from numeric fields",
+      "link records to source systems"
+    ],
+    "metadataToPreserve": [
+      "record_id",
+      "record_type",
+      "schema_version",
+      "field_path",
+      "updated_at",
+      "tenant_id",
+      "source_system"
+    ],
+    "indexingOptions": [
+      "field-aware text chunks",
+      "row-level chunks",
+      "structured database lookup",
+      "hybrid retrieval with metadata filters"
+    ],
+    "retrievalGuidance": [
+      "use structured queries for aggregation and exact numeric filters",
+      "use text retrieval for descriptions, notes, and free-form fields",
+      "route analytical questions away from pure vector search"
+    ],
+    "commonFailures": [
+      "numeric aggregations are attempted from vector chunks",
+      "field names are detached from values",
+      "schema changes break old chunks",
+      "records lose tenant or permission metadata"
+    ],
+    "citations": [
+      {
+        "title": "JSON Schema",
+        "url": "https://json-schema.org/"
+      }
+    ],
+    "confidence": "high",
+    "lastReviewed": "2026-07-08"
+  }
+]

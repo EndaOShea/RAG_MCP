@@ -1,0 +1,23 @@
+{
+  "version": "2026.07.08-sections-1",
+  "lastReviewed": "2026-07-08",
+  "sections": {
+    "ragPatterns": [
+      "knowledge/rag-patterns/basic.json",
+      "knowledge/rag-patterns/advanced.json"
+    ],
+    "chunkingStrategies": "knowledge/chunking-strategies.json",
+    "documentProcessors": [
+      "knowledge/processors/documents.json",
+      "knowledge/processors/structured.json"
+    ],
+    "problemGuides": "knowledge/problem-guides.json",
+    "retrievalMethods": "knowledge/retrieval-methods.json",
+    "embeddingOptions": "knowledge/embedding-options.json",
+    "vectorDatabases": "knowledge/vector-databases.json",
+    "evaluationMetrics": "knowledge/evaluation-metrics.json",
+    "scaleBands": "knowledge/scale-bands.json",
+    "modalityGuides": "knowledge/modality-guides.json",
+    "decisionRules": "knowledge/decision-rules.json"
+  }
+}

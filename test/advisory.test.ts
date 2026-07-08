@@ -1,0 +1,85 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import {
+  buildEvaluationPlan,
+  buildIngestionPipelineGuide,
+  compareVectorDatabases,
+  recommendEmbeddingModelType,
+  recommendVectorDatabase
+} from "../src/core/advisory.js";
+import { loadKnowledgeBase } from "../src/core/knowledge.js";
+
+test("vector database comparison returns selected database capabilities", () => {
+  const result = compareVectorDatabases(loadKnowledgeBase(), ["qdrant", "pgvector"]);
+
+  assert.deepEqual(
+    result.databases.map((item) => item.id),
+    ["pgvector", "qdrant"]
+  );
+  assert.ok(result.databases.every((item) => item.metadataFiltering));
+  assert.ok(result.notes.some((item) => item.includes("metadata filtering")));
+});
+
+test("embedding model recommendation accounts for modality and local constraints", () => {
+  const result = recommendEmbeddingModelType(
+    {
+      modalities: ["code"],
+      localOnly: true,
+      multilingual: false,
+      constraints: ["low_cost"]
+    },
+    loadKnowledgeBase()
+  );
+
+  assert.equal(result.recommendations[0]?.id, "code-embedding");
+  assert.ok(result.recommendations.some((item) => item.id === "local-small-text"));
+});
+
+test("vector database recommendation accounts for scale, filtering, and hybrid search", () => {
+  const result = recommendVectorDatabase(
+    {
+      documentCount: 50000,
+      needsMetadataFiltering: true,
+      needsHybridSearch: true,
+      deploymentPreference: "server"
+    },
+    loadKnowledgeBase()
+  );
+
+  const ids = result.recommendations.slice(0, 3).map((item) => item.id);
+  assert.ok(ids.includes("qdrant") || ids.includes("elasticsearch-opensearch") || ids.includes("weaviate"));
+  assert.ok(result.assumptions.length > 0);
+});
+
+test("evaluation plan includes quality, latency, cost, freshness, and permissions metrics", () => {
+  const result = buildEvaluationPlan(
+    {
+      businessCritical: true,
+      concerns: ["latency", "cost", "freshness", "permissions", "citations"]
+    },
+    loadKnowledgeBase()
+  );
+
+  const ids = result.metrics.map((item) => item.id);
+  assert.ok(ids.includes("latency-p95"));
+  assert.ok(ids.includes("cost-per-answer"));
+  assert.ok(ids.includes("source-freshness"));
+  assert.ok(ids.includes("permission-leakage-rate"));
+  assert.ok(ids.includes("citation-coverage"));
+});
+
+test("ingestion pipeline guide combines processors, chunking, retrieval, and evaluation", () => {
+  const result = buildIngestionPipelineGuide(
+    {
+      formats: ["docx", "chat_transcript"],
+      contentTraits: ["permissions", "freshness"]
+    },
+    loadKnowledgeBase()
+  );
+
+  assert.ok(result.processors.some((item) => item.format === "docx"));
+  assert.ok(result.processors.some((item) => item.format === "chat_transcript"));
+  assert.ok(result.chunking.some((item) => item.id === "document-aware" || item.id === "sentence-window"));
+  assert.ok(result.retrieval.some((item) => item.id === "metadata-filtered-retrieval"));
+  assert.ok(result.evaluation.some((item) => item.id === "source-freshness"));
+});
