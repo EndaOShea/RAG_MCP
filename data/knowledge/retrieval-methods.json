@@ -882,5 +882,496 @@
     ],
     "confidence": "high",
     "lastReviewed": "2026-07-08"
+  },
+  {
+    "id": "contextual-compression",
+    "name": "Contextual Compression",
+    "summary": "Retrieves a broader candidate set, then filters or compresses each candidate to keep only query-relevant spans before generation.",
+    "bestFor": [
+      "long chunks with localized evidence",
+      "noisy retrieved passages",
+      "strict context-window budgets",
+      "answering from verbose documents"
+    ],
+    "poorFitFor": [
+      "ultra-low-latency paths",
+      "queries where exact wording must be preserved",
+      "small passages already tuned for precision"
+    ],
+    "requiredComponents": [
+      "base retriever",
+      "compressor or extractor",
+      "candidate filtering policy",
+      "fallback for empty compressed context"
+    ],
+    "latencyImpact": "high",
+    "scaleNotes": "Usually runs after top-k retrieval, so corpus scale depends on the base retriever; query cost grows with candidate count and compressor model size.",
+    "tuningKnobs": [
+      "candidate count",
+      "compression prompt",
+      "minimum retained text",
+      "empty-result fallback",
+      "compression model"
+    ],
+    "failureModes": [
+      "compressor drops qualifiers needed for a safe answer",
+      "compressed snippets lose citation context",
+      "LLM extraction introduces unsupported wording"
+    ],
+    "costProfile": {
+      "indexing": "low",
+      "query": "high",
+      "infra": "low",
+      "notes": "Adds model-based filtering or compression at query time for every candidate passage."
+    },
+    "traitTags": [
+      "long_context",
+      "general"
+    ],
+    "citations": [
+      {
+        "title": "LangChain Contextual Compression Retriever",
+        "url": "https://python.langchain.com/docs/how_to/contextual_compression/"
+      }
+    ],
+    "confidence": "medium",
+    "lastReviewed": "2026-07-09"
+  },
+  {
+    "id": "auto-merging",
+    "name": "Auto-Merging Retrieval",
+    "summary": "Retrieves fine-grained child chunks, then automatically replaces enough sibling hits with their larger parent node when local evidence clusters together.",
+    "bestFor": [
+      "hierarchical documents",
+      "parent-child chunking",
+      "answers needing surrounding section context",
+      "long manuals and policies"
+    ],
+    "poorFitFor": [
+      "flat corpora without hierarchy",
+      "very tight context budgets",
+      "queries where one narrow snippet is enough"
+    ],
+    "requiredComponents": [
+      "hierarchical chunk graph",
+      "child retriever",
+      "parent node store",
+      "merge threshold"
+    ],
+    "latencyImpact": "medium",
+    "scaleNotes": "Retrieves at child granularity and expands only clustered parents, so it scales with hierarchy storage and parent lookup efficiency.",
+    "tuningKnobs": [
+      "child top k",
+      "merge threshold",
+      "parent granularity",
+      "maximum merged context",
+      "sibling scoring policy"
+    ],
+    "failureModes": [
+      "over-merging pulls broad irrelevant sections",
+      "bad parent links hide the best child evidence",
+      "large parents exceed prompt budgets"
+    ],
+    "costProfile": {
+      "indexing": "medium",
+      "query": "medium",
+      "infra": "low",
+      "notes": "Requires hierarchical indexes and query-time parent lookups, but no mandatory LLM call."
+    },
+    "traitTags": [
+      "long_context",
+      "relationships",
+      "general"
+    ],
+    "citations": [
+      {
+        "title": "LlamaIndex Auto Merging Retriever",
+        "url": "https://docs.llamaindex.ai/en/stable/examples/retrievers/auto_merging_retriever/"
+      }
+    ],
+    "confidence": "high",
+    "lastReviewed": "2026-07-09"
+  },
+  {
+    "id": "self-query",
+    "name": "Self-Query Retrieval",
+    "summary": "Uses an LLM query parser to turn a natural-language question into a semantic query plus structured metadata filters.",
+    "bestFor": [
+      "mixed semantic and attribute queries",
+      "date, author, type, tenant, or product filters",
+      "catalog search",
+      "permission-aware document search"
+    ],
+    "poorFitFor": [
+      "metadata-poor corpora",
+      "ultra-low-latency paths",
+      "schemas with ambiguous or unreliable fields"
+    ],
+    "requiredComponents": [
+      "LLM query parser",
+      "metadata schema",
+      "filterable vector store",
+      "parser fallback"
+    ],
+    "latencyImpact": "medium",
+    "scaleNotes": "Adds one parse step per query; pushed-down filters can improve precision and reduce candidate scans at larger scale.",
+    "tuningKnobs": [
+      "filter schema",
+      "field descriptions",
+      "few-shot parse examples",
+      "invalid filter fallback",
+      "strictness of generated filters"
+    ],
+    "failureModes": [
+      "hallucinated filter values",
+      "over-restrictive filters drop recall",
+      "parser mistakes turn semantic intent into a wrong field constraint"
+    ],
+    "costProfile": {
+      "indexing": "low",
+      "query": "medium",
+      "infra": "low",
+      "notes": "Adds one LLM parse or structured-output call per query before retrieval."
+    },
+    "traitTags": [
+      "permissions",
+      "freshness",
+      "exact_terms"
+    ],
+    "citations": [
+      {
+        "title": "LangChain Self-Querying Retriever",
+        "url": "https://python.langchain.com/docs/how_to/self_query/"
+      }
+    ],
+    "confidence": "medium",
+    "lastReviewed": "2026-07-09"
+  },
+  {
+    "id": "step-back",
+    "name": "Step-Back Retrieval",
+    "summary": "Generates a broader abstraction of the user question, retrieves with that abstraction, and combines those results with specific-query evidence.",
+    "bestFor": [
+      "conceptual questions",
+      "multi-hop reasoning",
+      "questions with overly specific wording",
+      "domains where first principles guide lookup"
+    ],
+    "poorFitFor": [
+      "exact identifier lookup",
+      "highly scoped compliance answers",
+      "queries where broadening creates security risk"
+    ],
+    "requiredComponents": [
+      "LLM step-back prompt",
+      "base retriever",
+      "result merge policy",
+      "specific-query fallback"
+    ],
+    "latencyImpact": "medium",
+    "scaleNotes": "Usually doubles or expands retrieval calls for a query, but can improve recall when original wording is too narrow.",
+    "tuningKnobs": [
+      "abstraction prompt",
+      "number of abstract queries",
+      "specific versus abstract weighting",
+      "fusion policy",
+      "guardrails for over-broadening"
+    ],
+    "failureModes": [
+      "abstraction drifts away from the user's concrete need",
+      "broad results crowd out exact evidence",
+      "security or tenant constraints are omitted from the abstract query"
+    ],
+    "costProfile": {
+      "indexing": "low",
+      "query": "medium",
+      "infra": "low",
+      "notes": "Adds one LLM rewrite plus additional retrieval/fusion work at query time."
+    },
+    "traitTags": [
+      "relationships",
+      "general"
+    ],
+    "citations": [
+      {
+        "title": "Take a Step Back: Evoking Reasoning via Abstraction in Large Language Models",
+        "url": "https://arxiv.org/abs/2310.06117"
+      }
+    ],
+    "confidence": "medium",
+    "lastReviewed": "2026-07-09"
+  },
+  {
+    "id": "query-expansion",
+    "name": "Query Expansion",
+    "summary": "Adds synonyms, related terms, decompositions, or generated alternatives to the user query before retrieval to reduce vocabulary mismatch.",
+    "bestFor": [
+      "short ambiguous queries",
+      "domain terminology mismatch",
+      "cross-functional corpora",
+      "recall-sensitive search"
+    ],
+    "poorFitFor": [
+      "precision-critical exact lookup",
+      "queries with sensitive tenant filters",
+      "domains where synonyms change legal meaning"
+    ],
+    "requiredComponents": [
+      "expansion generator",
+      "term or query weighting",
+      "deduplication",
+      "fusion or merged query policy"
+    ],
+    "latencyImpact": "medium",
+    "scaleNotes": "Expansion increases matched candidates and can improve recall, but retrieval and reranking cost rise with the number of expanded terms or queries.",
+    "tuningKnobs": [
+      "number of expansions",
+      "term weighting",
+      "expansion source",
+      "drift filters",
+      "reranking depth"
+    ],
+    "failureModes": [
+      "topic drift lowers precision",
+      "expanded terms violate required filters",
+      "common synonyms swamp rare exact terms"
+    ],
+    "costProfile": {
+      "indexing": "low",
+      "query": "medium",
+      "infra": "low",
+      "notes": "Adds expansion generation and often extra retrieval or reranking work per query."
+    },
+    "traitTags": [
+      "exact_terms",
+      "multilingual",
+      "general"
+    ],
+    "citations": [
+      {
+        "title": "Query Expansion by Prompting Large Language Models",
+        "url": "https://arxiv.org/abs/2305.03653"
+      }
+    ],
+    "confidence": "high",
+    "lastReviewed": "2026-07-09"
+  },
+  {
+    "id": "ensemble-retrieval",
+    "name": "Ensemble Retrieval",
+    "summary": "Runs multiple retrievers or indexes for the same query and combines their ranked outputs with weighted or rank-fusion logic.",
+    "bestFor": [
+      "hybrid lexical and semantic search",
+      "heterogeneous corpora",
+      "high-recall retrieval",
+      "migration periods with multiple indexes"
+    ],
+    "poorFitFor": [
+      "single-index prototypes",
+      "strict low-latency paths",
+      "teams without evaluation data for weights"
+    ],
+    "requiredComponents": [
+      "multiple retrievers",
+      "rank fusion",
+      "score normalization",
+      "deduplication"
+    ],
+    "latencyImpact": "medium",
+    "scaleNotes": "Parallel retrievers can keep latency manageable, but infrastructure and tuning grow with each index and fusion step.",
+    "tuningKnobs": [
+      "retriever weights",
+      "fusion method",
+      "candidate depth per retriever",
+      "deduplication key",
+      "per-source boosts"
+    ],
+    "failureModes": [
+      "one noisy retriever dominates after score normalization",
+      "duplicate documents consume candidate slots",
+      "weights overfit a small evaluation set"
+    ],
+    "costProfile": {
+      "indexing": "medium",
+      "query": "medium",
+      "infra": "medium",
+      "notes": "Maintains multiple retrieval paths and executes or serves more than one index for each query."
+    },
+    "traitTags": [
+      "exact_terms",
+      "logs",
+      "general"
+    ],
+    "citations": [
+      {
+        "title": "An Analysis of Fusion Functions for Hybrid Retrieval",
+        "url": "https://dl.acm.org/doi/10.1145/3596512"
+      }
+    ],
+    "confidence": "medium",
+    "lastReviewed": "2026-07-09"
+  },
+  {
+    "id": "small-to-big",
+    "name": "Small-to-Big Retrieval",
+    "summary": "Retrieves precise small chunks first, then expands selected hits to a larger parent section or document window for generation.",
+    "bestFor": [
+      "long documents",
+      "parent-child chunking",
+      "answers needing local precision plus broader context",
+      "manuals and policy documents"
+    ],
+    "poorFitFor": [
+      "flat chunk stores without parent IDs",
+      "answers requiring only exact short snippets",
+      "very small context windows"
+    ],
+    "requiredComponents": [
+      "small child chunks",
+      "parent context store",
+      "expansion policy",
+      "deduplication"
+    ],
+    "latencyImpact": "medium",
+    "scaleNotes": "Child search keeps first-stage retrieval precise; parent expansion adds lookup and prompt budget pressure rather than full-corpus search cost.",
+    "tuningKnobs": [
+      "child chunk size",
+      "parent size",
+      "expansion threshold",
+      "maximum parent contexts",
+      "citation granularity"
+    ],
+    "failureModes": [
+      "expanded parent includes conflicting nearby text",
+      "child hit lacks the right parent mapping",
+      "large parent context buries the relevant sentence"
+    ],
+    "costProfile": {
+      "indexing": "medium",
+      "query": "medium",
+      "infra": "low",
+      "notes": "Requires parent-child storage and query-time context expansion, but no mandatory LLM call."
+    },
+    "traitTags": [
+      "long_context",
+      "general"
+    ],
+    "citations": [
+      {
+        "title": "LlamaIndex Parent Document Retriever",
+        "url": "https://docs.llamaindex.ai/en/stable/examples/retrievers/recursive_retriever_nodes/"
+      }
+    ],
+    "confidence": "medium",
+    "lastReviewed": "2026-07-09"
+  },
+  {
+    "id": "listwise-llm-rerank",
+    "name": "Listwise LLM Reranking",
+    "summary": "Asks an LLM to compare a candidate list as a set and return an ordered subset or ranking instead of scoring each passage independently.",
+    "bestFor": [
+      "quality-sensitive top-k selection",
+      "ambiguous candidate lists",
+      "multilingual retrieval",
+      "reasoning-heavy relevance judgments"
+    ],
+    "poorFitFor": [
+      "low-latency interactive search",
+      "large candidate lists without batching",
+      "private data that cannot be sent to a hosted model"
+    ],
+    "requiredComponents": [
+      "candidate retriever",
+      "LLM reranking prompt",
+      "passage identifiers",
+      "ranking parser"
+    ],
+    "latencyImpact": "high",
+    "scaleNotes": "Best used on tens of candidates after a fast first-stage retriever; cost grows with candidate text length and list size.",
+    "tuningKnobs": [
+      "candidate count",
+      "passage truncation",
+      "ranking prompt",
+      "windowed reranking",
+      "tie handling"
+    ],
+    "failureModes": [
+      "LLM returns invalid or missing identifiers",
+      "long candidate lists suffer lost-in-the-middle effects",
+      "ranker overvalues fluent passages over exact evidence"
+    ],
+    "costProfile": {
+      "indexing": "low",
+      "query": "high",
+      "infra": "low",
+      "notes": "Adds an LLM call over candidate passages at query time; no additional indexing is required."
+    },
+    "traitTags": [
+      "multilingual",
+      "general"
+    ],
+    "citations": [
+      {
+        "title": "Zero-Shot Listwise Document Reranking with a Large Language Model",
+        "url": "https://arxiv.org/abs/2305.02156"
+      }
+    ],
+    "confidence": "medium",
+    "lastReviewed": "2026-07-09"
+  },
+  {
+    "id": "active-retrieval",
+    "name": "Active Retrieval",
+    "summary": "Lets the generation workflow decide when additional retrieval is needed and issue follow-up retrievals during answer construction.",
+    "bestFor": [
+      "long-form answers",
+      "multi-step questions",
+      "uncertain or evolving evidence needs",
+      "answers that require verification while drafting"
+    ],
+    "poorFitFor": [
+      "strict low-latency paths",
+      "single-fact lookup",
+      "systems without generation-time orchestration"
+    ],
+    "requiredComponents": [
+      "retrieval controller",
+      "base retriever",
+      "confidence or need-to-retrieve signal",
+      "iteration budget"
+    ],
+    "latencyImpact": "high",
+    "scaleNotes": "Controls corpus access through repeated top-k retrieval calls; query cost depends on iteration count and stopping criteria.",
+    "tuningKnobs": [
+      "retrieval trigger",
+      "maximum iterations",
+      "follow-up query generation",
+      "confidence threshold",
+      "evidence reuse policy"
+    ],
+    "failureModes": [
+      "controller retrieves repeatedly without improving evidence",
+      "follow-up queries drift from the user request",
+      "late retrieval changes answer direction without reconciling earlier text"
+    ],
+    "costProfile": {
+      "indexing": "low",
+      "query": "high",
+      "infra": "low",
+      "notes": "Runs retrieval conditionally during generation, often adding multiple query-time retrieval and model steps."
+    },
+    "traitTags": [
+      "long_context",
+      "relationships",
+      "general"
+    ],
+    "citations": [
+      {
+        "title": "Active Retrieval Augmented Generation",
+        "url": "https://arxiv.org/abs/2305.06983"
+      }
+    ],
+    "confidence": "medium",
+    "lastReviewed": "2026-07-09"
   }
 ]

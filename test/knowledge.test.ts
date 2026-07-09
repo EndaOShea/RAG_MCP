@@ -106,6 +106,13 @@ test("chunking strategies cover the expanded set", () => {
   }
 });
 
+test("retrieval methods cover the expanded set", () => {
+  const kb = loadKnowledgeBase();
+  for (const id of ["self-query", "auto-merging", "contextual-compression", "step-back"]) {
+    assert.ok(kb.retrievalMethods.some((r) => r.id === id), `missing ${id}`);
+  }
+});
+
 test("large knowledge sections are split into ordered section files", () => {
   const manifest = JSON.parse(readFileSync("data/knowledge.json", "utf8")) as {
     sections?: Record<string, string | string[]>;

@@ -33,4 +33,5 @@ test("search covers expanded RAG section entries", () => {
   assert.ok(searchKnowledge(kb, "schema field path records", undefined, 10).some((item) => item.id === "structured-records"));
   assert.ok(searchKnowledge(kb, "sparse vectors acronyms exact terms", undefined, 10).some((item) => item.id === "sparse-embedding"));
   assert.ok(searchKnowledge(kb, "slide speaker notes chart", undefined, 10).some((item) => item.id === "slide_deck"));
+  assert.ok(searchKnowledge(kb, "metadata filter query parser", undefined, 10).some((item) => item.id === "self-query"));
 });
