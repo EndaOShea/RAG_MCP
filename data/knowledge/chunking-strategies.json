@@ -37,6 +37,12 @@
       "headers detached from content",
       "boilerplate repeated across chunks"
     ],
+    "costProfile": {
+      "indexing": "low",
+      "query": "low",
+      "infra": "low",
+      "notes": "Simple text splitting during ingest; no query-time or special infrastructure cost."
+    },
     "citations": [
       {
         "title": "LangChain Text Splitters",
@@ -83,6 +89,12 @@
       "parents too large",
       "child-parent links missing"
     ],
+    "costProfile": {
+      "indexing": "medium",
+      "query": "low",
+      "infra": "low",
+      "notes": "Maintains hierarchy and parent records at ingest; query lookup is cheap."
+    },
     "citations": [
       {
         "title": "LangChain Parent Document Retriever",
@@ -133,6 +145,12 @@
       "merged cells misread",
       "rows retrieved without units"
     ],
+    "costProfile": {
+      "indexing": "medium",
+      "query": "low",
+      "infra": "low",
+      "notes": "Table extraction and metadata preservation add ingest cost without query-time model work."
+    },
     "citations": [
       {
         "title": "Camelot PDF Table Extraction",
@@ -179,6 +197,12 @@
       "fixed splitting breaks functions",
       "missing dependency context"
     ],
+    "costProfile": {
+      "indexing": "medium",
+      "query": "low",
+      "infra": "low",
+      "notes": "Language parsers add ingest complexity; serving remains ordinary retrieval."
+    },
     "citations": [
       {
         "title": "Tree-sitter",
@@ -227,6 +251,12 @@
       "diagrams summarized incorrectly",
       "coordinates lost"
     ],
+    "costProfile": {
+      "indexing": "high",
+      "query": "low",
+      "infra": "medium",
+      "notes": "OCR, captioning, or multimodal embedding adds ingest cost and may require GPU or hosted models."
+    },
     "citations": [
       {
         "title": "Tesseract OCR",
@@ -277,6 +307,12 @@
       "window too small for caveats",
       "neighbor reconstruction breaks when sentence order is lost"
     ],
+    "costProfile": {
+      "indexing": "low",
+      "query": "low",
+      "infra": "low",
+      "notes": "Sentence indexing and window metadata are lightweight."
+    },
     "citations": [
       {
         "title": "Sentence-BERT: Sentence Embeddings using Siamese BERT-Networks",
@@ -328,6 +364,12 @@
       "repeated headers become false section titles",
       "section chunks exceed context budgets"
     ],
+    "costProfile": {
+      "indexing": "low",
+      "query": "low",
+      "infra": "low",
+      "notes": "Uses existing document structure with minimal additional infrastructure."
+    },
     "citations": [
       {
         "title": "PyMuPDF Documentation",

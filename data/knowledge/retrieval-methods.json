@@ -34,6 +34,12 @@
       "overweights repeated boilerplate",
       "tokenization can break identifiers"
     ],
+    "costProfile": {
+      "indexing": "low",
+      "query": "low",
+      "infra": "low",
+      "notes": "Inverted indexes are inexpensive to build and query for ordinary text."
+    },
     "citations": [
       {
         "title": "Introduction to Information Retrieval",
@@ -76,6 +82,12 @@
       "embedding model mismatches domain",
       "large chunks dilute signal"
     ],
+    "costProfile": {
+      "indexing": "low",
+      "query": "low",
+      "infra": "low",
+      "notes": "Requires embeddings and an ANN index but no extra query-time model call."
+    },
     "citations": [
       {
         "title": "Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks",
@@ -116,6 +128,12 @@
       "domain mismatch reranks useful evidence down",
       "too few candidates caps recall"
     ],
+    "costProfile": {
+      "indexing": "low",
+      "query": "high",
+      "infra": "low",
+      "notes": "No special ingest cost, but cross-encoder scoring adds per-query model work."
+    },
     "citations": [
       {
         "title": "Sentence-BERT: Sentence Embeddings using Siamese BERT-Networks",
@@ -154,6 +172,12 @@
       "too much diversity drops the best evidence",
       "similar duplicates still pass when chunking is poor"
     ],
+    "costProfile": {
+      "indexing": "low",
+      "query": "low",
+      "infra": "low",
+      "notes": "Runs over retrieved candidates with cheap similarity calculations."
+    },
     "citations": [
       {
         "title": "The Use of MMR, Diversity-Based Reranking for Reordering Documents and Producing Summaries",
@@ -193,6 +217,12 @@
       "generated text introduces false assumptions",
       "extra model call increases latency and cost"
     ],
+    "costProfile": {
+      "indexing": "low",
+      "query": "high",
+      "infra": "low",
+      "notes": "Adds a generation call before retrieval for each query."
+    },
     "citations": [
       {
         "title": "Precise Zero-Shot Dense Retrieval without Relevance Labels",
@@ -233,6 +263,12 @@
       "subanswers conflict",
       "latency grows quickly"
     ],
+    "costProfile": {
+      "indexing": "low",
+      "query": "high",
+      "infra": "low",
+      "notes": "Multiple subqueries and synthesis increase query-time work."
+    },
     "citations": [
       {
         "title": "Least-to-Most Prompting Enables Complex Reasoning in Large Language Models",
@@ -277,6 +313,12 @@
       "duplicate evidence crowds out diversity",
       "latency increases without recall gains"
     ],
+    "costProfile": {
+      "indexing": "low",
+      "query": "high",
+      "infra": "low",
+      "notes": "Query rewrites multiply retrieval calls and may require a generator."
+    },
     "citations": [
       {
         "title": "Query Expansion Techniques for Information Retrieval: A Survey",
@@ -322,6 +364,12 @@
       "post-filtering top-k leaves too few results",
       "optional security filters are skipped by callers"
     ],
+    "costProfile": {
+      "indexing": "low",
+      "query": "low",
+      "infra": "low",
+      "notes": "Filterable metadata is cheap if propagated at ingest and indexed."
+    },
     "citations": [
       {
         "title": "Introduction to Information Retrieval",
@@ -364,6 +412,12 @@
       "weak retrievers add noise",
       "too few candidates from one retriever cap recall"
     ],
+    "costProfile": {
+      "indexing": "low",
+      "query": "low",
+      "infra": "low",
+      "notes": "Fusion is a lightweight rank aggregation step after retrieval."
+    },
     "citations": [
       {
         "title": "Reciprocal Rank Fusion outperforms Condorcet and individual Rank Learning Methods",
@@ -407,6 +461,12 @@
       "overlap chunks look like duplicates",
       "canonical source is stale or less authoritative"
     ],
+    "costProfile": {
+      "indexing": "medium",
+      "query": "low",
+      "infra": "low",
+      "notes": "Canonical IDs and duplicate detection add ingest work; query use is cheap."
+    },
     "citations": [
       {
         "title": "Introduction to Information Retrieval",
@@ -451,6 +511,12 @@
       "high-degree nodes flood retrieval",
       "missing edges hide relevant evidence"
     ],
+    "costProfile": {
+      "indexing": "high",
+      "query": "medium",
+      "infra": "medium",
+      "notes": "Graph construction and entity resolution are expensive; traversal adds moderate query work."
+    },
     "citations": [
       {
         "title": "From Local to Global: A Graph RAG Approach to Query-Focused Summarization",
@@ -494,6 +560,12 @@
       "generated summaries drift from source evidence",
       "stale summaries override newer passages"
     ],
+    "costProfile": {
+      "indexing": "high",
+      "query": "medium",
+      "infra": "medium",
+      "notes": "Community detection and summaries add substantial offline processing."
+    },
     "citations": [
       {
         "title": "From Local to Global: A Graph RAG Approach to Query-Focused Summarization",
@@ -537,6 +609,12 @@
       "expansion returns too much context",
       "stale parent summaries conflict with leaf chunks"
     ],
+    "costProfile": {
+      "indexing": "medium",
+      "query": "medium",
+      "infra": "low",
+      "notes": "Maintains multi-level representations and does staged query lookup."
+    },
     "citations": [
       {
         "title": "RAPTOR: Recursive Abstractive Processing for Tree-Organized Retrieval",
@@ -580,6 +658,12 @@
       "domain mismatch reduces gains",
       "serving complexity outweighs quality improvements"
     ],
+    "costProfile": {
+      "indexing": "high",
+      "query": "medium",
+      "infra": "medium",
+      "notes": "Token-level representations increase index size and serving complexity."
+    },
     "citations": [
       {
         "title": "ColBERT: Efficient and Effective Passage Search via Contextualized Late Interaction",
@@ -624,6 +708,12 @@
       "semantic near-match answers the wrong question",
       "shared cache leaks tenant-specific evidence"
     ],
+    "costProfile": {
+      "indexing": "medium",
+      "query": "low",
+      "infra": "medium",
+      "notes": "Maintains a cache index and invalidation path but reduces repeated-query cost."
+    },
     "citations": [
       {
         "title": "Semantic Caching to Accelerate Query Processing",
@@ -669,6 +759,12 @@
       "over-boosted titles bury body matches",
       "unparsed fields make filters ineffective"
     ],
+    "costProfile": {
+      "indexing": "medium",
+      "query": "low",
+      "infra": "medium",
+      "notes": "Requires schema design and fielded indexes; query execution is efficient."
+    },
     "citations": [
       {
         "title": "Introduction to Information Retrieval",
@@ -713,6 +809,12 @@
       "fresh but low-authority content outranks canonical sources",
       "deleted documents remain retrievable"
     ],
+    "costProfile": {
+      "indexing": "medium",
+      "query": "medium",
+      "infra": "medium",
+      "notes": "Temporal metadata, windows, and recency policies add ingest and query complexity."
+    },
     "citations": [
       {
         "title": "Introduction to Information Retrieval",

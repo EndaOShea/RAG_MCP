@@ -29,3 +29,16 @@ test("evaluation metrics and retrieval methods expose tag arrays", () => {
   assert.ok(Array.isArray(kb.evaluationMetrics[0].concernTags));
   assert.ok(Array.isArray(kb.retrievalMethods[0].traitTags));
 });
+
+test("all costed sections are fully backfilled", () => {
+  const kb = loadKnowledgeBase();
+  const costed = [
+    ...kb.ragPatterns,
+    ...kb.chunkingStrategies,
+    ...kb.retrievalMethods,
+    ...kb.embeddingOptions,
+    ...kb.vectorDatabases
+  ];
+  const missing = costed.filter((e) => !e.costProfile).map((e) => e.id);
+  assert.deepEqual(missing, [], `entries missing costProfile: ${missing.join(", ")}`);
+});

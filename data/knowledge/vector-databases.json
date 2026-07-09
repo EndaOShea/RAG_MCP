@@ -25,6 +25,12 @@
       "Own backup and metadata store separately.",
       "Good fit when you want library-level control."
     ],
+    "costProfile": {
+      "indexing": "low",
+      "query": "low",
+      "infra": "low",
+      "notes": "Library-level; runs in-process with no managed service, but you operate persistence yourself."
+    },
     "citations": [
       {
         "title": "FAISS Documentation",
@@ -60,6 +66,12 @@
       "Works well as a dedicated VPS service.",
       "Use payload indexes for frequent filters."
     ],
+    "costProfile": {
+      "indexing": "medium",
+      "query": "medium",
+      "infra": "medium",
+      "notes": "Dedicated service with payload indexes and optional managed deployment."
+    },
     "citations": [
       {
         "title": "Qdrant Documentation",
@@ -96,6 +108,12 @@
       "Good default when relational metadata and vectors must stay together.",
       "Use HNSW or IVFFlat indexes after enough data exists."
     ],
+    "costProfile": {
+      "indexing": "low",
+      "query": "medium",
+      "infra": "medium",
+      "notes": "Uses PostgreSQL infrastructure; vector indexes add operational tuning but avoid a separate vector platform."
+    },
     "citations": [
       {
         "title": "pgvector README",
@@ -131,6 +149,12 @@
       "Use when scale and separation justify running a dedicated vector platform.",
       "Plan monitoring, compaction, backups, and schema governance."
     ],
+    "costProfile": {
+      "indexing": "medium",
+      "query": "medium",
+      "infra": "high",
+      "notes": "Distributed vector serving and managed options carry higher standing infrastructure cost."
+    },
     "citations": [
       {
         "title": "Milvus Documentation",
@@ -167,6 +191,12 @@
       "Good when vectors, images, and tabular metadata benefit from columnar storage.",
       "Validate concurrency and deployment mode for business workloads."
     ],
+    "costProfile": {
+      "indexing": "low",
+      "query": "low",
+      "infra": "low",
+      "notes": "Embedded or local columnar storage keeps standing infrastructure low for small deployments."
+    },
     "citations": [
       {
         "title": "LanceDB Documentation",
@@ -201,6 +231,12 @@
       "Useful for quick iteration.",
       "For production, test durability and migration paths explicitly."
     ],
+    "costProfile": {
+      "indexing": "low",
+      "query": "low",
+      "infra": "low",
+      "notes": "Developer-friendly local/server deployment with low standing cost for prototypes."
+    },
     "citations": [
       {
         "title": "Chroma Documentation",
@@ -239,6 +275,12 @@
       "Good when BM25, filtering, faceting, and vectors should live in one search stack.",
       "Validate approximate kNN, shard sizing, and filter selectivity with production-like data."
     ],
+    "costProfile": {
+      "indexing": "medium",
+      "query": "medium",
+      "infra": "high",
+      "notes": "Search clusters provide hybrid retrieval but require cluster operations and capacity planning."
+    },
     "citations": [
       {
         "title": "Elasticsearch Vector Search Documentation",
@@ -277,6 +319,12 @@
       "Good fit when object schema, metadata filters, and hybrid retrieval should be part of the vector platform.",
       "Benchmark filter selectivity, multi-tenancy, backups, and HNSW settings with production-like data."
     ],
+    "costProfile": {
+      "indexing": "medium",
+      "query": "medium",
+      "infra": "high",
+      "notes": "Schema-aware vector platform with managed/distributed options and standing service cost."
+    },
     "citations": [
       {
         "title": "Weaviate Documentation",

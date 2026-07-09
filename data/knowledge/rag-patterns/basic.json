@@ -54,6 +54,12 @@
     "modalityNotes": [
       "Convert images and tables to text descriptions before indexing."
     ],
+    "costProfile": {
+      "indexing": "low",
+      "query": "low",
+      "infra": "low",
+      "notes": "Single embedding pass plus a vector index; no reranking or graph construction."
+    },
     "citations": [
       {
         "title": "Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks",
@@ -122,6 +128,12 @@
     "modalityNotes": [
       "Store table text, image captions, page number, and coordinates as metadata."
     ],
+    "costProfile": {
+      "indexing": "medium",
+      "query": "medium",
+      "infra": "medium",
+      "notes": "Maintains dense and lexical indexes; query cost may include fusion and reranking."
+    },
     "citations": [
       {
         "title": "Introduction to Information Retrieval",
@@ -190,6 +202,12 @@
     "modalityNotes": [
       "Extract figure/table captions and references as graph nodes when they carry business meaning."
     ],
+    "costProfile": {
+      "indexing": "high",
+      "query": "medium",
+      "infra": "medium",
+      "notes": "Entity extraction and graph construction dominate ingest; traversal adds moderate query work."
+    },
     "citations": [
       {
         "title": "From Local to Global: A Graph RAG Approach to Query-Focused Summarization",
@@ -255,6 +273,12 @@
     "modalityNotes": [
       "Use page or section as parent for PDFs and slide decks."
     ],
+    "costProfile": {
+      "indexing": "medium",
+      "query": "medium",
+      "infra": "low",
+      "notes": "Stores child and parent records; query expansion to parent context is moderate."
+    },
     "citations": [
       {
         "title": "LangChain Parent Document Retriever",
@@ -318,6 +342,12 @@
     "modalityNotes": [
       "Summarize tables and images separately before adding them to hierarchy."
     ],
+    "costProfile": {
+      "indexing": "high",
+      "query": "medium",
+      "infra": "medium",
+      "notes": "Tree construction and summaries add substantial ingest work; query traversal is moderate."
+    },
     "citations": [
       {
         "title": "RAPTOR: Recursive Abstractive Processing for Tree-Organized Retrieval",
@@ -380,6 +410,12 @@
     "modalityNotes": [
       "Use text representations for tables/images unless using a multimodal late-interaction system."
     ],
+    "costProfile": {
+      "indexing": "high",
+      "query": "medium",
+      "infra": "medium",
+      "notes": "Late-interaction token indexes are heavier to build and serve than single-vector retrieval."
+    },
     "citations": [
       {
         "title": "ColBERT: Efficient and Effective Passage Search via Contextualized Late Interaction",
@@ -447,6 +483,12 @@
     "modalityNotes": [
       "Expose OCR, image caption, and table lookup as separate tools when needed."
     ],
+    "costProfile": {
+      "indexing": "low",
+      "query": "high",
+      "infra": "medium",
+      "notes": "Indexing can be ordinary, but agentic planning and tool loops raise per-query cost."
+    },
     "citations": [
       {
         "title": "Self-Ask and Tool-Augmented Question Answering",

@@ -21,6 +21,12 @@
       "quality varies by domain",
       "multilingual quality may be uneven"
     ],
+    "costProfile": {
+      "indexing": "low",
+      "query": "low",
+      "infra": "low",
+      "notes": "Runs locally with compact vectors and no hosted API dependency."
+    },
     "citations": [
       {
         "title": "MTEB: Massive Text Embedding Benchmark",
@@ -54,6 +60,12 @@
       "privacy review needed",
       "cost scales with ingestion and query volume"
     ],
+    "costProfile": {
+      "indexing": "medium",
+      "query": "medium",
+      "infra": "low",
+      "notes": "Hosted API calls dominate ingest and query embedding cost without local model infrastructure."
+    },
     "citations": [
       {
         "title": "OpenAI Embeddings Documentation",
@@ -86,6 +98,12 @@
       "fixed-size chunks hurt retrieval",
       "identifier exact match still needs BM25"
     ],
+    "costProfile": {
+      "indexing": "medium",
+      "query": "medium",
+      "infra": "low",
+      "notes": "Code-aware models and AST-aligned chunks add moderate ingest and query embedding cost."
+    },
     "citations": [
       {
         "title": "CodeBERT: A Pre-Trained Model for Programming and Natural Languages",
@@ -120,6 +138,12 @@
       "visual similarity is not the same as answer relevance",
       "captions may outperform image vectors for text-heavy figures"
     ],
+    "costProfile": {
+      "indexing": "high",
+      "query": "medium",
+      "infra": "medium",
+      "notes": "Image/text embedding often needs GPU or hosted models and richer ingest artifacts."
+    },
     "citations": [
       {
         "title": "Learning Transferable Visual Models From Natural Language Supervision",
@@ -154,6 +178,12 @@
       "citations still need page or paragraph anchors",
       "mixing long and short vectors may need separate indexes"
     ],
+    "costProfile": {
+      "indexing": "medium",
+      "query": "medium",
+      "infra": "medium",
+      "notes": "Longer inputs increase embedding latency and memory requirements."
+    },
     "citations": [
       {
         "title": "MTEB: Massive Text Embedding Benchmark",
@@ -187,6 +217,12 @@
       "not a replacement for permissions or metadata filters",
       "quality depends on tokenizer and domain fit"
     ],
+    "costProfile": {
+      "indexing": "medium",
+      "query": "low",
+      "infra": "low",
+      "notes": "Sparse model inference adds ingest cost, while retrieval remains efficient."
+    },
     "citations": [
       {
         "title": "SPLADE: Sparse Lexical and Expansion Model for First Stage Ranking",

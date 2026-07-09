@@ -59,6 +59,12 @@
     "modalityNotes": [
       "Apply the same ACL metadata to derived OCR, captions, transcripts, and table rows as to their source documents."
     ],
+    "costProfile": {
+      "indexing": "medium",
+      "query": "medium",
+      "infra": "medium",
+      "notes": "ACL propagation and filterable metadata add ingest and serving overhead."
+    },
     "citations": [
       {
         "title": "NIST SP 800-53 Rev. 5: Security and Privacy Controls",
@@ -127,6 +133,12 @@
     "modalityNotes": [
       "For audio, video, and scanned PDFs, track both source publish date and derived-artifact generation date."
     ],
+    "costProfile": {
+      "indexing": "medium",
+      "query": "medium",
+      "infra": "medium",
+      "notes": "Incremental ingestion, tombstones, and recency ranking add lifecycle overhead."
+    },
     "citations": [
       {
         "title": "Introduction to Information Retrieval",
@@ -196,6 +208,12 @@
     "modalityNotes": [
       "Route visual, table, code, and transcript questions to indexes that preserve the needed modality metadata."
     ],
+    "costProfile": {
+      "indexing": "medium",
+      "query": "medium",
+      "infra": "medium",
+      "notes": "Multiple indexes and routing policy add maintenance and query-routing overhead."
+    },
     "citations": [
       {
         "title": "Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks",
@@ -265,6 +283,12 @@
     "modalityNotes": [
       "Quality graders should inspect modality-specific evidence such as table headers, OCR confidence, or transcript timestamps."
     ],
+    "costProfile": {
+      "indexing": "low",
+      "query": "high",
+      "infra": "medium",
+      "notes": "Recovery loops, graders, and rewrites add query-time model calls."
+    },
     "citations": [
       {
         "title": "Corrective Retrieval Augmented Generation",
@@ -334,6 +358,12 @@
     "modalityNotes": [
       "Route table, log, transcript, and image questions to modality-aware indexes instead of treating all queries as prose search."
     ],
+    "costProfile": {
+      "indexing": "medium",
+      "query": "high",
+      "infra": "medium",
+      "notes": "Policy selection and adaptive retrieval can add model calls and extra retriever passes."
+    },
     "citations": [
       {
         "title": "Corrective Retrieval Augmented Generation",
@@ -404,6 +434,12 @@
     "modalityNotes": [
       "Keep source-native IDs and permissions on every derived table row, transcript segment, log event, and page chunk."
     ],
+    "costProfile": {
+      "indexing": "medium",
+      "query": "high",
+      "infra": "high",
+      "notes": "Multiple source connectors and remote retrievers raise query and operational cost."
+    },
     "citations": [
       {
         "title": "Introduction to Information Retrieval",
@@ -473,6 +509,12 @@
     "modalityNotes": [
       "Reflection prompts should require modality-specific evidence such as table headers, source timestamps, and transcript speaker labels."
     ],
+    "costProfile": {
+      "indexing": "medium",
+      "query": "high",
+      "infra": "medium",
+      "notes": "Self-reflection and evidence grading increase generation-time work."
+    },
     "citations": [
       {
         "title": "Self-RAG: Learning to Retrieve, Generate, and Critique through Self-Reflection",
@@ -542,6 +584,12 @@
     "modalityNotes": [
       "Cache entries should include modality artifact versions, source timestamps, permissions, and retrieval configuration hashes."
     ],
+    "costProfile": {
+      "indexing": "medium",
+      "query": "low",
+      "infra": "medium",
+      "notes": "Cache construction and invalidation add infrastructure but reduce repeated-query cost."
+    },
     "citations": [
       {
         "title": "Semantic Caching to Accelerate Query Processing",
