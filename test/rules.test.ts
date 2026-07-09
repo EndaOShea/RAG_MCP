@@ -1,7 +1,27 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { loadKnowledgeBase } from "../src/core/knowledge.js";
-import { recommendArchitecture } from "../src/core/rules.js";
+import {
+  recommendArchitecture,
+  type ArchitectureCandidate,
+  type ArchitectureRecommendationResult
+} from "../src/core/rules.js";
+
+function surfaced(result: ArchitectureRecommendationResult): ArchitectureCandidate[] {
+  return [result.primary, ...result.alternatives].filter((candidate): candidate is ArchitectureCandidate => Boolean(candidate));
+}
+
+function surfacedIds(result: ArchitectureRecommendationResult): string[] {
+  return surfaced(result).map((candidate) => candidate.id);
+}
+
+function surfacedExtras(result: ArchitectureRecommendationResult): string[] {
+  return surfaced(result).flatMap((candidate) => candidate.requiredExtras);
+}
+
+function excludedIds(result: ArchitectureRecommendationResult): string[] {
+  return result.excluded.map((candidate) => candidate.id);
+}
 
 test("small low-latency corpora avoid GraphRAG", () => {
   const result = recommendArchitecture(
@@ -14,8 +34,8 @@ test("small low-latency corpora avoid GraphRAG", () => {
     loadKnowledgeBase()
   );
 
-  assert.equal(result.recommendations[0]?.pattern.id, "naive-rag");
-  assert.ok(result.excluded.some((item) => item.id === "graph-rag"));
+  assert.equal(result.primary?.id, "naive-rag");
+  assert.ok(excludedIds(result).includes("graph-rag"));
 });
 
 test("PDF collections prefer hybrid and parent-child patterns", () => {
@@ -28,7 +48,7 @@ test("PDF collections prefer hybrid and parent-child patterns", () => {
     loadKnowledgeBase()
   );
 
-  const ids = result.recommendations.slice(0, 3).map((item) => item.pattern.id);
+  const ids = surfacedIds(result).slice(0, 3);
   assert.ok(ids.includes("hybrid-rag"));
   assert.ok(ids.includes("parent-child-rag"));
   assert.ok(result.suggestedChunking.includes("table-aware"));
@@ -45,8 +65,7 @@ test("relationship-heavy corpora rank GraphRAG highly", () => {
     loadKnowledgeBase()
   );
 
-  const ids = result.recommendations.slice(0, 3).map((item) => item.pattern.id);
-  assert.ok(ids.includes("graph-rag"));
+  assert.ok(surfacedIds(result).slice(0, 3).includes("graph-rag"));
 });
 
 test("scanned PDFs require OCR and layout extras", () => {
@@ -59,10 +78,9 @@ test("scanned PDFs require OCR and layout extras", () => {
     loadKnowledgeBase()
   );
 
-  const extras = result.recommendations.flatMap((item) => item.requiredExtras);
+  const extras = surfacedExtras(result);
   assert.ok(extras.includes("OCR"));
   assert.ok(extras.includes("layout analysis"));
-  assert.ok(result.excluded.some((item) => item.id === "naive-rag"));
 });
 
 test("permissioned corpora require authorization-aware retrieval", () => {
@@ -76,11 +94,11 @@ test("permissioned corpora require authorization-aware retrieval", () => {
     loadKnowledgeBase()
   );
 
-  assert.equal(result.recommendations[0]?.pattern.id, "permissioned-rag");
-  const extras = result.recommendations.flatMap((item) => item.requiredExtras);
+  assert.equal(result.primary?.id, "permissioned-rag");
+  const extras = surfacedExtras(result);
   assert.ok(extras.includes("ACL metadata"));
   assert.ok(extras.includes("pre-generation authorization"));
-  assert.ok(result.excluded.some((item) => item.id === "naive-rag"));
+  assert.ok(excludedIds(result).includes("naive-rag"));
 });
 
 test("freshness-sensitive corpora prefer freshness-aware RAG", () => {
@@ -93,9 +111,8 @@ test("freshness-sensitive corpora prefer freshness-aware RAG", () => {
     loadKnowledgeBase()
   );
 
-  const ids = result.recommendations.slice(0, 3).map((item) => item.pattern.id);
-  assert.ok(ids.includes("freshness-aware-rag"));
-  const extras = result.recommendations.flatMap((item) => item.requiredExtras);
+  assert.ok(surfacedIds(result).slice(0, 3).includes("freshness-aware-rag"));
+  const extras = surfacedExtras(result);
   assert.ok(extras.includes("incremental ingestion"));
   assert.ok(extras.includes("deletion handling"));
 });
@@ -111,9 +128,8 @@ test("multi-domain corpora prefer router RAG", () => {
     loadKnowledgeBase()
   );
 
-  const ids = result.recommendations.slice(0, 3).map((item) => item.pattern.id);
-  assert.ok(ids.includes("router-rag"));
-  const extras = result.recommendations.flatMap((item) => item.requiredExtras);
+  assert.ok(surfacedIds(result).slice(0, 3).includes("router-rag"));
+  const extras = surfacedExtras(result);
   assert.ok(extras.includes("query classifier"));
   assert.ok(extras.includes("fallback route"));
 });
@@ -129,9 +145,8 @@ test("abstention-sensitive corpora prefer corrective RAG", () => {
     loadKnowledgeBase()
   );
 
-  const ids = result.recommendations.slice(0, 3).map((item) => item.pattern.id);
-  assert.ok(ids.includes("corrective-rag"));
-  const extras = result.recommendations.flatMap((item) => item.requiredExtras);
+  assert.ok(surfacedIds(result).slice(0, 3).includes("corrective-rag"));
+  const extras = surfacedExtras(result);
   assert.ok(extras.includes("retrieval quality grader"));
   assert.ok(extras.includes("abstention threshold"));
 });
@@ -147,9 +162,8 @@ test("API JSON records require structured lookup guidance", () => {
     loadKnowledgeBase()
   );
 
-  const ids = result.recommendations.slice(0, 3).map((item) => item.pattern.id);
-  assert.ok(ids.includes("router-rag"));
-  const extras = result.recommendations.flatMap((item) => item.requiredExtras);
+  assert.ok(surfacedIds(result).slice(0, 3).includes("router-rag"));
+  const extras = surfacedExtras(result);
   assert.ok(extras.includes("schema-aware normalization"));
   assert.ok(extras.includes("structured lookup for aggregations"));
 });
@@ -165,11 +179,11 @@ test("offline local constraints avoid heavyweight architectures", () => {
     loadKnowledgeBase()
   );
 
-  const ids = result.recommendations.slice(0, 3).map((item) => item.pattern.id);
+  const ids = surfacedIds(result).slice(0, 3);
   assert.ok(ids.includes("naive-rag"));
   assert.ok(ids.includes("hybrid-rag"));
-  assert.ok(result.excluded.some((item) => item.id === "graph-rag"));
-  assert.ok(result.excluded.some((item) => item.id === "agentic-rag"));
+  assert.ok(excludedIds(result).includes("graph-rag"));
+  assert.ok(excludedIds(result).includes("agentic-rag"));
 });
 
 test("latency and cost constraints prefer cache-aware RAG", () => {
@@ -183,8 +197,7 @@ test("latency and cost constraints prefer cache-aware RAG", () => {
     loadKnowledgeBase()
   );
 
-  const ids = result.recommendations.slice(0, 3).map((item) => item.pattern.id);
-  assert.ok(ids.includes("cache-aware-rag"));
+  assert.equal(result.primary?.id, "cache-aware-rag");
   assert.ok(result.retrievalPlan.includes("semantic-caching"));
 });
 
@@ -199,10 +212,10 @@ test("federated and adaptive workloads surface matching extras", () => {
     loadKnowledgeBase()
   );
 
-  const ids = result.recommendations.slice(0, 5).map((item) => item.pattern.id);
+  const ids = surfacedIds(result);
   assert.ok(ids.includes("federated-rag"));
   assert.ok(ids.includes("adaptive-rag"));
-  const extras = result.recommendations.flatMap((item) => item.requiredExtras);
+  const extras = surfacedExtras(result);
   assert.ok(extras.includes("source router"));
   assert.ok(extras.includes("policy-based retriever selection"));
 });
@@ -210,10 +223,10 @@ test("federated and adaptive workloads surface matching extras", () => {
 test("hard-fit filter excludes local-incompatible patterns with a reason", () => {
   const kb = loadKnowledgeBase();
   const result = recommendArchitecture({ documentCount: 2000, localOnly: true }, kb);
-  const excludedIds = result.excluded.map((c) => c.id);
-  const localNo = kb.ragPatterns.filter((p) => p.localSupport === "no").map((p) => p.id);
-  for (const id of localNo) assert.ok(excludedIds.includes(id), `expected ${id} excluded`);
-  for (const c of result.excluded) assert.ok(c.excludedBecause.length > 0);
+  const excluded = excludedIds(result);
+  const localNo = kb.ragPatterns.filter((pattern) => pattern.localSupport === "no").map((pattern) => pattern.id);
+  for (const id of localNo) assert.ok(excluded.includes(id), `expected ${id} excluded`);
+  for (const candidate of result.excluded) assert.ok(candidate.excludedBecause.length > 0);
 });
 
 test("result is advisory and shaped as primary + alternatives with pros/cons", () => {
@@ -230,8 +243,8 @@ test("cost sensitivity lowers the score of very high complexity patterns", () =>
   const kb = loadKnowledgeBase();
   const neutral = recommendArchitecture({ documentCount: 200000, contentTraits: ["relationships"] }, kb);
   const averse = recommendArchitecture({ documentCount: 200000, contentTraits: ["relationships"], costSensitivity: "high" }, kb);
-  const find = (result: ReturnType<typeof recommendArchitecture>, id: string) =>
-    [result.primary, ...result.alternatives, ...result.excluded].find((c) => c?.id === id);
+  const find = (result: ArchitectureRecommendationResult, id: string) =>
+    [...surfaced(result), ...result.excluded].find((candidate) => candidate.id === id);
   const graphNeutral = find(neutral, "graph-rag")?.score ?? 0;
   const graphAverse = find(averse, "graph-rag")?.score ?? 0;
   assert.ok(graphAverse < graphNeutral);

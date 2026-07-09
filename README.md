@@ -65,8 +65,8 @@ Runtime behavior is read-only and deterministic.
 
 ## MCP Tools
 
-- `recommend_rag_architecture`: ranked RAG recommendations with scores, reasons, warnings, required extras, chunking, and retrieval guidance.
-- `compare_rag_patterns`: compare selected RAG patterns or all known patterns.
+- `recommend_rag_architecture`: fit-first advisory output with `primary`, `alternatives`, and `excluded` candidates, including pros/cons, scores, cost profiles, warnings, required extras, chunking, retrieval, embeddings, vector DBs, and evaluation guidance. Inputs include latency budget, cost sensitivity, query volume, multilingual, modalities, and update frequency.
+- `compare_rag_patterns`: compare selected RAG patterns or all known patterns, including strengths, weaknesses, and qualitative cost profiles.
 - `get_rag_pattern`: fetch one full RAG pattern entry.
 - `recommend_chunking`: recommend chunking strategies for file/content traits.
 - `document_processing_guide`: parsing and metadata guidance by document format.
@@ -253,6 +253,8 @@ Use the existing section file that owns the concept:
 
 Keep IDs lowercase and stable, using hyphenated IDs for ordinary entries and the source format name for document processors. RAG pattern fields that reference other entries must use real IDs:
 
+Costed sections must include a qualitative `costProfile` with `indexing`, `query`, `infra`, and `notes`; use `low`, `medium`, or `high`, never dollar figures. RAG patterns, chunking strategies, retrieval methods, embedding options, and vector databases are costed. Retrieval methods also need `traitTags`, and evaluation metrics need `concernTags`, because advisory selectors use those tags instead of hardcoded ID lists.
+
 ```json
 {
   "id": "example-rag",
@@ -293,7 +295,7 @@ Initialize first with an MCP client. Then call:
 }
 ```
 
-Expected top recommendations for that shape are Hybrid RAG and Parent-Child RAG, with PDF parsing, page metadata, table extraction, BM25, dense retrieval, and optional reranking guidance.
+Expected advisory output has `primary` set to Hybrid RAG and `alternatives` including Parent-Child RAG. The response also includes PDF parsing, page metadata, table extraction, BM25, dense retrieval, optional reranking guidance, and `excluded` candidates with fit reasons for architectures that target larger corpora.
 
 ## Project Layout
 
