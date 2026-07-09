@@ -4,7 +4,7 @@
 
 This is a TypeScript MCP server for RAG decision guidance. Main source code lives in `src/`.
 
-- `src/server.ts`: HTTP server, auth, and MCP Streamable HTTP transport.
+- `src/server.ts`: HTTP server and MCP Streamable HTTP transport for the public read-only endpoint.
 - `src/mcp.ts`: MCP server creation.
 - `src/tools/`: MCP tool registration and response helpers.
 - `src/core/`: knowledge loading, deterministic rules, search, and validation scripts.
