@@ -9,6 +9,9 @@ services:
     environment:
       NODE_ENV: production
       PORT: 4001
+      # Surfaced by GET /version. Deploy with the git SHA:
+      #   BUILD_HASH=$(git rev-parse --short HEAD) docker compose up -d --build
+      BUILD_HASH: ${BUILD_HASH:-dev}
       # Optional hardening (leave unset to accept all origins):
       # ALLOWED_ORIGINS: https://rag-mcp.cora-branch.com
     read_only: true

@@ -9,6 +9,40 @@ The goal is to answer engineering questions like:
 - What retrieval strategy, vector database, embedding approach, and evaluation setup fit this scale?
 - Why should I avoid a more complex pattern like GraphRAG for this case?
 
+## Connect an MCP Client
+
+The server is hosted and public at `https://rag-mcp.cora-branch.com/mcp`. It is read-only
+and requires no API key or token. This is an [MCP](https://modelcontextprotocol.io) server,
+an open standard, so one URL works across tools.
+
+Check it's up:
+
+```sh
+curl https://rag-mcp.cora-branch.com/healthz     # {"ok":true}
+curl https://rag-mcp.cora-branch.com/version     # app + knowledge version
+```
+
+Then add it to your preferred client:
+
+**Claude Code:**
+```bash
+claude mcp add --transport http --scope user rag-mcp https://rag-mcp.cora-branch.com/mcp
+```
+
+**Gemini CLI:**
+```bash
+gemini mcp add rag-mcp -t http -s user https://rag-mcp.cora-branch.com/mcp
+```
+
+**OpenAI Codex CLI:**
+```bash
+codex mcp add rag-mcp --url https://rag-mcp.cora-branch.com/mcp
+```
+
+No installs, no dependencies — all three use the same URL, protocol, and tools. To run
+your own instance instead, see [Run With Docker](#run-with-docker) and
+[VPS Deployment](#vps-deployment) below.
+
 ## What It Contains
 
 The knowledge base is versioned by the manifest in `data/knowledge.json`. Each top-level section lives in its own file under `data/knowledge/` and is validated with Zod schemas in `schemas/knowledge.ts`.
@@ -124,14 +158,14 @@ The container binds to `127.0.0.1:8083` only. The host's nginx reverse proxy is 
 public entry and terminates TLS, matching the sibling `llm-mcp.cora-branch.com` deployment.
 No secrets or `.env` are required for the default public read-only configuration.
 
-Bring the container up:
+Bring the container up (passing the git SHA so `GET /version` reports it):
 
 ```sh
-docker compose up -d --build
+BUILD_HASH=$(git rev-parse --short HEAD) docker compose up -d --build
 ```
 
 `docker ps` should show the port as `127.0.0.1:8083->4001/tcp` and the status settle to
-`(healthy)`. Nothing binds `0.0.0.0`.
+`(healthy)`. Nothing binds `0.0.0.0`. (`BUILD_HASH` is optional; it defaults to `dev`.)
 
 Wire up the host reverse proxy and TLS (once per host):
 
