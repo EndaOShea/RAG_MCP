@@ -206,3 +206,33 @@ test("federated and adaptive workloads surface matching extras", () => {
   assert.ok(extras.includes("source router"));
   assert.ok(extras.includes("policy-based retriever selection"));
 });
+
+test("hard-fit filter excludes local-incompatible patterns with a reason", () => {
+  const kb = loadKnowledgeBase();
+  const result = recommendArchitecture({ documentCount: 2000, localOnly: true }, kb);
+  const excludedIds = result.excluded.map((c) => c.id);
+  const localNo = kb.ragPatterns.filter((p) => p.localSupport === "no").map((p) => p.id);
+  for (const id of localNo) assert.ok(excludedIds.includes(id), `expected ${id} excluded`);
+  for (const c of result.excluded) assert.ok(c.excludedBecause.length > 0);
+});
+
+test("result is advisory and shaped as primary + alternatives with pros/cons", () => {
+  const kb = loadKnowledgeBase();
+  const result = recommendArchitecture({ documentCount: 500, fileTypes: ["pdf"], businessCritical: true }, kb);
+  assert.match(result.advisory, /advisory|prior|override/i);
+  assert.ok(result.primary);
+  assert.ok(result.primary.pros.length > 0 && result.primary.cons.length > 0);
+  assert.equal(result.primary.fitStatus, "fits");
+  assert.ok(Array.isArray(result.alternatives));
+});
+
+test("cost sensitivity lowers the score of very high complexity patterns", () => {
+  const kb = loadKnowledgeBase();
+  const neutral = recommendArchitecture({ documentCount: 200000, contentTraits: ["relationships"] }, kb);
+  const averse = recommendArchitecture({ documentCount: 200000, contentTraits: ["relationships"], costSensitivity: "high" }, kb);
+  const find = (result: ReturnType<typeof recommendArchitecture>, id: string) =>
+    [result.primary, ...result.alternatives, ...result.excluded].find((c) => c?.id === id);
+  const graphNeutral = find(neutral, "graph-rag")?.score ?? 0;
+  const graphAverse = find(averse, "graph-rag")?.score ?? 0;
+  assert.ok(graphAverse < graphNeutral);
+});
