@@ -166,29 +166,19 @@ export function recommendVectorDatabase(input: VectorDatabaseRecommendationInput
 
 export function buildEvaluationPlan(input: EvaluationPlanInput, kb: KnowledgeBase) {
   const concerns = normalize(input.concerns);
-  const selected = new Map<string, EvaluationMetric>();
-
-  const include = (id: string) => {
-    const metric = kb.evaluationMetrics.find((item) => item.id === id);
-    if (metric) selected.set(metric.id, metric);
-  };
-
-  include("faithfulness");
-  include("answer-relevance");
-  include("recall-at-k");
-
+  const wantedTags = new Set<string>(["answer-quality", "retrieval-quality"]);
   if (input.businessCritical) {
-    include("citation-coverage");
-    include("abstention-accuracy");
+    wantedTags.add("citations");
+    wantedTags.add("abstention");
   }
-  if (concerns.includes("latency")) include("latency-p95");
-  if (concerns.includes("cost")) include("cost-per-answer");
-  if (concerns.includes("freshness")) include("source-freshness");
-  if (concerns.includes("permissions")) include("permission-leakage-rate");
-  if (concerns.includes("citations")) include("citation-coverage");
+  for (const concern of concerns) wantedTags.add(concern);
+
+  const selected = kb.evaluationMetrics.filter((metric) =>
+    metric.concernTags.some((tag) => wantedTags.has(tag))
+  );
 
   return {
-    metrics: [...selected.values()],
+    metrics: selected,
     testSets: [
       "Golden questions with expected supporting source IDs.",
       "Adversarial questions that should abstain or ask for clarification.",
@@ -249,12 +239,11 @@ function selectChunking(strategies: ChunkingStrategy[], terms: string[]): Chunki
 }
 
 function selectRetrieval(methods: RetrievalMethod[], traits: string[]): RetrievalMethod[] {
-  const always = new Set(["dense-vector", "bm25"]);
-  if (traits.includes("permissions") || traits.includes("freshness")) always.add("metadata-filtered-retrieval");
-  if (traits.includes("repeated_questions")) always.add("semantic-caching");
-  if (traits.includes("logs")) always.add("fielded-search");
-  if (traits.includes("relationships")) always.add("graph-traversal");
-  return methods.filter((method) => always.has(method.id));
+  const traitSet = new Set(traits);
+  return methods.filter((method) => {
+    if (method.id === "dense-vector" || method.id === "bm25") return true;
+    return method.traitTags.some((tag) => traitSet.has(tag));
+  });
 }
 
 function supportScore(value: "yes" | "partial" | "no" | "unknown"): number {

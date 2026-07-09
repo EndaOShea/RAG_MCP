@@ -91,3 +91,25 @@ test("metrics and retrieval methods are tagged for selection", () => {
   assert.deepEqual(untaggedMetrics, [], `untagged metrics: ${untaggedMetrics.join(", ")}`);
   assert.deepEqual(untaggedRetrieval, [], `untagged retrieval: ${untaggedRetrieval.join(", ")}`);
 });
+
+test("evaluation plan selects by concern tag, not a fixed id list", () => {
+  const kb = loadKnowledgeBase();
+  const plan = buildEvaluationPlan({ businessCritical: true, concerns: ["latency", "cost"] }, kb);
+  const ids = plan.metrics.map((m) => m.id);
+  assert.ok(ids.includes("faithfulness"));
+
+  const expected = kb.evaluationMetrics
+    .filter((m) => m.concernTags.some((t) => ["latency", "cost", "answer-quality", "retrieval-quality"].includes(t)))
+    .map((m) => m.id);
+  for (const id of expected) assert.ok(ids.includes(id), `missing ${id}`);
+});
+
+test("ingestion retrieval selection uses trait tags", () => {
+  const kb = loadKnowledgeBase();
+  const result = buildIngestionPipelineGuide({ contentTraits: ["exact_terms"] }, kb);
+  const expected = kb.retrievalMethods
+    .filter((m) => m.id === "dense-vector" || m.id === "bm25" || m.traitTags.includes("exact_terms"))
+    .map((m) => m.id);
+  const ids = result.retrieval.map((m) => m.id);
+  for (const id of expected) assert.ok(ids.includes(id), `missing ${id}`);
+});
