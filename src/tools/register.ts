@@ -51,6 +51,8 @@ export function registerTools(server: McpServer): void {
           goodFor: pattern.goodFor,
           badFor: pattern.badFor,
           requiredComponents: pattern.requiredComponents,
+          costProfile: pattern.costProfile,
+          strengths: pattern.strengths,
           weaknesses: pattern.weaknesses
         }))
       });

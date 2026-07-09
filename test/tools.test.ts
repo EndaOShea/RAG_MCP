@@ -75,6 +75,21 @@ test("compare_vector_databases tool returns selected capabilities", async () => 
   assert.ok(result.databases.every((item) => item.metadataFiltering === "yes"));
 });
 
+test("compare_rag_patterns tool returns cost profile and pros/cons", async () => {
+  const tools = captureTools();
+  const tool = tools.get("compare_rag_patterns");
+  assert.ok(tool);
+
+  const result = parseResult(await tool.handler({ ids: ["naive-rag"] })) as {
+    patterns: Array<{ id: string; costProfile?: { infra: string }; strengths?: string[]; weaknesses?: string[] }>;
+  };
+
+  assert.equal(result.patterns[0].id, "naive-rag");
+  assert.equal(result.patterns[0].costProfile?.infra, "low");
+  assert.ok(result.patterns[0].strengths?.length);
+  assert.ok(result.patterns[0].weaknesses?.length);
+});
+
 test("recommend_embedding_model_type tool returns modality-aware recommendations", async () => {
   const tools = captureTools();
   const tool = tools.get("recommend_embedding_model_type");

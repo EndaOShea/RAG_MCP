@@ -60,7 +60,8 @@ export function compareVectorDatabases(kb: KnowledgeBase, ids?: string[]) {
         gpuSupport: database.gpuSupport,
         bestFor: database.bestFor,
         cautions: database.cautions,
-        operationsNotes: database.operationsNotes
+        operationsNotes: database.operationsNotes,
+        costProfile: database.costProfile
       }))
       .sort((a, b) => a.name.localeCompare(b.name)),
     notes: [

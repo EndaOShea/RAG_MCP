@@ -124,3 +124,10 @@ test("high cost sensitivity demotes high-infra databases", () => {
   assert.ok(costAverse.includes("faiss") || costAverse.includes("lancedb"));
   assert.notDeepEqual(neutral, costAverse);
 });
+
+test("vector database comparison includes cost profile", () => {
+  const kb = loadKnowledgeBase();
+  const out = compareVectorDatabases(kb, ["faiss"]);
+  assert.ok(out.databases[0].costProfile);
+  assert.equal(out.databases[0].costProfile.infra, "low");
+});
