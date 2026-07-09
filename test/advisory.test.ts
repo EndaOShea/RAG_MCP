@@ -83,3 +83,11 @@ test("ingestion pipeline guide combines processors, chunking, retrieval, and eva
   assert.ok(result.retrieval.some((item) => item.id === "metadata-filtered-retrieval"));
   assert.ok(result.evaluation.some((item) => item.id === "source-freshness"));
 });
+
+test("metrics and retrieval methods are tagged for selection", () => {
+  const kb = loadKnowledgeBase();
+  const untaggedMetrics = kb.evaluationMetrics.filter((m) => m.concernTags.length === 0).map((m) => m.id);
+  const untaggedRetrieval = kb.retrievalMethods.filter((r) => r.traitTags.length === 0).map((r) => r.id);
+  assert.deepEqual(untaggedMetrics, [], `untagged metrics: ${untaggedMetrics.join(", ")}`);
+  assert.deepEqual(untaggedRetrieval, [], `untagged retrieval: ${untaggedRetrieval.join(", ")}`);
+});

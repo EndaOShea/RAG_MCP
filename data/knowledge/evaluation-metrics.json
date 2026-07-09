@@ -19,6 +19,9 @@
       "chunks are too granular for judgment",
       "high recall is achieved by flooding context"
     ],
+    "concernTags": [
+      "retrieval-quality"
+    ],
     "citations": [
       {
         "title": "Introduction to Information Retrieval",
@@ -47,6 +50,9 @@
       "questions require many evidence chunks",
       "multiple relevant documents have different usefulness"
     ],
+    "concernTags": [
+      "retrieval-quality"
+    ],
     "citations": [
       {
         "title": "Introduction to Information Retrieval",
@@ -74,6 +80,9 @@
     "misleadingWhen": [
       "labels are binary but the task needs evidence completeness",
       "judgments are inconsistent"
+    ],
+    "concernTags": [
+      "retrieval-quality"
     ],
     "citations": [
       {
@@ -104,6 +113,9 @@
       "retrieved context is incomplete",
       "answer abstention is not tracked"
     ],
+    "concernTags": [
+      "answer-quality"
+    ],
     "citations": [
       {
         "title": "RAGAS: Automated Evaluation of Retrieval Augmented Generation",
@@ -131,6 +143,9 @@
     "misleadingWhen": [
       "answers need broad context",
       "evaluation ignores citation requirements"
+    ],
+    "concernTags": [
+      "retrieval-quality"
     ],
     "citations": [
       {
@@ -161,6 +176,9 @@
       "the question is ambiguous",
       "the judge rewards fluent but ungrounded answers"
     ],
+    "concernTags": [
+      "answer-quality"
+    ],
     "citations": [
       {
         "title": "RAGAS: Automated Evaluation of Retrieval Augmented Generation",
@@ -190,6 +208,10 @@
       "citations exist but do not support the claim",
       "the answer has unsupported synthesis across multiple sources",
       "source metadata lacks stable anchors"
+    ],
+    "concernTags": [
+      "citations",
+      "answer-quality"
     ],
     "citations": [
       {
@@ -222,6 +244,9 @@
       "abstention text is counted as a failed answer without policy context",
       "retrieval failure and generation refusal are not separated"
     ],
+    "concernTags": [
+      "abstention"
+    ],
     "citations": [
       {
         "title": "Corrective Retrieval Augmented Generation",
@@ -252,6 +277,9 @@
       "cache hits and misses are mixed without labels",
       "timeouts are excluded from the sample",
       "offline batch evaluation is used as a proxy for production latency"
+    ],
+    "concernTags": [
+      "latency"
     ],
     "citations": [
       {
@@ -285,6 +313,9 @@
       "failed or abstained answers are excluded",
       "large tenants hide small-tenant cost outliers"
     ],
+    "concernTags": [
+      "cost"
+    ],
     "citations": [
       {
         "title": "Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks",
@@ -317,6 +348,9 @@
       "source deletion events are not tracked",
       "freshness is measured without source authority"
     ],
+    "concernTags": [
+      "freshness"
+    ],
     "citations": [
       {
         "title": "Introduction to Information Retrieval",
@@ -348,6 +382,9 @@
       "tests only cover allowed users",
       "derived OCR, image captions, or summaries are not checked",
       "revoked permissions are missing from fixtures"
+    ],
+    "concernTags": [
+      "permissions"
     ],
     "citations": [
       {
