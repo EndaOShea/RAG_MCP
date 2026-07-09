@@ -47,7 +47,7 @@
 **Interfaces:**
 - Produces: `CostProfileSchema`, `type CostProfile`; optional `costProfile` on `RagPatternSchema`, `ChunkingStrategySchema`, `RetrievalMethodSchema`, `EmbeddingOptionSchema`, `VectorDatabaseSchema`; `concernTags: string[]` (default `[]`) on `EvaluationMetricSchema`; `traitTags: string[]` (default `[]`) on `RetrievalMethodSchema`.
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 Create `test/costprofile.test.ts`:
 
@@ -85,12 +85,12 @@ test("evaluation metrics and retrieval methods expose tag arrays", () => {
 });
 ```
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run: `npx tsx --test test/costprofile.test.ts`
 Expected: FAIL — `CostProfileSchema` is not exported / `concernTags` undefined.
 
-- [ ] **Step 3: Implement the schema additions**
+- [x] **Step 3: Implement the schema additions**
 
 In `schemas/knowledge.ts`, after `CitationSchema`, add:
 
@@ -117,17 +117,17 @@ At the bottom, add the exported types:
 export type CostProfile = z.infer<typeof CostProfileSchema>;
 ```
 
-- [ ] **Step 4: Run test to verify it passes**
+- [x] **Step 4: Run test to verify it passes**
 
 Run: `npx tsx --test test/costprofile.test.ts`
 Expected: PASS (4 tests).
 
-- [ ] **Step 5: Run full validation to confirm existing data still loads**
+- [x] **Step 5: Run full validation to confirm existing data still loads**
 
 Run: `npm run validate:data && npm test`
 Expected: PASS — defaults keep existing files valid.
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add schemas/knowledge.ts test/costprofile.test.ts
@@ -152,7 +152,7 @@ CODEX_DOC_KEEPER_SKIP=1 git commit -m "feat: add costProfile + selector tags to 
 - `infra` = standing footprint (managed service, GPU, distributed cluster).
 - Anchors: FAISS/local = `low/low/low`; hosted-API embeddings = `medium/medium/low`; GraphRAG/RAPTOR = `high/medium/medium`; managed distributed DB = `medium/medium/high`; a reranker retrieval method = `low/high/low`.
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 Append to `test/costprofile.test.ts`:
 
@@ -171,12 +171,12 @@ test("all costed sections are fully backfilled", () => {
 });
 ```
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run: `npx tsx --test test/costprofile.test.ts`
 Expected: FAIL — every existing entry is missing `costProfile`.
 
-- [ ] **Step 3: Add costProfile to every entry in the five files**
+- [x] **Step 3: Add costProfile to every entry in the five files**
 
 For each entry, insert a `costProfile` object before its `citations`. Example for `naive-rag` in `data/knowledge/rag-patterns/basic.json`:
 
@@ -202,12 +202,12 @@ Example for `faiss` in `data/knowledge/vector-databases.json`:
 
 Apply to all 7 basic + 8 advanced patterns, 7 chunking strategies, 17 retrieval methods, 6 embedding options, 8 vector databases.
 
-- [ ] **Step 4: Run tests**
+- [x] **Step 4: Run tests**
 
 Run: `npm run validate:data && npx tsx --test test/costprofile.test.ts`
 Expected: PASS — `missing` is empty.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add data/knowledge test/costprofile.test.ts
@@ -231,7 +231,7 @@ CODEX_DOC_KEEPER_SKIP=1 git commit -m "feat: backfill costProfile on existing co
 
 Backfill anchors: `faithfulness`/`answer-relevance` → `["answer-quality"]`; `recall-at-k`/`mrr`/`ndcg` → `["retrieval-quality"]`; `latency-p95` → `["latency"]`; `cost-per-answer` → `["cost"]`; `source-freshness` → `["freshness"]`; `permission-leakage-rate` → `["permissions"]`; `citation-coverage` → `["citations","answer-quality"]`; `abstention-accuracy` → `["abstention"]`. Retrieval: `bm25`/`fielded-search` → `["exact_terms","logs"]`; `metadata-filtered-retrieval` → `["permissions","freshness"]`; `semantic-caching` → `["repeated_questions"]`; `graph-traversal`/`community-summary` → `["relationships"]`; `temporal-retrieval` → `["temporal","freshness"]`; `dense-vector`/`reranker` → `["general"]`.
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 Append to `test/advisory.test.ts`:
 
@@ -247,19 +247,19 @@ test("metrics and retrieval methods are tagged for selection", () => {
 });
 ```
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run: `npx tsx --test test/advisory.test.ts`
 Expected: FAIL — all tags default to `[]`.
 
-- [ ] **Step 3: Add `concernTags` to all 12 metrics and `traitTags` to all 17 retrieval methods** using the anchors above (insert before `citations` in each entry).
+- [x] **Step 3: Add `concernTags` to all 12 metrics and `traitTags` to all 17 retrieval methods** using the anchors above (insert before `citations` in each entry).
 
-- [ ] **Step 4: Run tests**
+- [x] **Step 4: Run tests**
 
 Run: `npm run validate:data && npx tsx --test test/advisory.test.ts`
 Expected: PASS.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add data/knowledge test/advisory.test.ts
@@ -278,7 +278,7 @@ CODEX_DOC_KEEPER_SKIP=1 git commit -m "feat: tag existing metrics and retrieval 
 - Consumes: `concernTags`, `traitTags` from Task 3.
 - Produces: `buildEvaluationPlan` and `selectRetrieval` select from the whole corpus by tag; new tagged entries are surfaced automatically.
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 Append to `test/advisory.test.ts`:
 
@@ -299,12 +299,12 @@ test("evaluation plan selects by concern tag, not a fixed id list", () => {
 });
 ```
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run: `npx tsx --test test/advisory.test.ts`
 Expected: FAIL — current `buildEvaluationPlan` only includes hardcoded ids.
 
-- [ ] **Step 3: Rewrite `buildEvaluationPlan` and `selectRetrieval`**
+- [x] **Step 3: Rewrite `buildEvaluationPlan` and `selectRetrieval`**
 
 Replace `buildEvaluationPlan` body's metric selection with tag-driven selection:
 
@@ -347,12 +347,12 @@ function selectRetrieval(methods: RetrievalMethod[], traits: string[]): Retrieva
 }
 ```
 
-- [ ] **Step 4: Run tests**
+- [x] **Step 4: Run tests**
 
 Run: `npx tsx --test test/advisory.test.ts`
 Expected: PASS.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add src/core/advisory.ts test/advisory.test.ts
@@ -372,7 +372,7 @@ CODEX_DOC_KEEPER_SKIP=1 git commit -m "refactor: select eval metrics and retriev
 - Consumes: `costProfile` (Task 2), attribute-driven recommenders.
 - Produces: `recommendEmbeddingModelType`/`recommendVectorDatabase` accept an optional `costSensitivity`; `rules.ts` delegates its embedding/DB suggestions to these recommenders so the whole corpus is reachable.
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 Append to `test/advisory.test.ts`:
 
@@ -392,12 +392,12 @@ test("high cost sensitivity demotes high-infra databases", () => {
 });
 ```
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run: `npx tsx --test test/advisory.test.ts`
 Expected: FAIL — `costSensitivity` not accepted / no effect.
 
-- [ ] **Step 3: Add cost scoring + delegation**
+- [x] **Step 3: Add cost scoring + delegation**
 
 Add `costSensitivity?: "low" | "medium" | "high"` to `VectorDatabaseRecommendationInput` and `EmbeddingRecommendationInput`. Add a shared helper in `advisory.ts`:
 
@@ -444,12 +444,12 @@ function suggestVectorDatabases(kb: KnowledgeBase, input: Required<Recommendatio
 
 Add the import at the top of `rules.ts`: `import { recommendEmbeddingModelType, recommendVectorDatabase } from "./advisory.js";`. (The new `input.modalities`/`multilingual`/`costSensitivity` fields land in Task 6; if implementing Task 5 first, reference them as optional and default in `normalizeInput`.)
 
-- [ ] **Step 4: Run tests**
+- [x] **Step 4: Run tests**
 
 Run: `npx tsx --test test/advisory.test.ts`
 Expected: PASS.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add src/core/advisory.ts src/core/rules.ts test/advisory.test.ts
@@ -489,7 +489,7 @@ CODEX_DOC_KEEPER_SKIP=1 git commit -m "feat: cost-aware embedding/db scoring and
   };
   ```
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 Append to `test/rules.test.ts`:
 
@@ -524,12 +524,12 @@ test("cost sensitivity lowers the score of very high complexity patterns", () =>
 });
 ```
 
-- [ ] **Step 2: Run tests to verify they fail**
+- [x] **Step 2: Run tests to verify they fail**
 
 Run: `npx tsx --test test/rules.test.ts`
 Expected: FAIL — old shape returns `recommendations`, no `excluded[].excludedBecause`, no `advisory`.
 
-- [ ] **Step 3: Implement the fit-first engine**
+- [x] **Step 3: Implement the fit-first engine**
 
 Extend `RecommendationInput` and `normalizeInput` with the six new fields (defaults: `latencyBudgetMs: 0`, `costSensitivity: undefined`→treat as `"low"`, `queryVolume: 0`, `multilingual: false`, `modalities: []`, `updateFrequency: "static"`). Replace `recommendArchitecture` with:
 
@@ -652,12 +652,12 @@ function suggestEvaluationMetrics(kb: KnowledgeBase, spec: Required<Recommendati
 
 Import `buildEvaluationPlan` in `rules.ts`.
 
-- [ ] **Step 4: Run the new tests**
+- [x] **Step 4: Run the new tests**
 
 Run: `npx tsx --test test/rules.test.ts`
 Expected: the three new tests PASS. Pre-existing legacy tests in this file will FAIL (old shape) — that is expected and fixed in Task 9.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add src/core/rules.ts test/rules.test.ts
@@ -676,7 +676,7 @@ CODEX_DOC_KEEPER_SKIP=1 git commit -m "feat: fit-first staged architecture recom
 **Interfaces:**
 - Produces: `compareVectorDatabases` includes `costProfile`; `compare_rag_patterns` output includes `costProfile`, `strengths`, `weaknesses`.
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 Append to `test/advisory.test.ts`:
 
@@ -691,19 +691,19 @@ test("vector database comparison includes cost profile", () => {
 });
 ```
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run: `npx tsx --test test/advisory.test.ts`
 Expected: FAIL — `costProfile` not in the projected object.
 
-- [ ] **Step 3: Add `costProfile` to `compareVectorDatabases`' projection**, and in `register.ts` add `costProfile: pattern.costProfile`, `strengths: pattern.strengths` to the `compare_rag_patterns` mapped object (alongside the existing `weaknesses`).
+- [x] **Step 3: Add `costProfile` to `compareVectorDatabases`' projection**, and in `register.ts` add `costProfile: pattern.costProfile`, `strengths: pattern.strengths` to the `compare_rag_patterns` mapped object (alongside the existing `weaknesses`).
 
-- [ ] **Step 4: Run tests**
+- [x] **Step 4: Run tests**
 
 Run: `npm test`
 Expected: the two new comparison tests PASS.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add src/core/advisory.ts src/tools/register.ts test/advisory.test.ts test/tools.test.ts
@@ -721,7 +721,7 @@ CODEX_DOC_KEEPER_SKIP=1 git commit -m "feat: surface costProfile and pros/cons i
 **Interfaces:**
 - Produces: `recommend_rag_architecture` accepts the six new optional inputs; every tool description documents the controlled `contentTraits`/`constraints` vocabulary.
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 Append to `test/tools.test.ts` (adapt to how this file already invokes tools — call the underlying `recommendArchitecture` if the file tests core, or the registered tool if it tests registration):
 
@@ -738,12 +738,12 @@ test("recommend_rag_architecture honors new spec inputs end to end", () => {
 });
 ```
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run: `npx tsx --test test/tools.test.ts`
 Expected: FAIL if the input isn't wired, else adjust until it exercises the new inputs.
 
-- [ ] **Step 3: Extend the tool schema and descriptions**
+- [x] **Step 3: Extend the tool schema and descriptions**
 
 In `register.ts`, extend the `recommend_rag_architecture` input object with:
 
@@ -764,12 +764,12 @@ Update the tool description string to enumerate the vocabularies, e.g.:
 
 Add the same vocabulary note to `recommend_chunking`, `ingestion_pipeline_guide`, `recommend_embedding_model_type`, and `recommend_vector_database` descriptions where those inputs apply.
 
-- [ ] **Step 4: Run tests**
+- [x] **Step 4: Run tests**
 
 Run: `npm test`
 Expected: new tests PASS.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add src/tools/register.ts test/tools.test.ts
@@ -788,7 +788,7 @@ CODEX_DOC_KEEPER_SKIP=1 git commit -m "feat: richer documented spec inputs for r
 **Interfaces:**
 - Consumes: the new `ArchitectureRecommendationResult` shape.
 
-- [ ] **Step 1: Re-derive the legacy ranking assertions**
+- [x] **Step 1: Re-derive the legacy ranking assertions**
 
 Run `npm run build` then a scratch call to capture actual output:
 
@@ -804,20 +804,20 @@ console.log("primary:", r.primary?.id, "alts:", r.alternatives.map(a=>a.id));
 
 Rewrite every assertion in `test/rules.test.ts` that referenced the old `result.recommendations[0].pattern.id` / `result.excluded` shape to the new shape: `result.primary.id`, `result.alternatives.map(a => a.id)`, `result.excluded.map(c => c.id)`. Assert against the *observed* fit-correct output, not the pre-refactor ordering. Keep the intent of each original test (e.g., "small low-latency prefers naive/hybrid", "permissioned corpus surfaces permissioned-rag", "local-only excludes cloud-only patterns").
 
-- [ ] **Step 2: Update the pinned version assertion**
+- [x] **Step 2: Update the pinned version assertion**
 
 In `data/knowledge.json` set `"version": "2026.07.09-engine-1"` and `"lastReviewed": "2026-07-09"`. In `test/knowledge.test.ts:26` change the expected version to `"2026.07.09-engine-1"`.
 
-- [ ] **Step 3: Run the full suite**
+- [x] **Step 3: Run the full suite**
 
 Run: `npm run validate:data && npm test`
 Expected: PASS (all files).
 
-- [ ] **Step 4: Update docs**
+- [x] **Step 4: Update docs**
 
 In `README.md`: update the `recommend_rag_architecture` bullet to describe fit-first advisory output + new inputs; update the "Example MCP Request" expected-output paragraph to match the re-derived primary/alternatives; note `costProfile` in the compare bullets. In `AGENTS.md` "Adding Knowledge Entries": document that costed sections require `costProfile`, metrics require `concernTags`, retrieval requires `traitTags`.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add test data/knowledge.json README.md AGENTS.md
@@ -840,7 +840,7 @@ Each section is one task: author the candidate entries against the schema (with 
 
 **Candidate IDs:** `fixed-size`, `semantic-chunking`, `late-chunking`, `propositional`, `layout-aware`, `sliding-window`, `hierarchical-chunking`, `contextual-headers`, `page-based`.
 
-- [ ] **Step 1:** Append a presence test to `test/knowledge.test.ts`:
+- [x] **Step 1:** Append a presence test to `test/knowledge.test.ts`:
 
 ```ts
 test("chunking strategies cover the expanded set", () => {
@@ -851,8 +851,8 @@ test("chunking strategies cover the expanded set", () => {
 });
 ```
 
-- [ ] **Step 2:** Run `npx tsx --test test/knowledge.test.ts` → FAIL.
-- [ ] **Step 3:** Author each entry using the `ChunkingStrategy` shape (see the `recursive` example in the spec/source), including a `costProfile`. Worked example:
+- [x] **Step 2:** Run `npx tsx --test test/knowledge.test.ts` → FAIL.
+- [x] **Step 3:** Author each entry using the `ChunkingStrategy` shape (see the `recursive` example in the spec/source), including a `costProfile`. Worked example:
 
 ```json
 {
@@ -873,8 +873,8 @@ test("chunking strategies cover the expanded set", () => {
 }
 ```
 
-- [ ] **Step 4:** Run `npm run validate:data && npx tsx --test test/knowledge.test.ts` → PASS.
-- [ ] **Step 5:** Commit `git add data/knowledge/chunking-strategies.json test/knowledge.test.ts && CODEX_DOC_KEEPER_SKIP=1 git commit -m "feat: expand chunking strategies"`.
+- [x] **Step 4:** Run `npm run validate:data && npx tsx --test test/knowledge.test.ts` → PASS.
+- [x] **Step 5:** Commit `git add data/knowledge/chunking-strategies.json test/knowledge.test.ts && CODEX_DOC_KEEPER_SKIP=1 git commit -m "feat: expand chunking strategies"`.
 
 ### Task 11: Expand retrievalMethods (17 → ~26) — research-backed
 
@@ -882,9 +882,9 @@ test("chunking strategies cover the expanded set", () => {
 
 **Candidate IDs:** `contextual-compression`, `auto-merging`, `self-query`, `step-back`, `query-expansion`, `ensemble-retrieval`, `small-to-big`, `listwise-llm-rerank`, `active-retrieval`.
 
-- [ ] **Step 1:** Presence test for `["self-query", "auto-merging", "contextual-compression", "step-back"]`.
-- [ ] **Step 2:** Run → FAIL.
-- [ ] **Step 3:** Research each method (WebSearch / context7) and author using the `RetrievalMethod` shape, including `costProfile` **and** `traitTags`. Worked example:
+- [x] **Step 1:** Presence test for `["self-query", "auto-merging", "contextual-compression", "step-back"]`.
+- [x] **Step 2:** Run → FAIL.
+- [x] **Step 3:** Research each method (WebSearch / context7) and author using the `RetrievalMethod` shape, including `costProfile` **and** `traitTags`. Worked example:
 
 ```json
 {
@@ -906,8 +906,8 @@ test("chunking strategies cover the expanded set", () => {
 }
 ```
 
-- [ ] **Step 4:** Run `npm run validate:data && npm test` → PASS (search auto-indexes new entries).
-- [ ] **Step 5:** Commit.
+- [x] **Step 4:** Run `npm run validate:data && npm test` → PASS (search auto-indexes new entries).
+- [x] **Step 5:** Commit.
 
 ### Task 12: Expand embeddingOptions (6 → ~13) — research-backed
 
@@ -915,11 +915,11 @@ test("chunking strategies cover the expanded set", () => {
 
 **Candidate IDs:** `instruction-tuned`, `matryoshka`, `dedicated-multilingual`, `domain-specialized`, `binary-quantized`, `hosted-large-api`, `image-only`.
 
-- [ ] **Step 1:** Presence test for `["matryoshka", "dedicated-multilingual", "hosted-large-api"]`.
-- [ ] **Step 2:** Run → FAIL.
-- [ ] **Step 3:** Research and author using the `EmbeddingOption` shape (modality enum `text|code|image|multimodal`, `localSupport`/`multilingualSupport` = `yes|partial|no|unknown`), including `costProfile`. Set `modality`, `multilingualSupport`, and `costProfile` accurately per model family.
-- [ ] **Step 4:** Run `npm run validate:data && npm test` → PASS.
-- [ ] **Step 5:** Commit.
+- [x] **Step 1:** Presence test for `["matryoshka", "dedicated-multilingual", "hosted-large-api"]`.
+- [x] **Step 2:** Run → FAIL.
+- [x] **Step 3:** Research and author using the `EmbeddingOption` shape (modality enum `text|code|image|multimodal`, `localSupport`/`multilingualSupport` = `yes|partial|no|unknown`), including `costProfile`. Set `modality`, `multilingualSupport`, and `costProfile` accurately per model family.
+- [x] **Step 4:** Run `npm run validate:data && npm test` → PASS.
+- [x] **Step 5:** Commit.
 
 ### Task 13: Expand vectorDatabases (8 → ~18) — research-backed
 
@@ -927,11 +927,11 @@ test("chunking strategies cover the expanded set", () => {
 
 **Candidate IDs:** `pinecone`, `redis`, `mongodb-atlas`, `azure-ai-search`, `vespa`, `turbopuffer`, `sqlite-vec`, `typesense`, `singlestore`, `clickhouse`.
 
-- [ ] **Step 1:** Presence test for `["pinecone", "redis", "vespa", "sqlite-vec"]`.
-- [ ] **Step 2:** Run → FAIL.
-- [ ] **Step 3:** Research each store and author using the `VectorDatabase` shape (`deployment` enum `local|embedded|server|managed|distributed`, capability fields `yes|partial|no|unknown`), including `costProfile`. Set `deployment`, `metadataFiltering`, `hybridSearch`, `quantization`, `hnsw`, `gpuSupport` accurately — these drive `recommend_vector_database`.
-- [ ] **Step 4:** Run `npm run validate:data && npm test` → PASS.
-- [ ] **Step 5:** Commit.
+- [x] **Step 1:** Presence test for `["pinecone", "redis", "vespa", "sqlite-vec"]`.
+- [x] **Step 2:** Run → FAIL.
+- [x] **Step 3:** Research each store and author using the `VectorDatabase` shape (`deployment` enum `local|embedded|server|managed|distributed`, capability fields `yes|partial|no|unknown`), including `costProfile`. Set `deployment`, `metadataFiltering`, `hybridSearch`, `quantization`, `hnsw`, `gpuSupport` accurately — these drive `recommend_vector_database`.
+- [x] **Step 4:** Run `npm run validate:data && npm test` → PASS.
+- [x] **Step 5:** Commit.
 
 ### Task 14: Expand ragPatterns (15 → ~23)
 

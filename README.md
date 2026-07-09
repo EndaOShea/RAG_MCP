@@ -50,11 +50,11 @@ The knowledge base is versioned by the manifest in `data/knowledge.json`. Each t
 Current sections:
 
 - `data/knowledge/rag-patterns/basic.json` and `data/knowledge/rag-patterns/advanced.json`: RAG architectures such as naive, hybrid, GraphRAG, adaptive, federated, self-checking, and cache-aware RAG.
-- `data/knowledge/chunking-strategies.json`: chunking approaches such as recursive, parent-child, table-aware, image-aware, sentence-window, and document-aware chunking.
+- `data/knowledge/chunking-strategies.json`: chunking approaches such as recursive, parent-child, semantic, late, layout-aware, propositional, page-based, table-aware, image-aware, sentence-window, and document-aware chunking.
 - `data/knowledge/processors/documents.json` and `data/knowledge/processors/structured.json`: processing guidance for PDFs, scanned documents, email/tickets, API JSON, slide decks, DOCX, wiki/workspace pages, logs, and chat transcripts.
-- `data/knowledge/retrieval-methods.json`: retrieval techniques such as BM25, dense vectors, reranking, RRF, metadata filtering, semantic caching, fielded search, temporal retrieval, graph traversal, and late interaction.
-- `data/knowledge/embedding-options.json`: embedding model families by modality, locality, multilingual support, and operational cautions.
-- `data/knowledge/vector-databases.json`: vector store capabilities, deployment modes, and operational tradeoffs.
+- `data/knowledge/retrieval-methods.json`: retrieval techniques such as BM25, dense vectors, reranking, RRF, metadata filtering, semantic caching, fielded search, temporal retrieval, graph traversal, late interaction, self-query, auto-merging, contextual compression, and step-back retrieval.
+- `data/knowledge/embedding-options.json`: embedding model families by modality, locality, multilingual support, operational cautions, Matryoshka representations, quantization, and hosted large-model APIs.
+- `data/knowledge/vector-databases.json`: 18 vector stores—including FAISS, Qdrant, Pinecone, Redis, MongoDB Atlas Vector Search, Azure AI Search, Vespa, turbopuffer, sqlite-vec, Typesense, SingleStore, and ClickHouse—compared by deployment, filtering, hybrid retrieval, indexing, and operational tradeoffs.
 - `data/knowledge/evaluation-metrics.json`: retrieval, answer quality, citation, abstention, latency, cost, freshness, and permission-leakage metrics.
 - `data/knowledge/scale-bands.json`: recommended architecture and infrastructure defaults by corpus scale.
 - `data/knowledge/modality-guides.json`: modality guidance for images, tables, pages/paragraphs, audio/video, and structured records.
