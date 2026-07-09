@@ -120,6 +120,13 @@ test("embedding options cover the expanded set", () => {
   }
 });
 
+test("vector databases cover the expanded set", () => {
+  const kb = loadKnowledgeBase();
+  for (const id of ["pinecone", "redis", "vespa", "sqlite-vec"]) {
+    assert.ok(kb.vectorDatabases.some((database) => database.id === id), `missing ${id}`);
+  }
+});
+
 test("large knowledge sections are split into ordered section files", () => {
   const manifest = JSON.parse(readFileSync("data/knowledge.json", "utf8")) as {
     sections?: Record<string, string | string[]>;

@@ -54,10 +54,20 @@ test("recommend_vector_database tool returns ranked database entries", async () 
       needsHybridSearch: true,
       deploymentPreference: "server"
     })
-  ) as { recommendations: Array<{ id: string }> };
+  ) as {
+    recommendations: Array<{
+      id: string;
+      deployment: string[];
+      metadataFiltering: string;
+      hybridSearch: string;
+    }>;
+  };
 
   assert.ok(result.recommendations.length > 0);
-  assert.ok(result.recommendations.some((item) => item.id === "qdrant" || item.id === "weaviate"));
+  assert.ok(result.recommendations.every((item) => item.deployment.includes("server")));
+  assert.ok(result.recommendations.every((item) => item.metadataFiltering === "yes"));
+  assert.ok(result.recommendations.every((item) => item.hybridSearch === "yes"));
+  assert.ok(result.recommendations.some((item) => item.id === "redis"));
 });
 
 test("compare_vector_databases tool returns selected capabilities", async () => {
