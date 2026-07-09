@@ -1,5 +1,6 @@
 import type {
   ChunkingStrategy,
+  CostProfile,
   DocumentProcessor,
   EmbeddingOption,
   EvaluationMetric,
@@ -18,6 +19,7 @@ export type EmbeddingRecommendationInput = {
   localOnly?: boolean;
   multilingual?: boolean;
   constraints?: string[];
+  costSensitivity?: "low" | "medium" | "high";
 };
 
 export type VectorDatabaseRecommendationInput = {
@@ -26,6 +28,7 @@ export type VectorDatabaseRecommendationInput = {
   needsHybridSearch?: boolean;
   needsQuantization?: boolean;
   deploymentPreference?: "local" | "embedded" | "server" | "managed" | "distributed";
+  costSensitivity?: "low" | "medium" | "high";
 };
 
 export type EvaluationPlanInput = {
@@ -109,6 +112,12 @@ export function recommendEmbeddingModelType(input: EmbeddingRecommendationInput,
         reasons.push("Fits low-cost constraints.");
       }
 
+      const costScore = costPenalty(option.costProfile, input.costSensitivity);
+      score += costScore;
+      if (costScore < 0) {
+        reasons.push("Higher cost profile under cost sensitivity.");
+      }
+
       return { ...option, score, reasons };
     })
     .sort((a, b) => b.score - a.score || a.name.localeCompare(b.name))
@@ -149,6 +158,12 @@ export function recommendVectorDatabase(input: VectorDatabaseRecommendationInput
       if ((input.documentCount ?? 0) < 10000 && database.deployment.some((item) => item === "local" || item === "embedded")) {
         score += 4;
         reasons.push("Fits small local deployments.");
+      }
+
+      const costScore = costPenalty(database.costProfile, input.costSensitivity);
+      score += costScore;
+      if (costScore < 0) {
+        reasons.push("Higher cost profile under cost sensitivity.");
       }
 
       return { ...database, score, reasons };
@@ -250,6 +265,13 @@ function supportScore(value: "yes" | "partial" | "no" | "unknown"): number {
   if (value === "yes") return 2;
   if (value === "partial") return 1;
   return 0;
+}
+
+function costPenalty(profile: CostProfile | undefined, sensitivity?: "low" | "medium" | "high"): number {
+  if (!profile || !sensitivity || sensitivity === "low") return 0;
+  const weight = sensitivity === "high" ? 1 : 0.5;
+  const tierCost = (tier: "low" | "medium" | "high") => (tier === "high" ? -6 : tier === "medium" ? -2 : 2);
+  return Math.round(weight * (tierCost(profile.indexing) + tierCost(profile.query) + tierCost(profile.infra)));
 }
 
 function normalize(values: string[] | undefined): string[] {

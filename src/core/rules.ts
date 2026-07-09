@@ -1,4 +1,5 @@
 import type { DecisionRule, KnowledgeBase, RagPattern } from "../../schemas/knowledge.js";
+import { recommendEmbeddingModelType, recommendVectorDatabase } from "./advisory.js";
 
 export type RecommendationInput = {
   documentCount?: number;
@@ -7,6 +8,9 @@ export type RecommendationInput = {
   constraints?: string[];
   localOnly?: boolean;
   businessCritical?: boolean;
+  costSensitivity?: "low" | "medium" | "high";
+  multilingual?: boolean;
+  modalities?: string[];
 };
 
 export type Recommendation = {
@@ -117,7 +121,10 @@ function normalizeInput(input: RecommendationInput): Required<RecommendationInpu
     contentTraits: normalizeList(input.contentTraits),
     constraints: normalizeList(input.constraints),
     localOnly: input.localOnly ?? false,
-    businessCritical: input.businessCritical ?? false
+    businessCritical: input.businessCritical ?? false,
+    costSensitivity: input.costSensitivity ?? "low",
+    multilingual: input.multilingual ?? false,
+    modalities: normalizeList(input.modalities)
   };
 }
 
@@ -197,38 +204,36 @@ function suggestScaleBand(kb: KnowledgeBase, input: Required<RecommendationInput
 }
 
 function suggestEmbeddings(kb: KnowledgeBase, input: Required<RecommendationInput>): string[] {
-  const wanted = new Set<string>();
-  if (input.fileTypes.some((type) => ["code", "ts", "js", "python"].includes(type))) wanted.add("code-embedding");
-  if (input.fileTypes.some((type) => ["image", "scanned_pdf", "slide_deck"].includes(type))) wanted.add("multimodal-embedding");
-  if (input.constraints.includes("offline") || input.localOnly) wanted.add("local-small-text");
-  if (input.constraints.includes("low_cost")) wanted.add("local-small-text");
-  if (input.contentTraits.includes("exact_terms")) wanted.add("sparse-embedding");
-  wanted.add("hosted-general-text");
-  return kb.embeddingOptions.filter((option) => wanted.has(option.id)).map((option) => option.id).slice(0, 5);
+  const modalities = input.modalities.length > 0
+    ? input.modalities
+    : [
+        ...(input.fileTypes.some((type) => ["code", "ts", "js", "python"].includes(type)) ? ["code"] : []),
+        ...(input.fileTypes.some((type) => ["image", "scanned_pdf", "slide_deck"].includes(type)) ? ["image"] : [])
+      ];
+
+  return recommendEmbeddingModelType(
+    {
+      modalities,
+      localOnly: input.localOnly,
+      multilingual: input.multilingual,
+      constraints: input.constraints,
+      costSensitivity: input.costSensitivity
+    },
+    kb
+  ).recommendations.map((recommendation) => recommendation.id).slice(0, 5);
 }
 
 function suggestVectorDatabases(kb: KnowledgeBase, input: Required<RecommendationInput>): string[] {
-  const wanted = new Set<string>();
-  if (input.localOnly || input.constraints.includes("offline")) {
-    wanted.add("faiss");
-    wanted.add("lancedb");
-    wanted.add("chroma");
-  }
-  if (input.contentTraits.includes("permissions") || input.constraints.includes("security")) {
-    wanted.add("qdrant");
-    wanted.add("pgvector");
-    wanted.add("weaviate");
-  }
-  if (input.contentTraits.includes("logs") || input.contentTraits.includes("exact_terms")) {
-    wanted.add("elasticsearch-opensearch");
-  }
-  if (input.documentCount > 100000) {
-    wanted.add("qdrant");
-    wanted.add("milvus");
-    wanted.add("weaviate");
-  }
-  if (wanted.size === 0) wanted.add("qdrant");
-  return kb.vectorDatabases.filter((database) => wanted.has(database.id)).map((database) => database.id).slice(0, 5);
+  return recommendVectorDatabase(
+    {
+      documentCount: input.documentCount || undefined,
+      needsMetadataFiltering: input.contentTraits.includes("permissions") || input.constraints.includes("security"),
+      needsHybridSearch: input.contentTraits.includes("exact_terms") || input.contentTraits.includes("logs"),
+      deploymentPreference: input.localOnly ? "local" : undefined,
+      costSensitivity: input.costSensitivity
+    },
+    kb
+  ).recommendations.map((recommendation) => recommendation.id).slice(0, 5);
 }
 
 function suggestEvaluationMetrics(kb: KnowledgeBase, input: Required<RecommendationInput>): string[] {

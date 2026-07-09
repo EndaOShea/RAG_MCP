@@ -113,3 +113,14 @@ test("ingestion retrieval selection uses trait tags", () => {
   const ids = result.retrieval.map((m) => m.id);
   for (const id of expected) assert.ok(ids.includes(id), `missing ${id}`);
 });
+
+test("high cost sensitivity demotes high-infra databases", () => {
+  const kb = loadKnowledgeBase();
+  const neutral = recommendVectorDatabase({ documentCount: 5000 }, kb).recommendations.map((r) => r.id);
+  const costAverse = recommendVectorDatabase(
+    { documentCount: 5000, costSensitivity: "high" },
+    kb
+  ).recommendations.map((r) => r.id);
+  assert.ok(costAverse.includes("faiss") || costAverse.includes("lancedb"));
+  assert.notDeepEqual(neutral, costAverse);
+});
