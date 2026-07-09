@@ -6,15 +6,16 @@ import { createMcpServer } from "./mcp.js";
 import { getVersionInfo, loadKnowledgeBase } from "./core/knowledge.js";
 
 const port = Number.parseInt(process.env.PORT ?? "4001", 10);
-const token = process.env.RAG_MCP_TOKEN;
 const allowedOrigins = (process.env.ALLOWED_ORIGINS ?? "")
   .split(",")
   .map((origin) => origin.trim())
   .filter(Boolean);
 
-if (process.env.NODE_ENV === "production" && !token) {
-  throw new Error("RAG_MCP_TOKEN is required in production.");
-}
+// This is a public, read-only MCP server: it returns only curated, deterministic
+// guidance and holds no secrets, so /mcp is intentionally unauthenticated (the same
+// model as the sibling llm-mcp.cora-branch.com). Safety comes from the read-only
+// surface plus the deployment topology — the container publishes to 127.0.0.1 only
+// and the host nginx reverse proxy is the sole public entry, not from a bearer token.
 
 loadKnowledgeBase();
 
@@ -32,7 +33,7 @@ app.get("/version", (_req, res) => {
   res.status(200).json(getVersionInfo());
 });
 
-app.post("/mcp", requireOrigin, requireBearerToken, async (req, res, next) => {
+app.post("/mcp", requireOrigin, async (req, res, next) => {
   try {
     const transport = await getOrCreateTransport(req, res);
     if (!transport) return;
@@ -42,7 +43,7 @@ app.post("/mcp", requireOrigin, requireBearerToken, async (req, res, next) => {
   }
 });
 
-app.get("/mcp", requireOrigin, requireBearerToken, async (req, res, next) => {
+app.get("/mcp", requireOrigin, async (req, res, next) => {
   try {
     const sessionId = getSessionId(req);
     const entry = sessionId ? transports.get(sessionId) : undefined;
@@ -56,7 +57,7 @@ app.get("/mcp", requireOrigin, requireBearerToken, async (req, res, next) => {
   }
 });
 
-app.delete("/mcp", requireOrigin, requireBearerToken, async (req, res, next) => {
+app.delete("/mcp", requireOrigin, async (req, res, next) => {
   try {
     const sessionId = getSessionId(req);
     const entry = sessionId ? transports.get(sessionId) : undefined;
@@ -79,22 +80,6 @@ app.use((error: unknown, _req: Request, res: Response, _next: NextFunction) => {
 app.listen(port, "0.0.0.0", () => {
   console.error(`rag-decision-mcp listening on 0.0.0.0:${port}`);
 });
-
-function requireBearerToken(req: Request, res: Response, next: NextFunction): void {
-  if (!token && process.env.NODE_ENV !== "production") {
-    next();
-    return;
-  }
-
-  const header = req.header("authorization") ?? "";
-  const expected = `Bearer ${token}`;
-  if (header !== expected) {
-    res.status(401).json({ error: "unauthorized" });
-    return;
-  }
-
-  next();
-}
 
 function requireOrigin(req: Request, res: Response, next: NextFunction): void {
   if (allowedOrigins.length === 0) {

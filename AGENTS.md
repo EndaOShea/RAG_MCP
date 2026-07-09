@@ -11,7 +11,7 @@ This is a TypeScript MCP server for RAG decision guidance. Main source code live
 - `schemas/`: Zod schemas for curated knowledge data.
 - `data/knowledge.json`: versioned, curated RAG knowledge base.
 - `test/`: Node test runner tests.
-- `deploy/caddy/`: VPS reverse proxy config.
+- `nginx/`: host nginx reverse proxy vhost for VPS deployment.
 
 Generated output goes to `dist/` and should not be edited directly.
 
@@ -62,4 +62,4 @@ Pull requests should include a short summary, validation commands run, and any k
 
 ## Security & Configuration Tips
 
-Never commit `.env` or real tokens. Production requires `RAG_MCP_TOKEN`. Keep `/mcp` behind HTTPS and a reverse proxy. Knowledge updates should be reviewed, validated, rebuilt into the Docker image, and redeployed rather than changed live on the VPS.
+`/mcp` is public and unauthenticated by design — the server is read-only and holds no secrets. Keep it that way: do not add secrets, user data, or write operations without also adding auth. Never commit `.env`. The container binds `127.0.0.1:8083` only; the host nginx reverse proxy terminates TLS and is the sole public entry. Knowledge updates should be reviewed, validated, rebuilt into the Docker image, and redeployed rather than changed live on the VPS.

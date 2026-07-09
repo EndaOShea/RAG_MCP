@@ -54,20 +54,23 @@ Runtime behavior is read-only and deterministic.
 - `GET /healthz`: unauthenticated health check.
 - `GET /version`: app version and knowledge version.
 
-`/mcp` requires:
+`/mcp` is public and unauthenticated. Clients only need:
 
 ```text
-Authorization: Bearer <RAG_MCP_TOKEN>
 Accept: application/json, text/event-stream
 ```
 
+This is a read-only server that returns curated, deterministic guidance and holds no
+secrets, so `/mcp` is intentionally open — the same access model as the sibling
+`llm-mcp.cora-branch.com`. Safety comes from the read-only surface plus the deployment
+topology (the container publishes to `127.0.0.1` only; the host nginx reverse proxy is
+the sole public entry), not from a bearer token.
+
 ## Configuration
 
-Required in production:
+Required:
 
 ```sh
-RAG_MCP_TOKEN=replace-with-a-long-random-token
-RAG_MCP_BASE_URL=https://rag.example.com
 PORT=4001
 NODE_ENV=production
 ```
@@ -75,12 +78,14 @@ NODE_ENV=production
 Optional:
 
 ```sh
-ALLOWED_ORIGINS=https://rag.example.com
+ALLOWED_ORIGINS=https://rag-mcp.cora-branch.com
 RAG_MCP_DATA_PATH=/app/data/knowledge.json
 BUILD_HASH=<git-sha-or-release-id>
 ```
 
-If `ALLOWED_ORIGINS` is empty, origin checks are disabled. Bearer-token auth still applies to `/mcp`.
+If `ALLOWED_ORIGINS` is empty, origin checks are disabled (the default). Set it to lock
+`/mcp` to specific browser origins as optional hardening; it does not affect
+non-browser MCP clients.
 
 ## Run With Docker
 
@@ -90,53 +95,62 @@ Build the image:
 docker build -t rag-decision-mcp:local .
 ```
 
-Run it:
+Run it (localhost-only publish, matching production):
 
 ```sh
-docker run --rm -p 4001:4001 \
+docker run --rm -p 127.0.0.1:8083:4001 \
   -e NODE_ENV=production \
   -e PORT=4001 \
-  -e RAG_MCP_TOKEN=change-me \
-  -e RAG_MCP_BASE_URL=http://localhost:4001 \
-  -e ALLOWED_ORIGINS=http://localhost:4001 \
   rag-decision-mcp:local
 ```
+
+Then reach it at `http://127.0.0.1:8083`.
 
 Check health:
 
 ```sh
-curl http://localhost:4001/healthz
+curl http://127.0.0.1:8083/healthz
 ```
 
 Check version:
 
 ```sh
-curl http://localhost:4001/version
+curl http://127.0.0.1:8083/version
 ```
 
 ## VPS Deployment
 
-Create a `.env` file on the VPS:
+The container binds to `127.0.0.1:8083` only. The host's nginx reverse proxy is the sole
+public entry and terminates TLS, matching the sibling `llm-mcp.cora-branch.com` deployment.
+No secrets or `.env` are required for the default public read-only configuration.
 
-```sh
-RAG_MCP_TOKEN=replace-with-a-long-random-token
-RAG_MCP_BASE_URL=https://rag.example.com
-RAG_MCP_HOST=rag.example.com
-ALLOWED_ORIGINS=https://rag.example.com
-```
-
-Start the stack:
+Bring the container up:
 
 ```sh
 docker compose up -d --build
 ```
 
-The compose stack includes:
+`docker ps` should show the port as `127.0.0.1:8083->4001/tcp` and the status settle to
+`(healthy)`. Nothing binds `0.0.0.0`.
 
-- `rag-mcp`: the Node MCP server, bound internally on port `4001`.
-- `caddy`: reverse proxy and TLS termination.
+Wire up the host reverse proxy and TLS (once per host):
 
-The app container is configured with a read-only filesystem and a Docker healthcheck.
+```sh
+# DNS: add an A record for rag-mcp.cora-branch.com -> the VPS IP
+sudo cp nginx/rag-mcp.cora-branch.com.conf /etc/nginx/sites-available/rag-mcp.cora-branch.com.conf
+sudo ln -s /etc/nginx/sites-available/rag-mcp.cora-branch.com.conf /etc/nginx/sites-enabled/
+sudo nginx -t && sudo systemctl reload nginx
+sudo certbot --nginx -d rag-mcp.cora-branch.com   # adds the 443 server block + cert
+```
+
+Verify:
+
+```sh
+curl https://rag-mcp.cora-branch.com/healthz     # {"ok":true}
+```
+
+The app container runs as a non-root user with a read-only filesystem and a Docker
+healthcheck.
 
 ## Development
 
@@ -172,9 +186,6 @@ Run locally without Docker:
 ```sh
 NODE_ENV=production \
 PORT=4001 \
-RAG_MCP_TOKEN=change-me \
-RAG_MCP_BASE_URL=http://localhost:4001 \
-ALLOWED_ORIGINS=http://localhost:4001 \
 npm start
 ```
 
@@ -254,7 +265,7 @@ Expected top recommendations for that shape are Hybrid RAG and Parent-Child RAG,
 
 ```text
 data/                 Curated RAG knowledge base
-deploy/caddy/         VPS reverse proxy config
+nginx/                Host nginx reverse proxy vhost
 schemas/              Zod schemas for knowledge entries
 src/core/             Knowledge loading, rules, search, validation
 src/tools/            MCP tool registration and responses
@@ -266,9 +277,12 @@ docker-compose.yml    VPS stack
 
 ## Security Notes
 
-- Use a long random `RAG_MCP_TOKEN`.
-- Put the service behind HTTPS.
-- Keep `/mcp` private unless you add stronger auth and rate limiting.
-- Do not commit `.env`.
+- `/mcp` is intentionally public and unauthenticated — the server is read-only, holds no
+  secrets, and only returns curated guidance. Do not add secrets, user data, or write
+  operations without also adding authentication.
+- Nothing binds `0.0.0.0`: the container publishes to `127.0.0.1:8083` only, and the host
+  nginx reverse proxy is the single public entry.
+- Put the service behind HTTPS (certbot on the host nginx vhost).
+- Optionally set `ALLOWED_ORIGINS` to restrict browser origins.
 - Rebuild and redeploy the image when the knowledge base changes.
 # RAG_MCP
