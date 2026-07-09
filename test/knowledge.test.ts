@@ -113,6 +113,13 @@ test("retrieval methods cover the expanded set", () => {
   }
 });
 
+test("embedding options cover the expanded set", () => {
+  const kb = loadKnowledgeBase();
+  for (const id of ["matryoshka", "dedicated-multilingual", "hosted-large-api"]) {
+    assert.ok(kb.embeddingOptions.some((e) => e.id === id), `missing ${id}`);
+  }
+});
+
 test("large knowledge sections are split into ordered section files", () => {
   const manifest = JSON.parse(readFileSync("data/knowledge.json", "utf8")) as {
     sections?: Record<string, string | string[]>;
