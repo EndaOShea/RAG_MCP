@@ -5,6 +5,7 @@ import { registerTools } from "../src/tools/register.js";
 
 type CapturedTool = {
   description: string;
+  schema: Record<string, unknown>;
   handler: (input: Record<string, unknown>) => Promise<CallToolResult>;
 };
 
@@ -14,10 +15,10 @@ function captureTools(): Map<string, CapturedTool> {
     tool(
       name: string,
       description: string,
-      _schema: Record<string, unknown>,
+      schema: Record<string, unknown>,
       handler: (input: Record<string, unknown>) => Promise<CallToolResult>
     ) {
-      tools.set(name, { description, handler });
+      tools.set(name, { description, schema, handler });
     }
   };
 
@@ -88,6 +89,33 @@ test("compare_rag_patterns tool returns cost profile and pros/cons", async () =>
   assert.equal(result.patterns[0].costProfile?.infra, "low");
   assert.ok(result.patterns[0].strengths?.length);
   assert.ok(result.patterns[0].weaknesses?.length);
+});
+
+test("recommend_rag_architecture honors new spec inputs end to end", async () => {
+  const tools = captureTools();
+  const tool = tools.get("recommend_rag_architecture");
+  assert.ok(tool);
+
+  for (const key of ["latencyBudgetMs", "costSensitivity", "queryVolume", "multilingual", "modalities", "updateFrequency"]) {
+    assert.ok(key in tool.schema, `missing schema key ${key}`);
+  }
+  assert.match(tool.description, /contentTraits vocabulary/i);
+  assert.match(tool.description, /advisory decision-support/i);
+
+  const result = parseResult(
+    await tool.handler({
+      documentCount: 5000,
+      latencyBudgetMs: 300,
+      costSensitivity: "high",
+      multilingual: true,
+      modalities: ["text"],
+      queryVolume: 10000,
+      updateFrequency: "periodic"
+    })
+  ) as { primary?: { latency: string } };
+
+  assert.ok(result.primary);
+  assert.notEqual(result.primary.latency, "high");
 });
 
 test("recommend_embedding_model_type tool returns modality-aware recommendations", async () => {

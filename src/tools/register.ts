@@ -12,17 +12,27 @@ import { recommendArchitecture } from "../core/rules.js";
 import { searchKnowledge } from "../core/search.js";
 import { jsonResult } from "./common.js";
 
+const contentTraitsVocabulary =
+  "contentTraits vocabulary: permissions, freshness, temporal, exact_terms, relationships, repeated_questions, logs, multilingual, tables, long_context.";
+const constraintsVocabulary = "constraints vocabulary: low_latency, low_cost, security, offline.";
+
 export function registerTools(server: McpServer): void {
   server.tool(
     "recommend_rag_architecture",
-    "Recommend an explainable RAG architecture for a workload.",
+    `Recommend an explainable RAG architecture for a workload. ${contentTraitsVocabulary} ${constraintsVocabulary} Output is advisory decision-support (primary + alternatives + excluded-with-reasons), not a verdict.`,
     {
       documentCount: z.number().int().nonnegative().optional(),
       fileTypes: z.array(z.string()).optional(),
       contentTraits: z.array(z.string()).optional(),
       constraints: z.array(z.string()).optional(),
       localOnly: z.boolean().optional(),
-      businessCritical: z.boolean().optional()
+      businessCritical: z.boolean().optional(),
+      latencyBudgetMs: z.number().int().positive().optional(),
+      costSensitivity: z.enum(["low", "medium", "high"]).optional(),
+      queryVolume: z.number().int().nonnegative().optional(),
+      multilingual: z.boolean().optional(),
+      modalities: z.array(z.string()).optional(),
+      updateFrequency: z.enum(["static", "periodic", "realtime"]).optional()
     },
     async (input) => jsonResult(recommendArchitecture(input, loadKnowledgeBase()))
   );
@@ -73,7 +83,7 @@ export function registerTools(server: McpServer): void {
 
   server.tool(
     "recommend_chunking",
-    "Recommend chunking strategies for document and content characteristics.",
+    `Recommend chunking strategies for document and content characteristics. ${contentTraitsVocabulary}`,
     {
       fileTypes: z.array(z.string()).optional(),
       contentTraits: z.array(z.string()).optional(),
@@ -155,25 +165,27 @@ export function registerTools(server: McpServer): void {
 
   server.tool(
     "recommend_embedding_model_type",
-    "Recommend embedding model types for modality, locality, multilingual, and cost constraints.",
+    `Recommend embedding model types for modality, locality, multilingual, and cost constraints. ${constraintsVocabulary}`,
     {
       modalities: z.array(z.string()).optional(),
       localOnly: z.boolean().optional(),
       multilingual: z.boolean().optional(),
-      constraints: z.array(z.string()).optional()
+      constraints: z.array(z.string()).optional(),
+      costSensitivity: z.enum(["low", "medium", "high"]).optional()
     },
     async (input) => jsonResult(recommendEmbeddingModelType(input, loadKnowledgeBase()))
   );
 
   server.tool(
     "recommend_vector_database",
-    "Recommend a vector database for scale, deployment, metadata filtering, hybrid search, and quantization needs.",
+    `Recommend a vector database for scale, deployment, metadata filtering, hybrid search, quantization, and cost sensitivity. ${constraintsVocabulary}`,
     {
       documentCount: z.number().int().nonnegative().optional(),
       needsMetadataFiltering: z.boolean().optional(),
       needsHybridSearch: z.boolean().optional(),
       needsQuantization: z.boolean().optional(),
-      deploymentPreference: z.enum(["local", "embedded", "server", "managed", "distributed"]).optional()
+      deploymentPreference: z.enum(["local", "embedded", "server", "managed", "distributed"]).optional(),
+      costSensitivity: z.enum(["low", "medium", "high"]).optional()
     },
     async (input) => jsonResult(recommendVectorDatabase(input, loadKnowledgeBase()))
   );
@@ -190,7 +202,7 @@ export function registerTools(server: McpServer): void {
 
   server.tool(
     "ingestion_pipeline_guide",
-    "Build an ingestion pipeline guide for formats, metadata propagation, chunking, retrieval, and evaluation.",
+    `Build an ingestion pipeline guide for formats, metadata propagation, chunking, retrieval, and evaluation. ${contentTraitsVocabulary}`,
     {
       formats: z.array(z.string()).optional(),
       contentTraits: z.array(z.string()).optional()
