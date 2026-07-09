@@ -118,6 +118,16 @@ test("recommend_rag_architecture honors new spec inputs end to end", async () =>
   assert.notEqual(result.primary.latency, "high");
 });
 
+test("recommend_rag_architecture advertises every decision-rule content trait", () => {
+  const tools = captureTools();
+  const tool = tools.get("recommend_rag_architecture");
+  assert.ok(tool);
+
+  for (const trait of ["scanned", "code", "synthesis", "routing", "abstention", "federated", "dynamic", "self_checking"]) {
+    assert.match(tool.description, new RegExp(`\\b${trait}\\b`), `missing ${trait}`);
+  }
+});
+
 test("recommend_embedding_model_type tool returns modality-aware recommendations", async () => {
   const tools = captureTools();
   const tool = tools.get("recommend_embedding_model_type");

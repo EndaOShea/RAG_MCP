@@ -205,9 +205,6 @@ function hardFit(pattern: RagPattern, spec: NormalizedRecommendationInput): { fi
     reasons.push(`${pattern.name} cannot run local-only, which this workload requires.`);
   }
   if (spec.documentCount > 0) {
-    if (spec.documentCount < pattern.scaleRange.minDocuments) {
-      reasons.push(`${pattern.name} targets larger corpora than ${spec.documentCount} documents.`);
-    }
     if (pattern.scaleRange.maxDocuments !== null && spec.documentCount > pattern.scaleRange.maxDocuments) {
       reasons.push(`${pattern.name} does not scale to ${spec.documentCount} documents.`);
     }
@@ -231,6 +228,7 @@ function softScore(pattern: RagPattern, spec: NormalizedRecommendationInput): nu
   if (spec.businessCritical && pattern.businessSupport === "yes") score += 8;
   if (spec.localOnly && pattern.localSupport === "yes") score += 6;
   if (spec.documentCount > 0 && classifyScale(pattern, spec) === "within") score += 10;
+  if (spec.documentCount > 0 && classifyScale(pattern, spec) === "below_min") score -= 8;
 
   if (spec.latencyBudgetMs > 0 && spec.latencyBudgetMs < 500) {
     if (pattern.latency === "low") score += 6;

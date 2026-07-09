@@ -65,7 +65,7 @@ Runtime behavior is read-only and deterministic.
 
 ## MCP Tools
 
-- `recommend_rag_architecture`: fit-first advisory output with `primary`, `alternatives`, and `excluded` candidates, including pros/cons, scores, cost profiles, warnings, required extras, chunking, retrieval, embeddings, vector DBs, and evaluation guidance. Inputs include latency budget, cost sensitivity, query volume, multilingual, modalities, and update frequency.
+- `recommend_rag_architecture`: fit-first advisory output with `primary`, `alternatives`, and `excluded` candidates, including pros/cons, scores, cost profiles, warnings, required extras, chunking, retrieval, embeddings, vector DBs, and evaluation guidance. Inputs include latency budget, cost sensitivity, query volume, multilingual, modalities, and update frequency. Hard exclusions are reserved for true incompatibilities such as above-maximum scale or local-only conflicts; below-minimum scale is a soft ranking penalty so required security, freshness, and governance patterns can still surface for small corpora.
 - `compare_rag_patterns`: compare selected RAG patterns or all known patterns, including strengths, weaknesses, and qualitative cost profiles.
 - `get_rag_pattern`: fetch one full RAG pattern entry.
 - `recommend_chunking`: recommend chunking strategies for file/content traits.
@@ -255,6 +255,8 @@ Keep IDs lowercase and stable, using hyphenated IDs for ordinary entries and the
 
 Costed sections must include a qualitative `costProfile` with `indexing`, `query`, `infra`, and `notes`; use `low`, `medium`, or `high`, never dollar figures. RAG patterns, chunking strategies, retrieval methods, embedding options, and vector databases are costed. Retrieval methods also need `traitTags`, and evaluation metrics need `concernTags`, because advisory selectors use those tags instead of hardcoded ID lists.
 
+The `recommend_rag_architecture` tool advertises its `contentTraits` vocabulary from the active decision rules plus the baseline advisory traits. When adding or changing a rule, make sure the rule's `when.contentTraits` values are intentional because MCP clients will see them in the tool description.
+
 ```json
 {
   "id": "example-rag",
@@ -295,7 +297,7 @@ Initialize first with an MCP client. Then call:
 }
 ```
 
-Expected advisory output has `primary` set to Hybrid RAG and `alternatives` including Parent-Child RAG. The response also includes PDF parsing, page metadata, table extraction, BM25, dense retrieval, optional reranking guidance, and `excluded` candidates with fit reasons for architectures that target larger corpora.
+Expected advisory output has `primary` set to Hybrid RAG and `alternatives` including Parent-Child RAG. The response also includes PDF parsing, page metadata, table extraction, BM25, dense retrieval, and optional reranking guidance. Architectures above their maximum scale or incompatible with hard constraints appear in `excluded`; patterns that merely target larger corpora stay eligible with a lower score.
 
 ## Project Layout
 

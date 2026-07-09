@@ -12,11 +12,24 @@ import { recommendArchitecture } from "../core/rules.js";
 import { searchKnowledge } from "../core/search.js";
 import { jsonResult } from "./common.js";
 
-const contentTraitsVocabulary =
-  "contentTraits vocabulary: permissions, freshness, temporal, exact_terms, relationships, repeated_questions, logs, multilingual, tables, long_context.";
+const baseContentTraits = [
+  "permissions",
+  "freshness",
+  "temporal",
+  "exact_terms",
+  "relationships",
+  "repeated_questions",
+  "logs",
+  "multilingual",
+  "tables",
+  "long_context"
+];
 const constraintsVocabulary = "constraints vocabulary: low_latency, low_cost, security, offline.";
 
 export function registerTools(server: McpServer): void {
+  const kb = loadKnowledgeBase();
+  const contentTraitsVocabulary = buildContentTraitsVocabulary(kb);
+
   server.tool(
     "recommend_rag_architecture",
     `Recommend an explainable RAG architecture for a workload. ${contentTraitsVocabulary} ${constraintsVocabulary} Output is advisory decision-support (primary + alternatives + excluded-with-reasons), not a verdict.`,
@@ -280,4 +293,10 @@ export function registerTools(server: McpServer): void {
       });
     }
   );
+}
+
+function buildContentTraitsVocabulary(kb: ReturnType<typeof loadKnowledgeBase>): string {
+  const fromRules = kb.decisionRules.flatMap((rule) => rule.when.contentTraits ?? []);
+  const traits = [...new Set([...baseContentTraits, ...fromRules])].sort();
+  return `contentTraits vocabulary: ${traits.join(", ")}.`;
 }

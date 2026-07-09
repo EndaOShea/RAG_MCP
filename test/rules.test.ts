@@ -35,7 +35,7 @@ test("small low-latency corpora avoid GraphRAG", () => {
   );
 
   assert.equal(result.primary?.id, "naive-rag");
-  assert.ok(excludedIds(result).includes("graph-rag"));
+  assert.ok(!surfacedIds(result).includes("graph-rag"));
 });
 
 test("PDF collections prefer hybrid and parent-child patterns", () => {
@@ -99,6 +99,23 @@ test("permissioned corpora require authorization-aware retrieval", () => {
   assert.ok(extras.includes("ACL metadata"));
   assert.ok(extras.includes("pre-generation authorization"));
   assert.ok(excludedIds(result).includes("naive-rag"));
+});
+
+test("small permissioned corpora still surface authorization architecture", () => {
+  const result = recommendArchitecture(
+    {
+      documentCount: 500,
+      contentTraits: ["permissions"],
+      businessCritical: true
+    },
+    loadKnowledgeBase()
+  );
+
+  assert.ok(surfacedIds(result).includes("permissioned-rag"));
+  assert.ok(!excludedIds(result).includes("permissioned-rag"));
+  const extras = surfacedExtras(result);
+  assert.ok(extras.includes("ACL metadata"));
+  assert.ok(extras.includes("pre-generation authorization"));
 });
 
 test("freshness-sensitive corpora prefer freshness-aware RAG", () => {
@@ -182,8 +199,8 @@ test("offline local constraints avoid heavyweight architectures", () => {
   const ids = surfacedIds(result).slice(0, 3);
   assert.ok(ids.includes("naive-rag"));
   assert.ok(ids.includes("hybrid-rag"));
-  assert.ok(excludedIds(result).includes("graph-rag"));
-  assert.ok(excludedIds(result).includes("agentic-rag"));
+  assert.ok(!ids.includes("graph-rag"));
+  assert.ok(!ids.includes("agentic-rag"));
 });
 
 test("latency and cost constraints prefer cache-aware RAG", () => {
