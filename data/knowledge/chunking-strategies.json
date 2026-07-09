@@ -378,5 +378,502 @@
     ],
     "confidence": "high",
     "lastReviewed": "2026-07-08"
+  },
+  {
+    "id": "fixed-size",
+    "name": "Fixed-Size Chunking",
+    "summary": "Splits text into uniform token or character windows with optional overlap, independent of document structure.",
+    "idealContent": [
+      "plain text",
+      "homogeneous logs",
+      "simple articles",
+      "quick prototypes"
+    ],
+    "chunkSizeTokens": {
+      "min": 200,
+      "max": 1000
+    },
+    "overlapTokens": {
+      "min": 0,
+      "max": 200
+    },
+    "metadataRequired": [
+      "source_id",
+      "chunk_index",
+      "offset_start",
+      "offset_end"
+    ],
+    "advantages": [
+      "fastest to implement",
+      "predictable chunk counts",
+      "easy to batch and cache"
+    ],
+    "disadvantages": [
+      "cuts across semantic boundaries",
+      "needs overlap to preserve context",
+      "weak citations for structured documents"
+    ],
+    "failureModes": [
+      "definition split from its explanation",
+      "tables and lists fragmented mid-row",
+      "overlap creates duplicate evidence"
+    ],
+    "costProfile": {
+      "indexing": "low",
+      "query": "low",
+      "infra": "low",
+      "notes": "Deterministic token or character slicing; overlap can increase vector count but adds no model call."
+    },
+    "citations": [
+      {
+        "title": "LangChain Text Splitters",
+        "url": "https://python.langchain.com/docs/concepts/text_splitters/"
+      }
+    ],
+    "confidence": "high",
+    "lastReviewed": "2026-07-09"
+  },
+  {
+    "id": "semantic-chunking",
+    "name": "Semantic Chunking",
+    "summary": "Splits text where sentence or paragraph embedding similarity drops, so each chunk holds one coherent idea.",
+    "idealContent": [
+      "prose",
+      "articles",
+      "reports",
+      "mixed-topic documents"
+    ],
+    "chunkSizeTokens": {
+      "min": 200,
+      "max": 800
+    },
+    "overlapTokens": {
+      "min": 0,
+      "max": 80
+    },
+    "metadataRequired": [
+      "source_id",
+      "section",
+      "chunk_index",
+      "boundary_score"
+    ],
+    "advantages": [
+      "topic-coherent chunks",
+      "reduces mid-idea splits",
+      "adapts to uneven document structure"
+    ],
+    "disadvantages": [
+      "needs an embedding pass at ingest",
+      "boundary quality varies by domain",
+      "less predictable chunk sizes"
+    ],
+    "failureModes": [
+      "over-segments dense technical text",
+      "misses boundaries in uniform prose",
+      "embedding model bias creates weak splits"
+    ],
+    "costProfile": {
+      "indexing": "medium",
+      "query": "low",
+      "infra": "low",
+      "notes": "Extra embedding pass during ingest; no added query-time cost."
+    },
+    "citations": [
+      {
+        "title": "LlamaIndex Semantic Splitter",
+        "url": "https://docs.llamaindex.ai/en/stable/examples/node_parsers/semantic_chunking/"
+      }
+    ],
+    "confidence": "medium",
+    "lastReviewed": "2026-07-09"
+  },
+  {
+    "id": "late-chunking",
+    "name": "Late Chunking",
+    "summary": "Runs a long-context embedding model over a larger span first, then pools token embeddings into chunk vectors after segmentation.",
+    "idealContent": [
+      "long documents",
+      "reports with cross-section references",
+      "narrative documents",
+      "legal and policy text"
+    ],
+    "chunkSizeTokens": {
+      "min": 150,
+      "max": 700
+    },
+    "overlapTokens": {
+      "min": 0,
+      "max": 80
+    },
+    "metadataRequired": [
+      "source_id",
+      "long_context_span_id",
+      "chunk_index",
+      "token_offsets"
+    ],
+    "advantages": [
+      "preserves wider document context in embeddings",
+      "keeps query chunks small",
+      "reduces isolated-fragment embeddings"
+    ],
+    "disadvantages": [
+      "requires long-context embedding support",
+      "ingest pipeline is more specialized",
+      "memory use rises for long spans"
+    ],
+    "failureModes": [
+      "span exceeds embedding model context window",
+      "pooling hides small but important facts",
+      "implementation cannot reproduce training-time pooling behavior"
+    ],
+    "costProfile": {
+      "indexing": "high",
+      "query": "low",
+      "infra": "medium",
+      "notes": "Long-context embedding at ingest costs more memory and compute; query path remains ordinary retrieval."
+    },
+    "citations": [
+      {
+        "title": "Late Chunking: Contextual Chunk Embeddings Using Long-Context Embedding Models",
+        "url": "https://arxiv.org/abs/2409.04701"
+      }
+    ],
+    "confidence": "medium",
+    "lastReviewed": "2026-07-09"
+  },
+  {
+    "id": "propositional",
+    "name": "Propositional Chunking",
+    "summary": "Extracts atomic, self-contained factual propositions and indexes them as retrieval units.",
+    "idealContent": [
+      "dense factual prose",
+      "technical documentation",
+      "policies",
+      "FAQ-style content"
+    ],
+    "chunkSizeTokens": {
+      "min": 20,
+      "max": 160
+    },
+    "overlapTokens": {
+      "min": 0,
+      "max": 20
+    },
+    "metadataRequired": [
+      "source_id",
+      "proposition_id",
+      "parent_chunk_id",
+      "section",
+      "extraction_model"
+    ],
+    "advantages": [
+      "very precise factual retrieval",
+      "reduces irrelevant passage stuffing",
+      "works well for multi-hop fact assembly"
+    ],
+    "disadvantages": [
+      "requires LLM or information extraction",
+      "loses narrative flow unless parent context is retained",
+      "quality depends on proposition extraction"
+    ],
+    "failureModes": [
+      "propositions omit qualifiers or scope",
+      "model invents unsupported propositions",
+      "atomic facts lack enough context for answer generation"
+    ],
+    "costProfile": {
+      "indexing": "high",
+      "query": "low",
+      "infra": "low",
+      "notes": "Extraction adds ingest-time model cost, but retrieved proposition lookup is cheap."
+    },
+    "citations": [
+      {
+        "title": "Dense X Retrieval: What Retrieval Granularity Should We Use?",
+        "url": "https://arxiv.org/abs/2312.06648"
+      }
+    ],
+    "confidence": "medium",
+    "lastReviewed": "2026-07-09"
+  },
+  {
+    "id": "layout-aware",
+    "name": "Layout-Aware Chunking",
+    "summary": "Chunks by detected document layout elements such as titles, lists, tables, captions, columns, and page regions.",
+    "idealContent": [
+      "PDFs",
+      "forms",
+      "slide decks",
+      "financial reports",
+      "multi-column documents"
+    ],
+    "chunkSizeTokens": {
+      "min": 120,
+      "max": 1000
+    },
+    "overlapTokens": {
+      "min": 0,
+      "max": 120
+    },
+    "metadataRequired": [
+      "source_id",
+      "element_type",
+      "page",
+      "bbox",
+      "reading_order",
+      "section"
+    ],
+    "advantages": [
+      "preserves visual document structure",
+      "keeps captions near figures and tables",
+      "improves citations for PDFs and slides"
+    ],
+    "disadvantages": [
+      "depends on layout parser quality",
+      "multi-column reading order can be wrong",
+      "heavier preprocessing than plain text splitting"
+    ],
+    "failureModes": [
+      "caption detached from figure",
+      "columns interleaved in the wrong order",
+      "headers and footers pollute chunks"
+    ],
+    "costProfile": {
+      "indexing": "medium",
+      "query": "low",
+      "infra": "low",
+      "notes": "Layout detection and element grouping add ingest cost without changing query serving."
+    },
+    "citations": [
+      {
+        "title": "Unstructured Chunking",
+        "url": "https://docs.unstructured.io/open-source/core-functionality/chunking"
+      }
+    ],
+    "confidence": "high",
+    "lastReviewed": "2026-07-09"
+  },
+  {
+    "id": "sliding-window",
+    "name": "Sliding-Window Chunking",
+    "summary": "Indexes overlapping windows that advance by a fixed stride so nearby context is repeated across adjacent chunks.",
+    "idealContent": [
+      "narrative text",
+      "transcripts",
+      "logs",
+      "long prose without reliable headings"
+    ],
+    "chunkSizeTokens": {
+      "min": 250,
+      "max": 1200
+    },
+    "overlapTokens": {
+      "min": 80,
+      "max": 400
+    },
+    "metadataRequired": [
+      "source_id",
+      "window_index",
+      "stride_tokens",
+      "offset_start",
+      "offset_end"
+    ],
+    "advantages": [
+      "reduces boundary loss",
+      "simple and deterministic",
+      "keeps local context around facts"
+    ],
+    "disadvantages": [
+      "increases vector count",
+      "creates duplicate retrieved evidence",
+      "can inflate reranking and prompt cost"
+    ],
+    "failureModes": [
+      "same passage appears multiple times in context",
+      "large overlap hides diversity at top k",
+      "cost rises without measurable recall gain"
+    ],
+    "costProfile": {
+      "indexing": "medium",
+      "query": "medium",
+      "infra": "low",
+      "notes": "Overlap increases stored chunks and candidate duplicates; query reranking may handle more near-identical hits."
+    },
+    "citations": [
+      {
+        "title": "A Systematic Analysis of Chunking Strategies for Reliable Question Answering",
+        "url": "https://arxiv.org/abs/2601.14123"
+      }
+    ],
+    "confidence": "medium",
+    "lastReviewed": "2026-07-09"
+  },
+  {
+    "id": "hierarchical-chunking",
+    "name": "Hierarchical Chunking",
+    "summary": "Builds multiple chunk levels, such as document, section, paragraph, and sentence, and preserves parent-child relationships for retrieval expansion.",
+    "idealContent": [
+      "large manuals",
+      "policy libraries",
+      "technical documentation",
+      "multi-section reports"
+    ],
+    "chunkSizeTokens": {
+      "min": 80,
+      "max": 1600
+    },
+    "overlapTokens": {
+      "min": 0,
+      "max": 160
+    },
+    "metadataRequired": [
+      "source_id",
+      "node_id",
+      "parent_id",
+      "level",
+      "heading_path",
+      "child_ids"
+    ],
+    "advantages": [
+      "supports small-to-big retrieval",
+      "lets answers recover surrounding sections",
+      "works well with auto-merging retrievers"
+    ],
+    "disadvantages": [
+      "requires tree storage",
+      "harder to tune than flat chunking",
+      "retrieval expansion can add irrelevant context"
+    ],
+    "failureModes": [
+      "wrong parent links pull unrelated context",
+      "high-level summaries omit needed details",
+      "large parents exceed prompt budget"
+    ],
+    "costProfile": {
+      "indexing": "medium",
+      "query": "medium",
+      "infra": "low",
+      "notes": "Multiple granularities and parent-child lookups add moderate ingest and query orchestration cost."
+    },
+    "citations": [
+      {
+        "title": "LlamaIndex Auto Merging Retriever",
+        "url": "https://docs.llamaindex.ai/en/stable/examples/retrievers/auto_merging_retriever/"
+      }
+    ],
+    "confidence": "high",
+    "lastReviewed": "2026-07-09"
+  },
+  {
+    "id": "contextual-headers",
+    "name": "Contextual Header Chunking",
+    "summary": "Carries heading paths, breadcrumbs, titles, or synthetic context into each chunk so small passages retain document-level meaning.",
+    "idealContent": [
+      "Markdown",
+      "HTML",
+      "wiki pages",
+      "policy manuals",
+      "API docs"
+    ],
+    "chunkSizeTokens": {
+      "min": 150,
+      "max": 800
+    },
+    "overlapTokens": {
+      "min": 0,
+      "max": 100
+    },
+    "metadataRequired": [
+      "source_id",
+      "heading_path",
+      "document_title",
+      "section_id",
+      "chunk_index"
+    ],
+    "advantages": [
+      "small chunks keep section context",
+      "improves disambiguation of repeated terms",
+      "supports clearer citations and snippets"
+    ],
+    "disadvantages": [
+      "requires reliable heading extraction",
+      "repeated headers consume embedding budget",
+      "synthetic context can overfit retrieval"
+    ],
+    "failureModes": [
+      "stale headings attached to later sections",
+      "boilerplate title text dominates embeddings",
+      "missing breadcrumbs make chunks ambiguous"
+    ],
+    "costProfile": {
+      "indexing": "low",
+      "query": "low",
+      "infra": "low",
+      "notes": "Header propagation is lightweight; optional synthetic context generation would raise ingest cost."
+    },
+    "citations": [
+      {
+        "title": "Anthropic Contextual Retrieval",
+        "url": "https://www.anthropic.com/news/contextual-retrieval"
+      }
+    ],
+    "confidence": "medium",
+    "lastReviewed": "2026-07-09"
+  },
+  {
+    "id": "page-based",
+    "name": "Page-Based Chunking",
+    "summary": "Uses each source page, slide, or scanned page as a retrieval unit with page-level coordinates and extracted elements.",
+    "idealContent": [
+      "scanned PDFs",
+      "slide decks",
+      "contracts",
+      "forms",
+      "page-cited documents"
+    ],
+    "chunkSizeTokens": {
+      "min": 100,
+      "max": 1800
+    },
+    "overlapTokens": {
+      "min": 0,
+      "max": 120
+    },
+    "metadataRequired": [
+      "source_id",
+      "page",
+      "page_label",
+      "bbox",
+      "ocr_confidence"
+    ],
+    "advantages": [
+      "natural citation boundary",
+      "aligns with PDF and image extraction",
+      "simple provenance model"
+    ],
+    "disadvantages": [
+      "page boundaries may split topics",
+      "long pages can exceed context budgets",
+      "short pages may be too sparse for embeddings"
+    ],
+    "failureModes": [
+      "answer evidence spans two pages",
+      "OCR noise dominates a sparse page",
+      "page headers and footers distort retrieval"
+    ],
+    "costProfile": {
+      "indexing": "medium",
+      "query": "low",
+      "infra": "low",
+      "notes": "Page extraction and OCR can add ingest cost, while query serving remains one chunk per page hit."
+    },
+    "citations": [
+      {
+        "title": "PyMuPDF Documentation",
+        "url": "https://pymupdf.readthedocs.io/"
+      }
+    ],
+    "confidence": "high",
+    "lastReviewed": "2026-07-09"
   }
 ]

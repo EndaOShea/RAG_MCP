@@ -99,6 +99,13 @@ test("knowledge base is stored as a manifest with separate section files", () =>
   }
 });
 
+test("chunking strategies cover the expanded set", () => {
+  const kb = loadKnowledgeBase();
+  for (const id of ["semantic-chunking", "late-chunking", "contextual-headers", "layout-aware"]) {
+    assert.ok(kb.chunkingStrategies.some((c) => c.id === id), `missing ${id}`);
+  }
+});
+
 test("large knowledge sections are split into ordered section files", () => {
   const manifest = JSON.parse(readFileSync("data/knowledge.json", "utf8")) as {
     sections?: Record<string, string | string[]>;
