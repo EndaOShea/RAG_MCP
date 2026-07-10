@@ -141,6 +141,13 @@ test("document processors cover the expanded set", () => {
   }
 });
 
+test("problem guides cover the expanded set", () => {
+  const kb = loadKnowledgeBase();
+  for (const id of ["lost-in-the-middle", "conflicting-sources", "prompt-injection-via-docs", "multi-hop-fail"]) {
+    assert.ok(kb.problemGuides.some((guide) => guide.id === id), `missing ${id}`);
+  }
+});
+
 test("large knowledge sections are split into ordered section files", () => {
   const manifest = JSON.parse(readFileSync("data/knowledge.json", "utf8")) as {
     sections?: Record<string, string | string[]>;
