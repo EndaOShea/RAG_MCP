@@ -598,5 +598,308 @@
     ],
     "confidence": "medium",
     "lastReviewed": "2026-07-08"
+  },
+  {
+    "id": "contextual-retrieval-rag",
+    "name": "Contextual Retrieval RAG",
+    "summary": "Prepends document-specific context to each chunk before embedding and lexical indexing so otherwise ambiguous passages retrieve with their meaning intact.",
+    "decisionGuidance": "Use when isolated chunks lose the subject, date, entity, or section context needed for accurate retrieval, especially in long technical or financial documents.",
+    "complexity": "medium",
+    "latency": "medium",
+    "localSupport": "partial",
+    "businessSupport": "yes",
+    "scaleRange": {
+      "minDocuments": 100,
+      "maxDocuments": 2000000,
+      "minChunks": 1000,
+      "maxChunks": 30000000
+    },
+    "requiredComponents": [
+      "chunk contextualization step",
+      "embedding index",
+      "lexical index",
+      "deduplication and reranking"
+    ],
+    "goodFor": [
+      "long technical documents",
+      "financial filings",
+      "policy repositories",
+      "chunks with ambiguous local wording"
+    ],
+    "badFor": [
+      "tiny self-contained snippets",
+      "strictly minimal ingest budgets",
+      "corpora without reliable document-level context"
+    ],
+    "strengths": [
+      "preserves subject and section meaning in retrieval representations",
+      "improves semantic and exact-term retrieval for ambiguous chunks",
+      "works with hybrid retrieval"
+    ],
+    "weaknesses": [
+      "adds a contextualization pass at ingest",
+      "context generation can be wrong or overly generic",
+      "stored contextual text must be versioned with the source"
+    ],
+    "failureModes": [
+      "generated context invents an entity or date",
+      "outdated context remains after a document revision",
+      "duplicated context dominates lexical ranking"
+    ],
+    "recommendedChunking": [
+      "contextual-headers",
+      "document-aware",
+      "parent-child"
+    ],
+    "retrievalFit": [
+      "bm25",
+      "dense-vector",
+      "reciprocal-rank-fusion",
+      "reranker"
+    ],
+    "modalityNotes": [
+      "Generate context from document title, section path, page, table headers, figure captions, and source dates rather than from an ungrounded standalone summary."
+    ],
+    "costProfile": {
+      "indexing": "medium",
+      "query": "medium",
+      "infra": "medium",
+      "notes": "Context generation and dual retrieval representations increase ingest work and stored index content."
+    },
+    "citations": [
+      {
+        "title": "Contextual Retrieval in AI Systems",
+        "url": "https://www.anthropic.com/engineering/contextual-retrieval"
+      }
+    ],
+    "confidence": "medium",
+    "lastReviewed": "2026-07-09"
+  },
+  {
+    "id": "multi-hop-rag",
+    "name": "Multi-Hop RAG",
+    "summary": "Decomposes a question into linked retrieval steps and combines evidence across documents, entities, or intermediate answers.",
+    "decisionGuidance": "Use when a correct answer requires connecting facts that are unlikely to appear in one chunk, and budget for explicit intermediate evidence checks.",
+    "complexity": "high",
+    "latency": "high",
+    "localSupport": "partial",
+    "businessSupport": "yes",
+    "scaleRange": {
+      "minDocuments": 1000,
+      "maxDocuments": 10000000,
+      "minChunks": 10000,
+      "maxChunks": null
+    },
+    "requiredComponents": [
+      "query decomposition or planner",
+      "multi-step retriever",
+      "intermediate evidence store",
+      "answer verifier"
+    ],
+    "goodFor": [
+      "investigations",
+      "relationship-heavy questions",
+      "cross-document policy analysis",
+      "complex research questions"
+    ],
+    "badFor": [
+      "simple single-fact lookup",
+      "strict low-latency applications",
+      "systems without traceable intermediate evidence"
+    ],
+    "strengths": [
+      "recovers evidence distributed across sources",
+      "makes reasoning steps inspectable",
+      "can stop or abstain when a required hop is unsupported"
+    ],
+    "weaknesses": [
+      "multiple retrieval rounds raise latency and cost",
+      "an early wrong hop compounds downstream errors",
+      "evaluation needs decomposed gold evidence"
+    ],
+    "failureModes": [
+      "planner chooses an irrelevant intermediate question",
+      "one unsupported hop produces a plausible but false chain",
+      "retrieval loops exceed the query budget"
+    ],
+    "recommendedChunking": [
+      "hierarchical-chunking",
+      "parent-child",
+      "document-aware"
+    ],
+    "retrievalFit": [
+      "query-decomposition",
+      "graph-traversal",
+      "auto-merging",
+      "reranker"
+    ],
+    "modalityNotes": [
+      "Track source-level citations at every hop, including the entity, table row, or figure that supplied each intermediate claim."
+    ],
+    "costProfile": {
+      "indexing": "medium",
+      "query": "high",
+      "infra": "medium",
+      "notes": "Iterative planning, retrieval, and verification make the per-question path substantially more expensive than one-pass RAG."
+    },
+    "citations": [
+      {
+        "title": "HotpotQA: A Dataset for Diverse, Explainable Multi-hop Question Answering",
+        "url": "https://arxiv.org/abs/1809.09600"
+      }
+    ],
+    "confidence": "medium",
+    "lastReviewed": "2026-07-09"
+  },
+  {
+    "id": "speculative-rag",
+    "name": "Speculative RAG",
+    "summary": "Produces multiple evidence-grounded draft answers in parallel from different retrieved subsets, then has a stronger model verify or select a final answer.",
+    "decisionGuidance": "Use for difficult questions where parallel evidence views can improve coverage or latency, provided a verifier can reject unsupported drafts.",
+    "complexity": "high",
+    "latency": "medium",
+    "localSupport": "partial",
+    "businessSupport": "partial",
+    "scaleRange": {
+      "minDocuments": 1000,
+      "maxDocuments": 5000000,
+      "minChunks": 10000,
+      "maxChunks": null
+    },
+    "requiredComponents": [
+      "parallel draft workers",
+      "retrieved-evidence partitioner",
+      "draft verifier",
+      "cancellation and budget controls"
+    ],
+    "goodFor": [
+      "complex evidence synthesis",
+      "latency-sensitive high-value questions",
+      "long contexts with position bias risk",
+      "answers requiring independent evidence views"
+    ],
+    "badFor": [
+      "low-volume simple FAQ retrieval",
+      "strictly minimal infrastructure",
+      "applications without a reliable verifier"
+    ],
+    "strengths": [
+      "can examine multiple evidence subsets concurrently",
+      "separates fast drafting from final verification",
+      "can reduce long-context position bias"
+    ],
+    "weaknesses": [
+      "parallel drafts increase orchestration complexity",
+      "verification quality becomes a single point of failure",
+      "resource use can spike under concurrent load"
+    ],
+    "failureModes": [
+      "all drafts inherit the same retrieval omission",
+      "verifier accepts a fluent unsupported draft",
+      "unbounded parallelism exhausts the query budget"
+    ],
+    "recommendedChunking": [
+      "document-aware",
+      "parent-child"
+    ],
+    "retrievalFit": [
+      "dense-vector",
+      "multi-query",
+      "reranker",
+      "semantic-caching"
+    ],
+    "modalityNotes": [
+      "Partition visual and text evidence deliberately so a verifier can compare cited source artifacts instead of only comparing draft prose."
+    ],
+    "costProfile": {
+      "indexing": "low",
+      "query": "high",
+      "infra": "high",
+      "notes": "Ordinary indexing is possible, but parallel draft generation and verification require substantial query capacity."
+    },
+    "citations": [
+      {
+        "title": "Speculative RAG: Enhancing Retrieval Augmented Generation through Drafting",
+        "url": "https://arxiv.org/abs/2407.08223"
+      }
+    ],
+    "confidence": "medium",
+    "lastReviewed": "2026-07-09"
+  },
+  {
+    "id": "rag-fusion",
+    "name": "RAG-Fusion",
+    "summary": "Generates multiple query variants, retrieves for each in parallel, and uses reciprocal rank fusion to combine complementary result lists.",
+    "decisionGuidance": "Use when a single query wording misses relevant terminology or facets; cap query variants and deduplicate the fused evidence before generation.",
+    "complexity": "medium",
+    "latency": "medium",
+    "localSupport": "yes",
+    "businessSupport": "yes",
+    "scaleRange": {
+      "minDocuments": 1000,
+      "maxDocuments": 10000000,
+      "minChunks": 10000,
+      "maxChunks": null
+    },
+    "requiredComponents": [
+      "query variant generator",
+      "parallel retriever",
+      "reciprocal rank fusion",
+      "evidence deduplication"
+    ],
+    "goodFor": [
+      "ambiguous user questions",
+      "mixed vocabulary corpora",
+      "research assistants",
+      "questions with several useful query formulations"
+    ],
+    "badFor": [
+      "strictly lowest-cost retrieval",
+      "already precise identifier lookups",
+      "systems unable to bound query expansion"
+    ],
+    "strengths": [
+      "improves recall across query wording variants",
+      "combines complementary result lists without score normalization",
+      "works with dense, lexical, or hybrid retrievers"
+    ],
+    "weaknesses": [
+      "multiple searches increase query work",
+      "weak variants can add irrelevant context",
+      "fused results still need deduplication and reranking"
+    ],
+    "failureModes": [
+      "query variants drift from the original intent",
+      "many near-duplicate chunks crowd out diverse evidence",
+      "unbounded expansion causes a latency or cost spike"
+    ],
+    "recommendedChunking": [
+      "recursive",
+      "document-aware",
+      "semantic-chunking"
+    ],
+    "retrievalFit": [
+      "multi-query",
+      "query-expansion",
+      "reciprocal-rank-fusion",
+      "dense-vector"
+    ],
+    "modalityNotes": [
+      "Generate modality-specific query variants for figure labels, table headers, code identifiers, and transcript speaker turns when those representations use different vocabularies."
+    ],
+    "costProfile": {
+      "indexing": "low",
+      "query": "high",
+      "infra": "medium",
+      "notes": "The base index is unchanged, but multiple retrieval calls, fusion, and optional reranking raise per-query cost."
+    },
+    "citations": [
+      {
+        "title": "Reciprocal Rank Fusion Outperforms Condorcet and Individual Rank Learning Methods",
+        "url": "https://dl.acm.org/doi/10.1145/1571941.1572114"
+      }
+    ],
+    "confidence": "medium",
+    "lastReviewed": "2026-07-09"
   }
 ]

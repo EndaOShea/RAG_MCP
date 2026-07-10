@@ -127,6 +127,13 @@ test("vector databases cover the expanded set", () => {
   }
 });
 
+test("RAG patterns cover the expanded set", () => {
+  const kb = loadKnowledgeBase();
+  for (const id of ["multimodal-rag", "long-context-rag", "conversational-rag", "sql-structured-rag"]) {
+    assert.ok(kb.ragPatterns.some((pattern) => pattern.id === id), `missing ${id}`);
+  }
+});
+
 test("large knowledge sections are split into ordered section files", () => {
   const manifest = JSON.parse(readFileSync("data/knowledge.json", "utf8")) as {
     sections?: Record<string, string | string[]>;
