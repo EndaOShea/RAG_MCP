@@ -23,7 +23,7 @@ const sectionKeys = [
 test("loads and validates the curated knowledge base", () => {
   const kb = loadKnowledgeBase();
 
-  assert.equal(kb.version, "2026.07.08-sections-1");
+  assert.equal(kb.version, "2026.07.09-corpus-2");
   assert.ok(kb.ragPatterns.length >= 6);
   assert.ok(kb.ragPatterns.some((item) => item.id === "permissioned-rag"));
   assert.ok(kb.ragPatterns.some((item) => item.id === "freshness-aware-rag"));
@@ -96,6 +96,76 @@ test("knowledge base is stored as a manifest with separate section files", () =>
     for (const sectionFile of Array.isArray(sectionFiles) ? sectionFiles : [sectionFiles]) {
       assert.ok(existsSync(join("data", sectionFile)));
     }
+  }
+});
+
+test("chunking strategies cover the expanded set", () => {
+  const kb = loadKnowledgeBase();
+  for (const id of ["semantic-chunking", "late-chunking", "contextual-headers", "layout-aware"]) {
+    assert.ok(kb.chunkingStrategies.some((c) => c.id === id), `missing ${id}`);
+  }
+});
+
+test("retrieval methods cover the expanded set", () => {
+  const kb = loadKnowledgeBase();
+  for (const id of ["self-query", "auto-merging", "contextual-compression", "step-back"]) {
+    assert.ok(kb.retrievalMethods.some((r) => r.id === id), `missing ${id}`);
+  }
+});
+
+test("embedding options cover the expanded set", () => {
+  const kb = loadKnowledgeBase();
+  for (const id of ["matryoshka", "dedicated-multilingual", "hosted-large-api"]) {
+    assert.ok(kb.embeddingOptions.some((e) => e.id === id), `missing ${id}`);
+  }
+});
+
+test("vector databases cover the expanded set", () => {
+  const kb = loadKnowledgeBase();
+  for (const id of ["pinecone", "redis", "vespa", "sqlite-vec"]) {
+    assert.ok(kb.vectorDatabases.some((database) => database.id === id), `missing ${id}`);
+  }
+});
+
+test("RAG patterns cover the expanded set", () => {
+  const kb = loadKnowledgeBase();
+  for (const id of ["multimodal-rag", "long-context-rag", "conversational-rag", "sql-structured-rag"]) {
+    assert.ok(kb.ragPatterns.some((pattern) => pattern.id === id), `missing ${id}`);
+  }
+});
+
+test("document processors cover the expanded set", () => {
+  const kb = loadKnowledgeBase();
+  for (const format of ["csv", "audio_transcript", "academic_paper", "legal_contract"]) {
+    assert.ok(kb.documentProcessors.some((item) => item.format === format), `missing ${format}`);
+  }
+});
+
+test("problem guides cover the expanded set", () => {
+  const kb = loadKnowledgeBase();
+  for (const id of ["lost-in-the-middle", "conflicting-sources", "prompt-injection-via-docs", "multi-hop-fail"]) {
+    assert.ok(kb.problemGuides.some((guide) => guide.id === id), `missing ${id}`);
+  }
+});
+
+test("evaluation metrics cover the expanded set", () => {
+  const kb = loadKnowledgeBase();
+  for (const id of ["precision-at-k", "context-recall", "groundedness", "throughput-qps"]) {
+    assert.ok(kb.evaluationMetrics.some((metric) => metric.id === id), `missing ${id}`);
+  }
+});
+
+test("scale bands cover the expanded set", () => {
+  const kb = loadKnowledgeBase();
+  for (const id of ["single-document", "web-scale"]) {
+    assert.ok(kb.scaleBands.some((band) => band.id === id), `missing ${id}`);
+  }
+});
+
+test("modality guides cover the expanded set", () => {
+  const kb = loadKnowledgeBase();
+  for (const id of ["code", "math-formulas", "charts-diagrams"]) {
+    assert.ok(kb.modalityGuides.some((guide) => guide.id === id), `missing ${id}`);
   }
 });
 

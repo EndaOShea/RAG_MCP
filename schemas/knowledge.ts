@@ -6,6 +6,15 @@ export const CitationSchema = z.object({
   note: z.string().min(1).optional()
 });
 
+export const CostTierSchema = z.enum(["low", "medium", "high"]);
+
+export const CostProfileSchema = z.object({
+  indexing: CostTierSchema,
+  query: CostTierSchema,
+  infra: CostTierSchema,
+  notes: z.string().min(1)
+});
+
 export const ScaleRangeSchema = z.object({
   minDocuments: z.number().int().nonnegative(),
   maxDocuments: z.number().int().positive().nullable(),
@@ -32,6 +41,7 @@ export const RagPatternSchema = z.object({
   recommendedChunking: z.array(z.string().min(1)),
   retrievalFit: z.array(z.string().min(1)),
   modalityNotes: z.array(z.string().min(1)),
+  costProfile: CostProfileSchema.optional(),
   citations: z.array(CitationSchema),
   confidence: z.enum(["low", "medium", "high"]),
   lastReviewed: z.string().regex(/^\d{4}-\d{2}-\d{2}$/)
@@ -54,6 +64,7 @@ export const ChunkingStrategySchema = z.object({
   advantages: z.array(z.string().min(1)),
   disadvantages: z.array(z.string().min(1)),
   failureModes: z.array(z.string().min(1)),
+  costProfile: CostProfileSchema.optional(),
   citations: z.array(CitationSchema),
   confidence: z.enum(["low", "medium", "high"]),
   lastReviewed: z.string().regex(/^\d{4}-\d{2}-\d{2}$/)
@@ -99,6 +110,8 @@ export const RetrievalMethodSchema = z.object({
   scaleNotes: z.string().min(1),
   tuningKnobs: z.array(z.string().min(1)),
   failureModes: z.array(z.string().min(1)),
+  traitTags: z.array(z.string().min(1)).default([]),
+  costProfile: CostProfileSchema.optional(),
   citations: z.array(CitationSchema),
   confidence: z.enum(["low", "medium", "high"]),
   lastReviewed: z.string().regex(/^\d{4}-\d{2}-\d{2}$/)
@@ -117,6 +130,7 @@ export const EmbeddingOptionSchema = z.object({
   hardwareNotes: z.string().min(1),
   bestFor: z.array(z.string().min(1)),
   cautions: z.array(z.string().min(1)),
+  costProfile: CostProfileSchema.optional(),
   citations: z.array(CitationSchema),
   confidence: z.enum(["low", "medium", "high"]),
   lastReviewed: z.string().regex(/^\d{4}-\d{2}-\d{2}$/)
@@ -135,6 +149,7 @@ export const VectorDatabaseSchema = z.object({
   bestFor: z.array(z.string().min(1)),
   cautions: z.array(z.string().min(1)),
   operationsNotes: z.array(z.string().min(1)),
+  costProfile: CostProfileSchema.optional(),
   citations: z.array(CitationSchema),
   confidence: z.enum(["low", "medium", "high"]),
   lastReviewed: z.string().regex(/^\d{4}-\d{2}-\d{2}$/)
@@ -148,6 +163,7 @@ export const EvaluationMetricSchema = z.object({
   requires: z.array(z.string().min(1)),
   bestFor: z.array(z.string().min(1)),
   misleadingWhen: z.array(z.string().min(1)),
+  concernTags: z.array(z.string().min(1)).default([]),
   citations: z.array(CitationSchema),
   confidence: z.enum(["low", "medium", "high"]),
   lastReviewed: z.string().regex(/^\d{4}-\d{2}-\d{2}$/)
@@ -252,3 +268,4 @@ export type ModalityGuide = z.infer<typeof ModalityGuideSchema>;
 export type DecisionRule = z.infer<typeof DecisionRuleSchema>;
 export type KnowledgeBase = z.infer<typeof KnowledgeBaseSchema>;
 export type KnowledgeManifest = z.infer<typeof KnowledgeManifestSchema>;
+export type CostProfile = z.infer<typeof CostProfileSchema>;

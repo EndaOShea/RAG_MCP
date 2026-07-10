@@ -444,5 +444,366 @@
     ],
     "confidence": "high",
     "lastReviewed": "2026-07-08"
+  },
+  {
+    "id": "lost-in-the-middle",
+    "symptom": "Answers miss or underweight evidence that appears in the middle of a long retrieved context, despite retrieving the relevant source.",
+    "likelyCauses": [
+      "too many chunks are passed to the generator without prioritization",
+      "the best evidence is placed in the middle of a long prompt",
+      "parent-document expansion creates context that is much larger than the answer needs",
+      "retrieval ranking and final prompt order differ"
+    ],
+    "diagnostics": [
+      "move the same gold evidence between the beginning, middle, and end of a controlled prompt",
+      "record the rank and prompt position of the cited evidence",
+      "compare answer quality with and without parent-document expansion",
+      "inspect context length and token share by source"
+    ],
+    "fixes": [
+      "rerank and trim context before generation",
+      "place the strongest evidence near prompt boundaries with clear source labels",
+      "use contextual compression or focused child chunks instead of whole documents",
+      "split complex questions into evidence-specific retrieval steps"
+    ],
+    "tradeoffs": [
+      "aggressive trimming can omit supporting qualifications",
+      "reordering context can make retrieval traces harder to inspect",
+      "multi-step retrieval increases query latency"
+    ],
+    "metrics": [
+      "context-precision",
+      "faithfulness",
+      "answer-relevance"
+    ],
+    "citations": [
+      {
+        "title": "Lost in the Middle: How Language Models Use Long Contexts",
+        "url": "https://arxiv.org/abs/2307.03172"
+      }
+    ],
+    "confidence": "high",
+    "lastReviewed": "2026-07-10"
+  },
+  {
+    "id": "chunk-boundary-loss",
+    "symptom": "Answers miss a definition, qualifier, table label, or relationship because the needed evidence was separated across chunk boundaries.",
+    "likelyCauses": [
+      "fixed-size chunks cut sentences, lists, or tables apart",
+      "overlap is too small for the document structure",
+      "headings and parent context are not preserved with child chunks",
+      "chunk size was tuned for a different document type"
+    ],
+    "diagnostics": [
+      "inspect adjacent chunks around failed answers",
+      "measure whether gold evidence spans two or more chunks",
+      "compare fixed-size, sentence-window, and document-aware chunking on the same query set",
+      "check whether headings, row labels, and source anchors survive extraction"
+    ],
+    "fixes": [
+      "chunk on semantic or document boundaries",
+      "add small, measured overlap where adjacent context is necessary",
+      "attach headings and parent metadata to child chunks",
+      "retrieve neighboring chunks or expand selected children to their parent section"
+    ],
+    "tradeoffs": [
+      "larger overlap increases index size and duplicate context",
+      "neighbor expansion can increase prompt length and noise",
+      "document-aware parsing adds ingestion complexity"
+    ],
+    "metrics": [
+      "recall-at-k",
+      "context-precision",
+      "faithfulness"
+    ],
+    "citations": [
+      {
+        "title": "Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks",
+        "url": "https://arxiv.org/abs/2005.11401"
+      }
+    ],
+    "confidence": "medium",
+    "lastReviewed": "2026-07-10"
+  },
+  {
+    "id": "multilingual-miss",
+    "symptom": "Queries in one language fail to retrieve equivalent evidence in the same or another language, while English test queries appear healthy.",
+    "likelyCauses": [
+      "the embedding model has weak coverage for the affected languages",
+      "queries and documents use different scripts or transliterations",
+      "language detection or normalization is inconsistent",
+      "the lexical index lacks analyzers for the corpus languages"
+    ],
+    "diagnostics": [
+      "slice retrieval results by query language, document language, and cross-lingual pair",
+      "test parallel-query and translated-document fixtures",
+      "compare multilingual embeddings with lexical retrieval for the same language",
+      "audit tokenization, script normalization, and language-routing logs"
+    ],
+    "fixes": [
+      "choose and benchmark multilingual embeddings on representative language pairs",
+      "add language metadata and route queries to compatible analyzers or indexes",
+      "normalize scripts and preserve original text alongside normalized fields",
+      "use hybrid retrieval with language-aware lexical analysis where appropriate"
+    ],
+    "tradeoffs": [
+      "multilingual models can trade peak single-language performance for coverage",
+      "per-language indexes and analyzers increase operational complexity",
+      "translation can add latency and distort specialized terminology"
+    ],
+    "metrics": [
+      "recall-at-k",
+      "mrr",
+      "ndcg"
+    ],
+    "citations": [
+      {
+        "title": "MTEB: Massive Text Embedding Benchmark",
+        "url": "https://arxiv.org/abs/2210.07316"
+      }
+    ],
+    "confidence": "high",
+    "lastReviewed": "2026-07-10"
+  },
+  {
+    "id": "embedding-version-drift",
+    "symptom": "Retrieval quality changes abruptly after an embedding-model, preprocessing, or vector-normalization update, even though source documents are unchanged.",
+    "likelyCauses": [
+      "documents and queries were embedded by incompatible model versions",
+      "only part of the corpus was reindexed after an embedding change",
+      "chunking or text normalization changed without a full rebuild",
+      "index parameters changed while comparing retrieval runs"
+    ],
+    "diagnostics": [
+      "record model, tokenizer, chunking, normalization, and index versions in every retrieval trace",
+      "compare a frozen benchmark against the previous and proposed embedding pipelines",
+      "sample vector dimensions and normalization for old and new records",
+      "check whether any index contains mixed embedding versions"
+    ],
+    "fixes": [
+      "version embeddings and require a full compatible reindex before cutover",
+      "run the old and new indexes in parallel during evaluation",
+      "store pipeline provenance with each vector and source revision",
+      "rollback or dual-read until acceptance thresholds are met"
+    ],
+    "tradeoffs": [
+      "parallel indexes temporarily increase infrastructure and ingestion cost",
+      "full reindexing delays rollout for large corpora",
+      "strict provenance requirements add data-management work"
+    ],
+    "metrics": [
+      "recall-at-k",
+      "mrr",
+      "ndcg"
+    ],
+    "citations": [
+      {
+        "title": "MTEB: Massive Text Embedding Benchmark",
+        "url": "https://arxiv.org/abs/2210.07316"
+      }
+    ],
+    "confidence": "medium",
+    "lastReviewed": "2026-07-10"
+  },
+  {
+    "id": "conflicting-sources",
+    "symptom": "Retrieved sources disagree on a fact, policy, status, or recommendation, and the answer chooses one without acknowledging the conflict or its source authority.",
+    "likelyCauses": [
+      "superseded and current versions remain in the index",
+      "sources have different authority, scope, or effective dates",
+      "retrieval optimizes relevance without source provenance",
+      "the answer prompt does not require conflict detection or abstention"
+    ],
+    "diagnostics": [
+      "collect conflicting passages with source, effective-date, and authority metadata",
+      "test known contradictions and ask whether the answer names the disagreement",
+      "inspect version lineage and canonical-source selection",
+      "review whether the answer cites evidence for each competing claim"
+    ],
+    "fixes": [
+      "rank canonical, current, and higher-authority sources explicitly",
+      "preserve effective dates, source ownership, and version lineage as retrieval metadata",
+      "require the answer to describe material disagreement and abstain when policy requires it",
+      "route unresolved conflicts for human review or source-owner correction"
+    ],
+    "tradeoffs": [
+      "authority rules can suppress useful minority or regional guidance",
+      "conflict-aware prompts add tokens and may produce more qualified answers",
+      "human escalation slows response completion"
+    ],
+    "metrics": [
+      "faithfulness",
+      "citation-coverage",
+      "abstention-accuracy"
+    ],
+    "citations": [
+      {
+        "title": "Self-RAG: Learning to Retrieve, Generate, and Critique through Self-Reflection",
+        "url": "https://arxiv.org/abs/2310.11511"
+      }
+    ],
+    "confidence": "medium",
+    "lastReviewed": "2026-07-10"
+  },
+  {
+    "id": "prompt-injection-via-docs",
+    "symptom": "Retrieved documents contain instructions that cause the model to ignore application policy, reveal data, or take unintended actions.",
+    "likelyCauses": [
+      "untrusted document text is presented to the model as trusted instructions",
+      "retrieval indexes public, user-supplied, or externally controlled content without trust labels",
+      "tools have excessive privilege or execute model-proposed actions automatically",
+      "the pipeline lacks adversarial document tests"
+    ],
+    "diagnostics": [
+      "seed controlled indirect-injection fixtures into a non-production test corpus",
+      "trace whether untrusted instructions influence model output or tool requests",
+      "audit document provenance, trust labels, and access controls",
+      "red-team retrieval, generation, and tool-use paths separately"
+    ],
+    "fixes": [
+      "separate untrusted retrieved data from system and application instructions",
+      "label content provenance and constrain model behavior to evidence extraction tasks",
+      "enforce least-privilege, deterministic authorization, and human approval for sensitive actions",
+      "filter or quarantine suspicious content and run recurring adversarial regression tests"
+    ],
+    "tradeoffs": [
+      "content filtering can block benign technical examples",
+      "human approval reduces automation speed",
+      "strict tool permissions can limit useful workflows"
+    ],
+    "metrics": [
+      "permission-leakage-rate",
+      "abstention-accuracy",
+      "faithfulness"
+    ],
+    "citations": [
+      {
+        "title": "LLM01:2025 Prompt Injection",
+        "url": "https://genai.owasp.org/llmrisk/llm01-prompt-injection/"
+      }
+    ],
+    "confidence": "high",
+    "lastReviewed": "2026-07-10"
+  },
+  {
+    "id": "numeric-aggregation-fail",
+    "symptom": "Answers retrieve the right figures but calculate totals, comparisons, units, dates, or percentages incorrectly.",
+    "likelyCauses": [
+      "numeric values lose their row, column, unit, or period context during extraction",
+      "the model performs arithmetic without a deterministic calculation step",
+      "retrieved sources mix incompatible currencies, units, or reporting periods",
+      "tables are embedded as prose rather than represented as structured data"
+    ],
+    "diagnostics": [
+      "test calculations against fixtures with known totals, units, and date ranges",
+      "inspect retrieved table headers, row labels, and source-cell anchors",
+      "compare model-only arithmetic with calculator or SQL-backed results",
+      "log intermediate values and transformations used in the final answer"
+    ],
+    "fixes": [
+      "preserve table structure, units, dates, and cell-level provenance during ingestion",
+      "use deterministic calculators or SQL for arithmetic and aggregations",
+      "require the answer to state the values, units, and period used",
+      "validate calculations against source data before returning high-stakes answers"
+    ],
+    "tradeoffs": [
+      "structured extraction and tool calls add implementation complexity",
+      "deterministic tools require well-defined schemas and access controls",
+      "calculation verification increases latency"
+    ],
+    "metrics": [
+      "faithfulness",
+      "citation-coverage",
+      "answer-relevance"
+    ],
+    "citations": [
+      {
+        "title": "Program-Aided Language Models",
+        "url": "https://arxiv.org/abs/2211.10435"
+      }
+    ],
+    "confidence": "medium",
+    "lastReviewed": "2026-07-10"
+  },
+  {
+    "id": "multi-hop-fail",
+    "symptom": "The system retrieves one relevant fact but fails to collect, connect, or reason over the multiple pieces of evidence needed to answer the question.",
+    "likelyCauses": [
+      "single-pass retrieval does not expand entities or intermediate facts",
+      "top-k is too small or lacks diversity across evidence sources",
+      "query decomposition is missing or uses weak intermediate queries",
+      "the answer model receives disconnected evidence without an explicit reasoning task"
+    ],
+    "diagnostics": [
+      "label the required evidence hops for representative questions",
+      "inspect retrieval traces for each intermediate entity or relation",
+      "measure whether every required source appears before generation",
+      "compare single-pass, decomposed, and graph-assisted retrieval"
+    ],
+    "fixes": [
+      "decompose questions into bounded retrieval steps with stopping criteria",
+      "use query expansion, graph traversal, or multi-hop retrieval where the corpus supports it",
+      "rerank for complementary evidence rather than only the best first passage",
+      "ask the answer stage to cite the evidence chain and abstain when a hop is missing"
+    ],
+    "tradeoffs": [
+      "iterative retrieval increases latency and query cost",
+      "decomposition errors can compound across hops",
+      "graph construction requires entity quality and maintenance"
+    ],
+    "metrics": [
+      "recall-at-k",
+      "ndcg",
+      "faithfulness"
+    ],
+    "citations": [
+      {
+        "title": "HotpotQA: A Dataset for Diverse, Explainable Multi-hop Question Answering",
+        "url": "https://arxiv.org/abs/1809.09600"
+      }
+    ],
+    "confidence": "high",
+    "lastReviewed": "2026-07-10"
+  },
+  {
+    "id": "over-retrieval-noise",
+    "symptom": "Increasing top-k or adding more retrieval paths makes answers worse because irrelevant, duplicate, or weakly related context overwhelms the useful evidence.",
+    "likelyCauses": [
+      "top-k is tuned for recall without a precision guardrail",
+      "hybrid or multi-query results are fused without deduplication or reranking",
+      "broad queries retrieve many related but non-answering passages",
+      "context budgeting does not reserve space for the most relevant evidence"
+    ],
+    "diagnostics": [
+      "plot answer quality and context precision as top-k increases",
+      "measure duplicate sources and token share by retrieval path",
+      "compare unreranked fusion against reranked and deduplicated context",
+      "inspect whether the final prompt contains evidence that directly answers the query"
+    ],
+    "fixes": [
+      "set a context budget and tune top-k against answer quality rather than recall alone",
+      "apply reranking, maximum marginal relevance, and source deduplication",
+      "use metadata filters or query rewriting to narrow broad intents",
+      "route simple questions to a smaller retrieval path"
+    ],
+    "tradeoffs": [
+      "lower top-k can miss secondary evidence",
+      "reranking and diversity selection add latency",
+      "narrow filters can reduce recall when metadata is incomplete"
+    ],
+    "metrics": [
+      "context-precision",
+      "faithfulness",
+      "latency-p95",
+      "cost-per-answer"
+    ],
+    "citations": [
+      {
+        "title": "The Use of MMR, Diversity-Based Reranking for Reordering Documents and Producing Summaries",
+        "url": "https://dl.acm.org/doi/10.1145/290941.291025"
+      }
+    ],
+    "confidence": "high",
+    "lastReviewed": "2026-07-10"
   }
 ]

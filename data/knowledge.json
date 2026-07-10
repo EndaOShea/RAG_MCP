@@ -1,6 +1,6 @@
 {
-  "version": "2026.07.08-sections-1",
-  "lastReviewed": "2026-07-08",
+  "version": "2026.07.09-corpus-2",
+  "lastReviewed": "2026-07-09",
   "sections": {
     "ragPatterns": [
       "knowledge/rag-patterns/basic.json",

@@ -5,6 +5,7 @@ import { registerTools } from "../src/tools/register.js";
 
 type CapturedTool = {
   description: string;
+  schema: Record<string, unknown>;
   handler: (input: Record<string, unknown>) => Promise<CallToolResult>;
 };
 
@@ -14,10 +15,10 @@ function captureTools(): Map<string, CapturedTool> {
     tool(
       name: string,
       description: string,
-      _schema: Record<string, unknown>,
+      schema: Record<string, unknown>,
       handler: (input: Record<string, unknown>) => Promise<CallToolResult>
     ) {
-      tools.set(name, { description, handler });
+      tools.set(name, { description, schema, handler });
     }
   };
 
@@ -53,10 +54,20 @@ test("recommend_vector_database tool returns ranked database entries", async () 
       needsHybridSearch: true,
       deploymentPreference: "server"
     })
-  ) as { recommendations: Array<{ id: string }> };
+  ) as {
+    recommendations: Array<{
+      id: string;
+      deployment: string[];
+      metadataFiltering: string;
+      hybridSearch: string;
+    }>;
+  };
 
   assert.ok(result.recommendations.length > 0);
-  assert.ok(result.recommendations.some((item) => item.id === "qdrant" || item.id === "weaviate"));
+  assert.ok(result.recommendations.every((item) => item.deployment.includes("server")));
+  assert.ok(result.recommendations.every((item) => item.metadataFiltering === "yes"));
+  assert.ok(result.recommendations.every((item) => item.hybridSearch === "yes"));
+  assert.ok(result.recommendations.some((item) => item.id === "redis"));
 });
 
 test("compare_vector_databases tool returns selected capabilities", async () => {
@@ -73,6 +84,58 @@ test("compare_vector_databases tool returns selected capabilities", async () => 
     ["pgvector", "qdrant"]
   );
   assert.ok(result.databases.every((item) => item.metadataFiltering === "yes"));
+});
+
+test("compare_rag_patterns tool returns cost profile and pros/cons", async () => {
+  const tools = captureTools();
+  const tool = tools.get("compare_rag_patterns");
+  assert.ok(tool);
+
+  const result = parseResult(await tool.handler({ ids: ["naive-rag"] })) as {
+    patterns: Array<{ id: string; costProfile?: { infra: string }; strengths?: string[]; weaknesses?: string[] }>;
+  };
+
+  assert.equal(result.patterns[0].id, "naive-rag");
+  assert.equal(result.patterns[0].costProfile?.infra, "low");
+  assert.ok(result.patterns[0].strengths?.length);
+  assert.ok(result.patterns[0].weaknesses?.length);
+});
+
+test("recommend_rag_architecture honors new spec inputs end to end", async () => {
+  const tools = captureTools();
+  const tool = tools.get("recommend_rag_architecture");
+  assert.ok(tool);
+
+  for (const key of ["latencyBudgetMs", "costSensitivity", "queryVolume", "multilingual", "modalities", "updateFrequency"]) {
+    assert.ok(key in tool.schema, `missing schema key ${key}`);
+  }
+  assert.match(tool.description, /contentTraits vocabulary/i);
+  assert.match(tool.description, /advisory decision-support/i);
+
+  const result = parseResult(
+    await tool.handler({
+      documentCount: 5000,
+      latencyBudgetMs: 300,
+      costSensitivity: "high",
+      multilingual: true,
+      modalities: ["text"],
+      queryVolume: 10000,
+      updateFrequency: "periodic"
+    })
+  ) as { primary?: { latency: string } };
+
+  assert.ok(result.primary);
+  assert.notEqual(result.primary.latency, "high");
+});
+
+test("recommend_rag_architecture advertises every decision-rule content trait", () => {
+  const tools = captureTools();
+  const tool = tools.get("recommend_rag_architecture");
+  assert.ok(tool);
+
+  for (const trait of ["scanned", "code", "synthesis", "routing", "abstention", "federated", "dynamic", "self_checking"]) {
+    assert.match(tool.description, new RegExp(`\\b${trait}\\b`), `missing ${trait}`);
+  }
 });
 
 test("recommend_embedding_model_type tool returns modality-aware recommendations", async () => {

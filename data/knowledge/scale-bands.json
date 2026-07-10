@@ -230,5 +230,98 @@
     ],
     "confidence": "high",
     "lastReviewed": "2026-07-08"
+  },
+  {
+    "id": "single-document",
+    "name": "Single-Document RAG",
+    "documentRange": {
+      "minDocuments": 1,
+      "maxDocuments": 1,
+      "minChunks": 1,
+      "maxChunks": 200000
+    },
+    "recommendedArchitecture": [
+      "long-context-rag",
+      "naive-rag",
+      "parent-child-rag"
+    ],
+    "infrastructure": [
+      "single process or small container",
+      "model context window matched to document length",
+      "in-process or embedded index when targeted retrieval is needed"
+    ],
+    "retrievalDefaults": [
+      "document-aware or page-aware chunks",
+      "start with full-document or long-context prompting",
+      "retrieve headings and passages for targeted follow-up questions",
+      "preserve stable page and section anchors"
+    ],
+    "operationalRisks": [
+      "key facts are lost in the middle of a long prompt",
+      "page, table, and figure provenance is discarded",
+      "large documents create unexpected token costs"
+    ],
+    "upgradeTriggers": [
+      "the corpus grows beyond one document",
+      "targeted questions need more precise retrieval",
+      "repeated queries need caching or lower latency",
+      "permissions or source-version tracking become required"
+    ],
+    "citations": [
+      {
+        "title": "Lost in the Middle: How Language Models Use Long Contexts",
+        "url": "https://arxiv.org/abs/2307.03172"
+      }
+    ],
+    "confidence": "medium",
+    "lastReviewed": "2026-07-10"
+  },
+  {
+    "id": "web-scale",
+    "name": "Web-Scale RAG",
+    "documentRange": {
+      "minDocuments": 10000001,
+      "maxDocuments": null,
+      "minChunks": 20000001,
+      "maxChunks": null
+    },
+    "recommendedArchitecture": [
+      "federated-rag",
+      "adaptive-rag",
+      "hybrid-rag",
+      "router-rag"
+    ],
+    "infrastructure": [
+      "sharded distributed lexical and vector indexes",
+      "durable ingestion queues and partition-aware workers",
+      "replicated serving tiers with caching",
+      "fleet-wide observability, evaluation, and capacity controls"
+    ],
+    "retrievalDefaults": [
+      "route queries by domain, tenant, language, or shard before retrieval",
+      "hybrid lexical and dense retrieval with early metadata filters",
+      "budget reranking and generation by query class",
+      "evaluate representative traffic slices and tail latency separately"
+    ],
+    "operationalRisks": [
+      "hot partitions and uneven shard load",
+      "index rebuilds or backfills disrupt freshness",
+      "cross-shard duplication and inconsistent metadata",
+      "cost and latency spikes from broad fan-out queries"
+    ],
+    "upgradeTriggers": [
+      "global queries require cross-shard synthesis",
+      "regional or tenant isolation needs independent serving planes",
+      "real-time updates need incremental indexing guarantees",
+      "manual relevance review can no longer represent traffic diversity"
+    ],
+    "citations": [
+      {
+        "title": "Billion-scale similarity search with GPUs",
+        "url": "https://arxiv.org/abs/1702.08734"
+      }
+    ],
+    "confidence": "medium",
+    "lastReviewed": "2026-07-10"
   }
 ]

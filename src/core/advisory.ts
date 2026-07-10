@@ -1,5 +1,6 @@
 import type {
   ChunkingStrategy,
+  CostProfile,
   DocumentProcessor,
   EmbeddingOption,
   EvaluationMetric,
@@ -18,6 +19,7 @@ export type EmbeddingRecommendationInput = {
   localOnly?: boolean;
   multilingual?: boolean;
   constraints?: string[];
+  costSensitivity?: "low" | "medium" | "high";
 };
 
 export type VectorDatabaseRecommendationInput = {
@@ -26,6 +28,7 @@ export type VectorDatabaseRecommendationInput = {
   needsHybridSearch?: boolean;
   needsQuantization?: boolean;
   deploymentPreference?: "local" | "embedded" | "server" | "managed" | "distributed";
+  costSensitivity?: "low" | "medium" | "high";
 };
 
 export type EvaluationPlanInput = {
@@ -57,7 +60,8 @@ export function compareVectorDatabases(kb: KnowledgeBase, ids?: string[]) {
         gpuSupport: database.gpuSupport,
         bestFor: database.bestFor,
         cautions: database.cautions,
-        operationsNotes: database.operationsNotes
+        operationsNotes: database.operationsNotes,
+        costProfile: database.costProfile
       }))
       .sort((a, b) => a.name.localeCompare(b.name)),
     notes: [
@@ -109,6 +113,12 @@ export function recommendEmbeddingModelType(input: EmbeddingRecommendationInput,
         reasons.push("Fits low-cost constraints.");
       }
 
+      const costScore = costPenalty(option.costProfile, input.costSensitivity);
+      score += costScore;
+      if (costScore < 0) {
+        reasons.push("Higher cost profile under cost sensitivity.");
+      }
+
       return { ...option, score, reasons };
     })
     .sort((a, b) => b.score - a.score || a.name.localeCompare(b.name))
@@ -151,6 +161,12 @@ export function recommendVectorDatabase(input: VectorDatabaseRecommendationInput
         reasons.push("Fits small local deployments.");
       }
 
+      const costScore = costPenalty(database.costProfile, input.costSensitivity);
+      score += costScore;
+      if (costScore < 0) {
+        reasons.push("Higher cost profile under cost sensitivity.");
+      }
+
       return { ...database, score, reasons };
     })
     .sort((a, b) => b.score - a.score || a.name.localeCompare(b.name))
@@ -166,29 +182,19 @@ export function recommendVectorDatabase(input: VectorDatabaseRecommendationInput
 
 export function buildEvaluationPlan(input: EvaluationPlanInput, kb: KnowledgeBase) {
   const concerns = normalize(input.concerns);
-  const selected = new Map<string, EvaluationMetric>();
-
-  const include = (id: string) => {
-    const metric = kb.evaluationMetrics.find((item) => item.id === id);
-    if (metric) selected.set(metric.id, metric);
-  };
-
-  include("faithfulness");
-  include("answer-relevance");
-  include("recall-at-k");
-
+  const wantedTags = new Set<string>(["answer-quality", "retrieval-quality"]);
   if (input.businessCritical) {
-    include("citation-coverage");
-    include("abstention-accuracy");
+    wantedTags.add("citations");
+    wantedTags.add("abstention");
   }
-  if (concerns.includes("latency")) include("latency-p95");
-  if (concerns.includes("cost")) include("cost-per-answer");
-  if (concerns.includes("freshness")) include("source-freshness");
-  if (concerns.includes("permissions")) include("permission-leakage-rate");
-  if (concerns.includes("citations")) include("citation-coverage");
+  for (const concern of concerns) wantedTags.add(concern);
+
+  const selected = kb.evaluationMetrics.filter((metric) =>
+    metric.concernTags.some((tag) => wantedTags.has(tag))
+  );
 
   return {
-    metrics: [...selected.values()],
+    metrics: selected,
     testSets: [
       "Golden questions with expected supporting source IDs.",
       "Adversarial questions that should abstain or ask for clarification.",
@@ -249,18 +255,24 @@ function selectChunking(strategies: ChunkingStrategy[], terms: string[]): Chunki
 }
 
 function selectRetrieval(methods: RetrievalMethod[], traits: string[]): RetrievalMethod[] {
-  const always = new Set(["dense-vector", "bm25"]);
-  if (traits.includes("permissions") || traits.includes("freshness")) always.add("metadata-filtered-retrieval");
-  if (traits.includes("repeated_questions")) always.add("semantic-caching");
-  if (traits.includes("logs")) always.add("fielded-search");
-  if (traits.includes("relationships")) always.add("graph-traversal");
-  return methods.filter((method) => always.has(method.id));
+  const traitSet = new Set(traits);
+  return methods.filter((method) => {
+    if (method.id === "dense-vector" || method.id === "bm25") return true;
+    return method.traitTags.some((tag) => traitSet.has(tag));
+  });
 }
 
 function supportScore(value: "yes" | "partial" | "no" | "unknown"): number {
   if (value === "yes") return 2;
   if (value === "partial") return 1;
   return 0;
+}
+
+function costPenalty(profile: CostProfile | undefined, sensitivity?: "low" | "medium" | "high"): number {
+  if (!profile || !sensitivity || sensitivity === "low") return 0;
+  const weight = sensitivity === "high" ? 1 : 0.5;
+  const tierCost = (tier: "low" | "medium" | "high") => (tier === "high" ? -6 : tier === "medium" ? -2 : 2);
+  return Math.round(weight * (tierCost(profile.indexing) + tierCost(profile.query) + tierCost(profile.infra)));
 }
 
 function normalize(values: string[] | undefined): string[] {

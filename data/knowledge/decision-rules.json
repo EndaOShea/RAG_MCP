@@ -480,5 +480,281 @@
     "warnings": [
       "Do not treat ingestion time as source event time."
     ]
+  },
+  {
+    "id": "multimodal-content",
+    "when": {
+      "contentTraits": [
+        "multimodal-content"
+      ],
+      "includesFileTypes": [
+        "image",
+        "slide_deck",
+        "scanned_pdf"
+      ]
+    },
+    "recommend": [
+      "multimodal-rag",
+      "hybrid-rag"
+    ],
+    "avoid": [],
+    "score": 22,
+    "explanation": "Image, slide, and scanned content benefit from multimodal embeddings and caption or OCR indexing.",
+    "requiredExtras": [
+      "multimodal embeddings",
+      "OCR and caption pipeline",
+      "page and image coordinates"
+    ],
+    "warnings": [
+      "Validate that visual similarity maps to answer relevance."
+    ]
+  },
+  {
+    "id": "conversational",
+    "when": {
+      "contentTraits": [
+        "conversational"
+      ]
+    },
+    "recommend": [
+      "conversational-rag",
+      "hybrid-rag"
+    ],
+    "avoid": [],
+    "score": 24,
+    "explanation": "Follow-up questions need history-aware query rewriting while keeping conversational memory distinct from retrieved evidence.",
+    "requiredExtras": [
+      "session-scoped conversation state",
+      "history-aware query rewriting",
+      "turn-level citation handling"
+    ],
+    "warnings": [
+      "Do not carry conversation history across users, tenants, or sessions without an explicit policy."
+    ]
+  },
+  {
+    "id": "sql-structured",
+    "when": {
+      "contentTraits": [
+        "sql-structured"
+      ]
+    },
+    "recommend": [
+      "sql-structured-rag",
+      "router-rag",
+      "hybrid-rag"
+    ],
+    "avoid": [
+      "naive-rag"
+    ],
+    "score": 27,
+    "explanation": "Authoritative facts, filters, and aggregations in governed tables need validated read-only SQL rather than vector-only answer generation.",
+    "requiredExtras": [
+      "schema catalog",
+      "read-only SQL execution path",
+      "query validator",
+      "structured result provenance"
+    ],
+    "warnings": [
+      "Do not execute model-generated SQL without scope, permission, and cost controls."
+    ]
+  },
+  {
+    "id": "long-context",
+    "when": {
+      "contentTraits": [
+        "long-context"
+      ]
+    },
+    "recommend": [
+      "long-context-rag",
+      "contextual-retrieval-rag"
+    ],
+    "avoid": [],
+    "score": 25,
+    "explanation": "Questions needing broad within-document context benefit from passage packing and a long-context model, with retrieval retained for focus and provenance.",
+    "requiredExtras": [
+      "long-context model",
+      "passage packing policy",
+      "lost-in-the-middle evaluation set"
+    ],
+    "warnings": [
+      "Longer prompts can increase cost while still burying key evidence."
+    ]
+  },
+  {
+    "id": "multi-hop",
+    "when": {
+      "contentTraits": [
+        "multi-hop"
+      ]
+    },
+    "recommend": [
+      "multi-hop-rag",
+      "graph-rag",
+      "corrective-rag"
+    ],
+    "avoid": [
+      "naive-rag"
+    ],
+    "score": 32,
+    "explanation": "Questions that join evidence across sources need explicit decomposition, intermediate evidence checks, and answer verification.",
+    "requiredExtras": [
+      "query decomposition or planner",
+      "intermediate evidence store",
+      "step-level evidence evaluation",
+      "answer verifier"
+    ],
+    "warnings": [
+      "Track every intermediate retrieval step so unsupported chains can be diagnosed."
+    ]
+  },
+  {
+    "id": "ambiguous-chunks",
+    "when": {
+      "contentTraits": [
+        "ambiguous-chunks"
+      ]
+    },
+    "recommend": [
+      "contextual-retrieval-rag",
+      "parent-child-rag",
+      "hybrid-rag"
+    ],
+    "avoid": [],
+    "score": 26,
+    "explanation": "Chunks that lose their entity, date, section, or subject need document-level context added before indexing and reranking.",
+    "requiredExtras": [
+      "chunk contextualization step",
+      "document and section metadata",
+      "deduplication",
+      "context-sensitive retrieval evaluation"
+    ],
+    "warnings": [
+      "Contextual prefixes must be regenerated when source structure or metadata changes."
+    ]
+  },
+  {
+    "id": "query-ambiguity",
+    "when": {
+      "contentTraits": [
+        "query-ambiguity"
+      ]
+    },
+    "recommend": [
+      "rag-fusion",
+      "hybrid-rag"
+    ],
+    "avoid": [],
+    "score": 26,
+    "explanation": "Ambiguous wording and mixed terminology benefit from bounded query variants, reciprocal-rank fusion, and evidence deduplication.",
+    "requiredExtras": [
+      "query variant generator",
+      "variant budget",
+      "reciprocal rank fusion",
+      "evidence deduplication"
+    ],
+    "warnings": [
+      "Bound query expansion to prevent cost growth and topic drift."
+    ]
+  },
+  {
+    "id": "parallel-evidence",
+    "when": {
+      "contentTraits": [
+        "parallel-evidence"
+      ]
+    },
+    "recommend": [
+      "speculative-rag",
+      "corrective-rag"
+    ],
+    "avoid": [],
+    "score": 26,
+    "explanation": "High-value questions needing independent evidence views can use parallel drafts when a verifier selects or rejects unsupported results.",
+    "requiredExtras": [
+      "parallel draft workers",
+      "retrieved-evidence partitioner",
+      "draft verifier",
+      "cancellation and budget controls"
+    ],
+    "warnings": [
+      "Parallel drafts increase cost unless verification and cancellation are measured."
+    ]
+  },
+  {
+    "id": "multilingual-content",
+    "when": {
+      "contentTraits": [
+        "multilingual"
+      ]
+    },
+    "recommend": [
+      "rag-fusion",
+      "hybrid-rag",
+      "router-rag"
+    ],
+    "avoid": [],
+    "score": 20,
+    "explanation": "Multilingual corpora need language-aware query variants, multilingual embeddings, and evaluation by language rather than a single aggregate score.",
+    "requiredExtras": [
+      "language identification",
+      "multilingual embedding model",
+      "language-aware query variants",
+      "per-language evaluation set"
+    ],
+    "warnings": [
+      "Do not assume a strong language is representative of low-resource or mixed-script retrieval."
+    ]
+  },
+  {
+    "id": "citation-sensitive",
+    "when": {
+      "contentTraits": [
+        "citation-sensitive"
+      ]
+    },
+    "recommend": [
+      "contextual-retrieval-rag",
+      "parent-child-rag",
+      "hybrid-rag"
+    ],
+    "avoid": [],
+    "score": 20,
+    "explanation": "Answers that need verifiable citations require stable source anchors, supporting context, and claim-to-source checks.",
+    "requiredExtras": [
+      "stable source anchors",
+      "page or section metadata",
+      "claim-to-citation mapping",
+      "citation coverage evaluation"
+    ],
+    "warnings": [
+      "A retrieved citation is not sufficient unless it directly supports the associated claim."
+    ]
+  },
+  {
+    "id": "high-throughput",
+    "when": {
+      "contentTraits": [
+        "high-throughput"
+      ]
+    },
+    "recommend": [
+      "cache-aware-rag",
+      "adaptive-rag",
+      "hybrid-rag"
+    ],
+    "avoid": [],
+    "score": 20,
+    "explanation": "Sustained query volume needs cache-aware retrieval, bounded expensive paths, and capacity controls before scaling every query equally.",
+    "requiredExtras": [
+      "semantic cache",
+      "tenant-aware cache keys",
+      "throughput and tail-latency tracing",
+      "load-test workload"
+    ],
+    "warnings": [
+      "Report throughput alongside answer quality, errors, retries, and tail latency."
+    ]
   }
 ]

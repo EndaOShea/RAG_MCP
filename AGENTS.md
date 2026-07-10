@@ -50,6 +50,14 @@ Tests use Node’s built-in test runner with `node:test` and `node:assert/strict
 - Add tests for schema changes, rule behavior, and search/category coverage.
 - Always run `npm run validate:data` and `npm test` before finishing changes.
 
+## Adding Knowledge Entries
+
+Every curated entry needs `citations`, `confidence`, and `lastReviewed`. Costed sections also require a qualitative `costProfile` with `indexing`, `query`, `infra`, and `notes`; use only `low`, `medium`, or `high`, with no dollar figures. The costed sections are RAG patterns, chunking strategies, retrieval methods, embedding options, and vector databases.
+
+Evaluation metrics require `concernTags`, and retrieval methods require `traitTags`; keep those tags aligned with the controlled vocabularies used by the advisory selectors. RAG pattern `recommendedChunking` and `retrievalFit` values, plus decision rule `recommend` and `avoid` values, must reference real existing IDs.
+
+The `recommend_rag_architecture` tool advertises `contentTraits` from decision rule `when.contentTraits` values plus baseline traits. Keep rule traits stable and deliberate. Architecture hard-fit filtering should only exclude true incompatibilities such as above-maximum scale or local-only conflicts; below-minimum scale is a soft penalty so required security, freshness, or governance patterns can still surface for small corpora.
+
 ## Commit & Pull Request Guidelines
 
 This directory has no Git history, so no existing commit convention is available. Use concise imperative commits such as:

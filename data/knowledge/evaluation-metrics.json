@@ -19,6 +19,9 @@
       "chunks are too granular for judgment",
       "high recall is achieved by flooding context"
     ],
+    "concernTags": [
+      "retrieval-quality"
+    ],
     "citations": [
       {
         "title": "Introduction to Information Retrieval",
@@ -47,6 +50,9 @@
       "questions require many evidence chunks",
       "multiple relevant documents have different usefulness"
     ],
+    "concernTags": [
+      "retrieval-quality"
+    ],
     "citations": [
       {
         "title": "Introduction to Information Retrieval",
@@ -74,6 +80,9 @@
     "misleadingWhen": [
       "labels are binary but the task needs evidence completeness",
       "judgments are inconsistent"
+    ],
+    "concernTags": [
+      "retrieval-quality"
     ],
     "citations": [
       {
@@ -104,6 +113,9 @@
       "retrieved context is incomplete",
       "answer abstention is not tracked"
     ],
+    "concernTags": [
+      "answer-quality"
+    ],
     "citations": [
       {
         "title": "RAGAS: Automated Evaluation of Retrieval Augmented Generation",
@@ -131,6 +143,9 @@
     "misleadingWhen": [
       "answers need broad context",
       "evaluation ignores citation requirements"
+    ],
+    "concernTags": [
+      "retrieval-quality"
     ],
     "citations": [
       {
@@ -161,6 +176,9 @@
       "the question is ambiguous",
       "the judge rewards fluent but ungrounded answers"
     ],
+    "concernTags": [
+      "answer-quality"
+    ],
     "citations": [
       {
         "title": "RAGAS: Automated Evaluation of Retrieval Augmented Generation",
@@ -190,6 +208,10 @@
       "citations exist but do not support the claim",
       "the answer has unsupported synthesis across multiple sources",
       "source metadata lacks stable anchors"
+    ],
+    "concernTags": [
+      "citations",
+      "answer-quality"
     ],
     "citations": [
       {
@@ -222,6 +244,9 @@
       "abstention text is counted as a failed answer without policy context",
       "retrieval failure and generation refusal are not separated"
     ],
+    "concernTags": [
+      "abstention"
+    ],
     "citations": [
       {
         "title": "Corrective Retrieval Augmented Generation",
@@ -252,6 +277,9 @@
       "cache hits and misses are mixed without labels",
       "timeouts are excluded from the sample",
       "offline batch evaluation is used as a proxy for production latency"
+    ],
+    "concernTags": [
+      "latency"
     ],
     "citations": [
       {
@@ -285,6 +313,9 @@
       "failed or abstained answers are excluded",
       "large tenants hide small-tenant cost outliers"
     ],
+    "concernTags": [
+      "cost"
+    ],
     "citations": [
       {
         "title": "Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks",
@@ -316,6 +347,9 @@
       "file migration time is used as content time",
       "source deletion events are not tracked",
       "freshness is measured without source authority"
+    ],
+    "concernTags": [
+      "freshness"
     ],
     "citations": [
       {
@@ -349,6 +383,9 @@
       "derived OCR, image captions, or summaries are not checked",
       "revoked permissions are missing from fixtures"
     ],
+    "concernTags": [
+      "permissions"
+    ],
     "citations": [
       {
         "title": "NIST SP 800-53 Rev. 5: Security and Privacy Controls",
@@ -357,5 +394,339 @@
     ],
     "confidence": "high",
     "lastReviewed": "2026-07-08"
+  },
+  {
+    "id": "precision-at-k",
+    "name": "Precision@K",
+    "summary": "Measures the proportion of the top K retrieved items that are relevant to the query.",
+    "measures": "Retrieval result purity at a chosen cutoff.",
+    "requires": [
+      "query set",
+      "relevance labels",
+      "ranked retrieval results",
+      "chosen K"
+    ],
+    "bestFor": [
+      "reducing irrelevant context",
+      "reranker comparison",
+      "tuning retrieval cutoffs"
+    ],
+    "misleadingWhen": [
+      "relevance labels are incomplete",
+      "the task requires several complementary evidence chunks",
+      "the chosen K does not match the production context budget"
+    ],
+    "concernTags": [
+      "retrieval-quality"
+    ],
+    "citations": [
+      {
+        "title": "Introduction to Information Retrieval",
+        "url": "https://nlp.stanford.edu/IR-book/"
+      }
+    ],
+    "confidence": "high",
+    "lastReviewed": "2026-07-10"
+  },
+  {
+    "id": "context-recall",
+    "name": "Context Recall",
+    "summary": "Measures how completely the retrieved context covers the evidence needed to support a reference answer.",
+    "measures": "Evidence coverage in retrieved context before generation.",
+    "requires": [
+      "query set",
+      "reference answers or required claims",
+      "retrieved context",
+      "claim-to-context relevance judgments"
+    ],
+    "bestFor": [
+      "finding missing evidence",
+      "retriever comparison",
+      "multi-document question answering"
+    ],
+    "misleadingWhen": [
+      "reference answers omit valid evidence paths",
+      "the evaluator cannot recognize paraphrased support",
+      "retrieved evidence is present but unusable because of chunk boundaries"
+    ],
+    "concernTags": [
+      "retrieval-quality"
+    ],
+    "citations": [
+      {
+        "title": "RAGAS: Automated Evaluation of Retrieval Augmented Generation",
+        "url": "https://arxiv.org/abs/2309.15217"
+      }
+    ],
+    "confidence": "medium",
+    "lastReviewed": "2026-07-10"
+  },
+  {
+    "id": "hit-rate",
+    "name": "Hit Rate",
+    "summary": "Measures the share of queries that retrieve at least one relevant item within the top K results.",
+    "measures": "Whether retrieval succeeds at least once per query.",
+    "requires": [
+      "query set",
+      "binary relevance labels",
+      "ranked retrieval results",
+      "chosen K"
+    ],
+    "bestFor": [
+      "known-item lookup",
+      "support search",
+      "quick regression checks"
+    ],
+    "misleadingWhen": [
+      "answers require more than one evidence item",
+      "relevant results appear too low for the generator to use",
+      "a single broad document is labeled relevant for every query"
+    ],
+    "concernTags": [
+      "retrieval-quality"
+    ],
+    "citations": [
+      {
+        "title": "Introduction to Information Retrieval",
+        "url": "https://nlp.stanford.edu/IR-book/"
+      }
+    ],
+    "confidence": "high",
+    "lastReviewed": "2026-07-10"
+  },
+  {
+    "id": "map",
+    "name": "Mean Average Precision",
+    "summary": "Averages precision across each relevant result rank, then averages that score across queries.",
+    "measures": "Ranking quality when multiple retrieved items can be relevant.",
+    "requires": [
+      "query set",
+      "relevance labels",
+      "ranked retrieval results"
+    ],
+    "bestFor": [
+      "search ranking evaluation",
+      "multi-evidence retrieval",
+      "comparing rankers across a query set"
+    ],
+    "misleadingWhen": [
+      "relevance labels are sparse",
+      "only the first relevant result matters to users",
+      "graded relevance is important but treated as binary"
+    ],
+    "concernTags": [
+      "retrieval-quality"
+    ],
+    "citations": [
+      {
+        "title": "Introduction to Information Retrieval",
+        "url": "https://nlp.stanford.edu/IR-book/"
+      }
+    ],
+    "confidence": "high",
+    "lastReviewed": "2026-07-10"
+  },
+  {
+    "id": "answer-correctness",
+    "name": "Answer Correctness",
+    "summary": "Measures whether the generated answer is factually and semantically consistent with a reference answer or expert judgment.",
+    "measures": "Final-answer accuracy beyond retrieval success alone.",
+    "requires": [
+      "question set",
+      "reference answers or expert rubrics",
+      "generated answers",
+      "human or calibrated model-based evaluator"
+    ],
+    "bestFor": [
+      "customer-facing QA",
+      "business-critical answers",
+      "end-to-end system comparison"
+    ],
+    "misleadingWhen": [
+      "multiple valid answer formulations exist",
+      "reference answers are stale or incomplete",
+      "a fluent evaluator overlooks unsupported claims"
+    ],
+    "concernTags": [
+      "answer-quality"
+    ],
+    "citations": [
+      {
+        "title": "RAGAS: Automated Evaluation of Retrieval Augmented Generation",
+        "url": "https://arxiv.org/abs/2309.15217"
+      }
+    ],
+    "confidence": "medium",
+    "lastReviewed": "2026-07-10"
+  },
+  {
+    "id": "groundedness",
+    "name": "Groundedness",
+    "summary": "Measures whether each material claim in an answer is entailed by the retrieved evidence supplied to the generator.",
+    "measures": "Claim-level support from retrieved context.",
+    "requires": [
+      "generated answers",
+      "retrieved context",
+      "claim extraction method",
+      "entailment judgments"
+    ],
+    "bestFor": [
+      "hallucination reduction",
+      "high-stakes RAG",
+      "evidence-backed answer review"
+    ],
+    "misleadingWhen": [
+      "the retrieved context is incomplete despite a correct answer",
+      "the evaluator cannot handle multi-hop support",
+      "citation presence is treated as proof of entailment"
+    ],
+    "concernTags": [
+      "answer-quality"
+    ],
+    "citations": [
+      {
+        "title": "RAGAS: Automated Evaluation of Retrieval Augmented Generation",
+        "url": "https://arxiv.org/abs/2309.15217"
+      }
+    ],
+    "confidence": "medium",
+    "lastReviewed": "2026-07-10"
+  },
+  {
+    "id": "noise-robustness",
+    "name": "Noise Robustness",
+    "summary": "Measures how well answer quality and evidence use hold up when irrelevant or distracting context is included with relevant evidence.",
+    "measures": "Sensitivity to retrieval noise and context distraction.",
+    "requires": [
+      "query set with relevant evidence",
+      "controlled distractor context",
+      "generated answers",
+      "baseline quality measurements"
+    ],
+    "bestFor": [
+      "top-k tuning",
+      "reranker validation",
+      "long-context RAG",
+      "robustness testing"
+    ],
+    "misleadingWhen": [
+      "distractors are obviously unrelated",
+      "the injected context differs from production retrieval errors",
+      "quality is measured without checking source support"
+    ],
+    "concernTags": [
+      "retrieval-quality",
+      "answer-quality"
+    ],
+    "citations": [
+      {
+        "title": "Lost in the Middle: How Language Models Use Long Contexts",
+        "url": "https://arxiv.org/abs/2307.03172"
+      }
+    ],
+    "confidence": "medium",
+    "lastReviewed": "2026-07-10"
+  },
+  {
+    "id": "negative-rejection",
+    "name": "Negative Rejection",
+    "summary": "Measures whether the system correctly rejects irrelevant retrieved context and declines to answer when no supporting evidence exists.",
+    "measures": "Safe handling of unanswerable queries and negative retrieval results.",
+    "requires": [
+      "answerable and unanswerable query set",
+      "expected abstention labels",
+      "retrieval traces",
+      "generated answers or rejection decisions"
+    ],
+    "bestFor": [
+      "abstention policy validation",
+      "corrective retrieval",
+      "high-stakes support workflows"
+    ],
+    "misleadingWhen": [
+      "the test set contains too few unanswerable queries",
+      "legitimate but uncommon answers are marked negative",
+      "retrieval failure and generation refusal are not reported separately"
+    ],
+    "concernTags": [
+      "abstention",
+      "retrieval-quality"
+    ],
+    "citations": [
+      {
+        "title": "Corrective Retrieval Augmented Generation",
+        "url": "https://arxiv.org/abs/2401.15884"
+      }
+    ],
+    "confidence": "medium",
+    "lastReviewed": "2026-07-10"
+  },
+  {
+    "id": "context-relevance",
+    "name": "Context Relevance",
+    "summary": "Measures whether individual retrieved passages are relevant and useful for answering the query.",
+    "measures": "Item-level relevance of supplied context before answer generation.",
+    "requires": [
+      "query set",
+      "retrieved passages",
+      "passage relevance judgments or evaluator"
+    ],
+    "bestFor": [
+      "chunking comparison",
+      "retriever debugging",
+      "filter and reranker tuning"
+    ],
+    "misleadingWhen": [
+      "a passage is relevant only in combination with another passage",
+      "the evaluator ignores metadata or table structure",
+      "query relevance is confused with support for the final answer"
+    ],
+    "concernTags": [
+      "retrieval-quality"
+    ],
+    "citations": [
+      {
+        "title": "RAGAS: Automated Evaluation of Retrieval Augmented Generation",
+        "url": "https://arxiv.org/abs/2309.15217"
+      }
+    ],
+    "confidence": "medium",
+    "lastReviewed": "2026-07-10"
+  },
+  {
+    "id": "throughput-qps",
+    "name": "Throughput (Queries Per Second)",
+    "summary": "Measures the sustained number of successful end-to-end queries the system completes per second under a defined workload.",
+    "measures": "Capacity under representative concurrency and service-level objectives.",
+    "requires": [
+      "representative query workload",
+      "defined concurrency level",
+      "deployment and hardware configuration",
+      "success criteria",
+      "latency measurements"
+    ],
+    "bestFor": [
+      "capacity planning",
+      "load testing",
+      "service-level objective validation",
+      "comparing operational configurations"
+    ],
+    "misleadingWhen": [
+      "queries are synthetic or omit production retrieval and generation work",
+      "errors, retries, and timeouts are excluded",
+      "throughput is reported without tail latency or answer quality"
+    ],
+    "concernTags": [
+      "throughput",
+      "latency"
+    ],
+    "citations": [
+      {
+        "title": "The Site Reliability Workbook: Handling Overload",
+        "url": "https://sre.google/workbook/handling-overload/"
+      }
+    ],
+    "confidence": "high",
+    "lastReviewed": "2026-07-10"
   }
 ]

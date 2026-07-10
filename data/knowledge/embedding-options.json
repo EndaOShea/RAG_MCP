@@ -21,6 +21,12 @@
       "quality varies by domain",
       "multilingual quality may be uneven"
     ],
+    "costProfile": {
+      "indexing": "low",
+      "query": "low",
+      "infra": "low",
+      "notes": "Runs locally with compact vectors and no hosted API dependency."
+    },
     "citations": [
       {
         "title": "MTEB: Massive Text Embedding Benchmark",
@@ -54,6 +60,12 @@
       "privacy review needed",
       "cost scales with ingestion and query volume"
     ],
+    "costProfile": {
+      "indexing": "medium",
+      "query": "medium",
+      "infra": "low",
+      "notes": "Hosted API calls dominate ingest and query embedding cost without local model infrastructure."
+    },
     "citations": [
       {
         "title": "OpenAI Embeddings Documentation",
@@ -86,6 +98,12 @@
       "fixed-size chunks hurt retrieval",
       "identifier exact match still needs BM25"
     ],
+    "costProfile": {
+      "indexing": "medium",
+      "query": "medium",
+      "infra": "low",
+      "notes": "Code-aware models and AST-aligned chunks add moderate ingest and query embedding cost."
+    },
     "citations": [
       {
         "title": "CodeBERT: A Pre-Trained Model for Programming and Natural Languages",
@@ -120,6 +138,12 @@
       "visual similarity is not the same as answer relevance",
       "captions may outperform image vectors for text-heavy figures"
     ],
+    "costProfile": {
+      "indexing": "high",
+      "query": "medium",
+      "infra": "medium",
+      "notes": "Image/text embedding often needs GPU or hosted models and richer ingest artifacts."
+    },
     "citations": [
       {
         "title": "Learning Transferable Visual Models From Natural Language Supervision",
@@ -154,6 +178,12 @@
       "citations still need page or paragraph anchors",
       "mixing long and short vectors may need separate indexes"
     ],
+    "costProfile": {
+      "indexing": "medium",
+      "query": "medium",
+      "infra": "medium",
+      "notes": "Longer inputs increase embedding latency and memory requirements."
+    },
     "citations": [
       {
         "title": "MTEB: Massive Text Embedding Benchmark",
@@ -187,6 +217,12 @@
       "not a replacement for permissions or metadata filters",
       "quality depends on tokenizer and domain fit"
     ],
+    "costProfile": {
+      "indexing": "medium",
+      "query": "low",
+      "infra": "low",
+      "notes": "Sparse model inference adds ingest cost, while retrieval remains efficient."
+    },
     "citations": [
       {
         "title": "SPLADE: Sparse Lexical and Expansion Model for First Stage Ranking",
@@ -195,5 +231,279 @@
     ],
     "confidence": "medium",
     "lastReviewed": "2026-07-08"
+  },
+  {
+    "id": "instruction-tuned",
+    "name": "Instruction-Tuned Text Embeddings",
+    "summary": "Text embedding models trained to condition on task instructions, improving retrieval when queries and documents need task-specific framing.",
+    "modality": [
+      "text"
+    ],
+    "localSupport": "partial",
+    "multilingualSupport": "partial",
+    "licenseNotes": "Review the specific model family license and instruction-training data terms before business use.",
+    "dimensionNotes": "Dimensions vary by model; keep instruction-tuned collections separate from non-instruction embeddings.",
+    "contextNotes": "Use consistent query and document instructions, otherwise embeddings can drift between sides of retrieval.",
+    "hardwareNotes": "Local support depends on model size; hosted variants remove GPU needs but add provider dependency.",
+    "bestFor": [
+      "task-specific retrieval",
+      "question answering",
+      "domain-specific query/document formatting",
+      "code or document search with explicit instructions"
+    ],
+    "cautions": [
+      "prompt templates become part of the retrieval contract",
+      "mixing instruction formats can reduce recall",
+      "may underperform simpler models without task tuning"
+    ],
+    "costProfile": {
+      "indexing": "medium",
+      "query": "medium",
+      "infra": "low",
+      "notes": "Instruction formatting and larger model choices can add moderate embedding cost without special infrastructure."
+    },
+    "citations": [
+      {
+        "title": "One Embedder, Any Task: Instruction-Finetuned Text Embeddings",
+        "url": "https://arxiv.org/abs/2212.09741"
+      }
+    ],
+    "confidence": "high",
+    "lastReviewed": "2026-07-09"
+  },
+  {
+    "id": "matryoshka",
+    "name": "Matryoshka Embeddings",
+    "summary": "Embeddings trained so prefixes of the vector remain useful, allowing dimension truncation to trade retrieval quality for storage and speed.",
+    "modality": [
+      "text"
+    ],
+    "localSupport": "partial",
+    "multilingualSupport": "partial",
+    "licenseNotes": "Provider and model licenses vary; document the chosen dimension because it affects benchmark comparability.",
+    "dimensionNotes": "Supports nested dimensions where shorter prefixes can be indexed for cheaper retrieval or compatibility with vector-store limits.",
+    "contextNotes": "Benchmark at the exact truncated dimension planned for production; quality is not guaranteed across all domains.",
+    "hardwareNotes": "Lower dimensions reduce vector memory and ANN cost; embedding model inference cost depends on the base model.",
+    "bestFor": [
+      "storage-constrained indexes",
+      "dimension-limited vector databases",
+      "cost-quality tradeoff experiments",
+      "multi-tier retrieval"
+    ],
+    "cautions": [
+      "changing dimensions requires rebuilding or separating indexes",
+      "aggressive truncation can hurt domain-specific recall",
+      "not all embedding models are trained for safe truncation"
+    ],
+    "costProfile": {
+      "indexing": "medium",
+      "query": "low",
+      "infra": "low",
+      "notes": "Base embedding cost remains, but shorter stored vectors lower standing memory and retrieval footprint."
+    },
+    "citations": [
+      {
+        "title": "Matryoshka Representation Learning",
+        "url": "https://arxiv.org/abs/2205.13147"
+      }
+    ],
+    "confidence": "high",
+    "lastReviewed": "2026-07-09"
+  },
+  {
+    "id": "dedicated-multilingual",
+    "name": "Dedicated Multilingual Embeddings",
+    "summary": "Embedding models trained specifically for cross-lingual semantic alignment so queries and documents in different languages can retrieve each other.",
+    "modality": [
+      "text"
+    ],
+    "localSupport": "partial",
+    "multilingualSupport": "yes",
+    "licenseNotes": "Open multilingual models and hosted variants have different commercial and data-use terms.",
+    "dimensionNotes": "Dimensions vary by model size; store language metadata so evaluation can be sliced by language and script.",
+    "contextNotes": "Pair with language-aware chunking and evaluation sets because translated, code-switched, and low-resource content behave differently.",
+    "hardwareNotes": "Small and base models can run locally; large multilingual models may need GPU for practical ingestion throughput.",
+    "bestFor": [
+      "cross-lingual search",
+      "multilingual support portals",
+      "translation-free retrieval",
+      "global policy and product documentation"
+    ],
+    "cautions": [
+      "quality differs by language and script",
+      "domain terms may still need lexical or glossary support",
+      "language detection and metadata filters remain important"
+    ],
+    "costProfile": {
+      "indexing": "medium",
+      "query": "medium",
+      "infra": "low",
+      "notes": "Multilingual models are often larger than small local English models, but do not require special serving infrastructure."
+    },
+    "citations": [
+      {
+        "title": "Multilingual E5 Text Embeddings: A Technical Report",
+        "url": "https://arxiv.org/abs/2402.05672"
+      }
+    ],
+    "confidence": "high",
+    "lastReviewed": "2026-07-09"
+  },
+  {
+    "id": "domain-specialized",
+    "name": "Domain-Specialized Embeddings",
+    "summary": "Embedding models adapted for a specific domain such as scientific literature, medicine, finance, legal text, or enterprise terminology.",
+    "modality": [
+      "text"
+    ],
+    "localSupport": "partial",
+    "multilingualSupport": "partial",
+    "licenseNotes": "Domain datasets and fine-tuned model licenses need review, especially for regulated or proprietary corpora.",
+    "dimensionNotes": "Dimensions follow the chosen base model or fine-tuned checkpoint; avoid mixing with general embeddings in one collection.",
+    "contextNotes": "Use when domain terminology is central; keep a general fallback for broad user wording and out-of-domain questions.",
+    "hardwareNotes": "Local feasibility depends on model size and whether fine-tuning or only inference is required.",
+    "bestFor": [
+      "scientific papers",
+      "medical or legal corpora",
+      "financial research",
+      "enterprise terminology"
+    ],
+    "cautions": [
+      "can overfit domain phrasing",
+      "may lose performance on general language",
+      "requires domain-specific evaluation data"
+    ],
+    "costProfile": {
+      "indexing": "medium",
+      "query": "medium",
+      "infra": "low",
+      "notes": "Model selection or fine-tuning adds setup cost; serving cost depends on the adapted model size."
+    },
+    "citations": [
+      {
+        "title": "SPECTER: Document-level Representation Learning using Citation-informed Transformers",
+        "url": "https://arxiv.org/abs/2004.07180"
+      }
+    ],
+    "confidence": "medium",
+    "lastReviewed": "2026-07-09"
+  },
+  {
+    "id": "binary-quantized",
+    "name": "Binary-Quantized Embeddings",
+    "summary": "Embeddings stored as binary vectors or retrieved through binary prefiltering to cut memory and speed up approximate retrieval.",
+    "modality": [
+      "text"
+    ],
+    "localSupport": "yes",
+    "multilingualSupport": "partial",
+    "licenseNotes": "Quantization support depends on the embedding library and underlying model license.",
+    "dimensionNotes": "Binary packing can sharply reduce storage, but production indexes should retain enough information for reranking or rescoring when quality matters.",
+    "contextNotes": "Use as a first-stage retrieval or storage optimization; compare recall against float embeddings on real queries.",
+    "hardwareNotes": "CPU retrieval is attractive because compact binary vectors reduce memory bandwidth pressure.",
+    "bestFor": [
+      "edge or local RAG",
+      "large low-cost indexes",
+      "first-stage candidate generation",
+      "memory-constrained deployments"
+    ],
+    "cautions": [
+      "lower precision can reduce recall",
+      "often needs float-vector rescoring",
+      "not every vector database supports binary indexing"
+    ],
+    "costProfile": {
+      "indexing": "medium",
+      "query": "low",
+      "infra": "low",
+      "notes": "Quantization adds an indexing step but substantially lowers storage and query memory costs."
+    },
+    "citations": [
+      {
+        "title": "Sentence Transformers Embedding Quantization",
+        "url": "https://sbert.net/examples/sentence_transformer/applications/embedding-quantization/README.html"
+      }
+    ],
+    "confidence": "medium",
+    "lastReviewed": "2026-07-09"
+  },
+  {
+    "id": "hosted-large-api",
+    "name": "Hosted Large API Embeddings",
+    "summary": "High-capacity hosted embedding models with strong general quality, elastic throughput, and provider-managed infrastructure.",
+    "modality": [
+      "text",
+      "code"
+    ],
+    "localSupport": "no",
+    "multilingualSupport": "yes",
+    "licenseNotes": "Provider terms, data retention, regional processing, and business privacy requirements govern suitability.",
+    "dimensionNotes": "Some hosted large models support configurable dimensions; pin model name and output dimension in collection metadata.",
+    "contextNotes": "Use for high-quality general retrieval, but still benchmark chunking, reranking, and exact-term fallback.",
+    "hardwareNotes": "No local accelerator is needed, but network latency, quotas, batching, and provider availability are operational dependencies.",
+    "bestFor": [
+      "managed production RAG",
+      "high-quality general retrieval",
+      "multilingual business apps",
+      "teams avoiding model operations"
+    ],
+    "cautions": [
+      "privacy and vendor dependency review required",
+      "cost scales with indexing and query volume",
+      "model upgrades require dimension and quality regression tests"
+    ],
+    "costProfile": {
+      "indexing": "high",
+      "query": "medium",
+      "infra": "low",
+      "notes": "Hosted API usage can dominate ingest cost for large corpora while removing local model infrastructure."
+    },
+    "citations": [
+      {
+        "title": "OpenAI Vector Embeddings Guide",
+        "url": "https://platform.openai.com/docs/guides/embeddings"
+      }
+    ],
+    "confidence": "high",
+    "lastReviewed": "2026-07-09"
+  },
+  {
+    "id": "image-only",
+    "name": "Image-Only Embeddings",
+    "summary": "Vision embedding models used for image-to-image similarity, visual clustering, deduplication, or visual candidate retrieval without text as the primary query.",
+    "modality": [
+      "image"
+    ],
+    "localSupport": "partial",
+    "multilingualSupport": "no",
+    "licenseNotes": "Vision model licenses and rights to index image content must be checked before commercial deployment.",
+    "dimensionNotes": "Use a separate image collection unless the model is explicitly aligned with text embeddings.",
+    "contextNotes": "Pair with OCR, captions, page coordinates, and text retrieval when answers need grounded natural-language evidence.",
+    "hardwareNotes": "GPU improves image ingestion throughput; CPU can be acceptable for small batches or offline indexing.",
+    "bestFor": [
+      "visual deduplication",
+      "diagram and photo similarity",
+      "image-heavy archives",
+      "visual clustering"
+    ],
+    "cautions": [
+      "visual similarity may not imply answer relevance",
+      "text-heavy images still need OCR",
+      "cross-modal text search needs a multimodal model instead"
+    ],
+    "costProfile": {
+      "indexing": "high",
+      "query": "medium",
+      "infra": "medium",
+      "notes": "Image preprocessing and vision model inference are heavier than text-only embeddings and often benefit from GPU."
+    },
+    "citations": [
+      {
+        "title": "Learning Transferable Visual Models From Natural Language Supervision",
+        "url": "https://arxiv.org/abs/2103.00020"
+      }
+    ],
+    "confidence": "medium",
+    "lastReviewed": "2026-07-09"
   }
 ]

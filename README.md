@@ -49,24 +49,24 @@ The knowledge base is versioned by the manifest in `data/knowledge.json`. Each t
 
 Current sections:
 
-- `data/knowledge/rag-patterns/basic.json` and `data/knowledge/rag-patterns/advanced.json`: RAG architectures such as naive, hybrid, GraphRAG, adaptive, federated, self-checking, and cache-aware RAG.
-- `data/knowledge/chunking-strategies.json`: chunking approaches such as recursive, parent-child, table-aware, image-aware, sentence-window, and document-aware chunking.
-- `data/knowledge/processors/documents.json` and `data/knowledge/processors/structured.json`: processing guidance for PDFs, scanned documents, email/tickets, API JSON, slide decks, DOCX, wiki/workspace pages, logs, and chat transcripts.
-- `data/knowledge/retrieval-methods.json`: retrieval techniques such as BM25, dense vectors, reranking, RRF, metadata filtering, semantic caching, fielded search, temporal retrieval, graph traversal, and late interaction.
-- `data/knowledge/embedding-options.json`: embedding model families by modality, locality, multilingual support, and operational cautions.
-- `data/knowledge/vector-databases.json`: vector store capabilities, deployment modes, and operational tradeoffs.
-- `data/knowledge/evaluation-metrics.json`: retrieval, answer quality, citation, abstention, latency, cost, freshness, and permission-leakage metrics.
-- `data/knowledge/scale-bands.json`: recommended architecture and infrastructure defaults by corpus scale.
-- `data/knowledge/modality-guides.json`: modality guidance for images, tables, pages/paragraphs, audio/video, and structured records.
-- `data/knowledge/problem-guides.json`: symptom-driven diagnostics for hallucinations, retrieval misses, stale answers, permissions, latency, cost, and citation quality.
-- `data/knowledge/decision-rules.json`: deterministic recommendation rules that connect workload traits to RAG patterns and required extras.
+- `data/knowledge/rag-patterns/basic.json` and `data/knowledge/rag-patterns/advanced.json`: 23 architectures including naive, hybrid, GraphRAG, multimodal, long-context, contextual-retrieval, conversational, SQL/structured, multi-hop, speculative, RAG Fusion, adaptive, federated, self-checking, and cache-aware RAG.
+- `data/knowledge/chunking-strategies.json`: chunking approaches such as recursive, parent-child, semantic, late, layout-aware, propositional, page-based, table-aware, image-aware, sentence-window, and document-aware chunking.
+- `data/knowledge/processors/documents.json` and `data/knowledge/processors/structured.json`: processing guidance for 21 source formats, including PDFs and scans; HTML/Markdown; spreadsheets and CSV; codebases and Jupyter notebooks; email, tickets, and chat; API JSON and XML; slide decks, wikis, and logs; audio, video, and image documents; and academic, legal, and financial reports.
+- `data/knowledge/retrieval-methods.json`: 26 techniques including BM25, dense vectors, reranking, RRF, metadata filtering, semantic caching, fielded search, temporal retrieval, graph traversal, late interaction, self-query, auto-merging, contextual compression, step-back retrieval, query expansion, ensemble retrieval, small-to-big retrieval, listwise reranking, and active retrieval.
+- `data/knowledge/embedding-options.json`: embedding model families by modality, locality, multilingual support, operational cautions, Matryoshka representations, quantization, and hosted large-model APIs.
+- `data/knowledge/vector-databases.json`: 18 vector stores—including FAISS, Qdrant, Pinecone, Redis, MongoDB Atlas Vector Search, Azure AI Search, Vespa, turbopuffer, sqlite-vec, Typesense, SingleStore, and ClickHouse—compared by deployment, filtering, hybrid retrieval, indexing, and operational tradeoffs.
+- `data/knowledge/evaluation-metrics.json`: 22 metrics covering retrieval quality (Recall@K, Precision@K, MRR, nDCG, MAP, hit rate, and context quality), answer quality (faithfulness, groundedness, relevance, and correctness), citations, abstention and negative rejection, noise robustness, latency, throughput, cost, freshness, and permission leakage.
+- `data/knowledge/scale-bands.json`: seven architecture and infrastructure defaults for a single document, tiny local and offline-local deployments, small business, mid-market, large enterprise, and web-scale corpora.
+- `data/knowledge/modality-guides.json`: nine modality guides for images, tables, pages/paragraphs, audio/video, structured records, code, mathematical formulas, charts/diagrams, and time series.
+- `data/knowledge/problem-guides.json`: symptom-driven diagnostics for hallucinations, retrieval and chunk-boundary misses, long-context failures, multilingual retrieval, embedding drift, source conflicts, indirect prompt injection, numeric aggregation, multi-hop reasoning, stale answers, permissions, latency, cost, citation quality, and over-retrieval noise.
+- `data/knowledge/decision-rules.json`: 30 deterministic recommendation rules that connect workload traits—such as multimodal, conversational, SQL/structured, long-context, and multi-hop requirements—to RAG patterns and required extras.
 
 Runtime behavior is read-only and deterministic.
 
 ## MCP Tools
 
-- `recommend_rag_architecture`: ranked RAG recommendations with scores, reasons, warnings, required extras, chunking, and retrieval guidance.
-- `compare_rag_patterns`: compare selected RAG patterns or all known patterns.
+- `recommend_rag_architecture`: fit-first advisory output with `primary`, `alternatives`, and `excluded` candidates, including pros/cons, scores, cost profiles, warnings, required extras, chunking, retrieval, embeddings, vector DBs, and evaluation guidance. Inputs include latency budget, cost sensitivity, query volume, multilingual, modalities, and update frequency. Hard exclusions are reserved for true incompatibilities such as above-maximum scale or local-only conflicts; below-minimum scale is a soft ranking penalty so required security, freshness, and governance patterns can still surface for small corpora.
+- `compare_rag_patterns`: compare selected RAG patterns or all known patterns, including strengths, weaknesses, and qualitative cost profiles.
 - `get_rag_pattern`: fetch one full RAG pattern entry.
 - `recommend_chunking`: recommend chunking strategies for file/content traits.
 - `document_processing_guide`: parsing and metadata guidance by document format.
@@ -74,7 +74,7 @@ Runtime behavior is read-only and deterministic.
 - `compare_vector_databases`: compare vector DB deployment, filtering, hybrid search, indexing, and operations fit.
 - `recommend_embedding_model_type`: recommend embedding model families for modality, locality, multilingual, and cost constraints.
 - `recommend_vector_database`: recommend vector DB options for scale, deployment, filtering, hybrid search, and quantization needs.
-- `rag_evaluation_plan`: build an evaluation plan with quality, retrieval, latency, cost, freshness, and permission metrics.
+- `rag_evaluation_plan`: build a tag-selected evaluation plan spanning answer and retrieval quality, abstention, latency, throughput, cost, freshness, permissions, and citations.
 - `ingestion_pipeline_guide`: combine processor, chunking, retrieval, and evaluation guidance for a source mix.
 - `search_rag_knowledge`: keyword/filter search across all curated sections.
 - `get_rag_section`: fetch entries from a top-level section.
@@ -253,6 +253,10 @@ Use the existing section file that owns the concept:
 
 Keep IDs lowercase and stable, using hyphenated IDs for ordinary entries and the source format name for document processors. RAG pattern fields that reference other entries must use real IDs:
 
+Costed sections must include a qualitative `costProfile` with `indexing`, `query`, `infra`, and `notes`; use `low`, `medium`, or `high`, never dollar figures. RAG patterns, chunking strategies, retrieval methods, embedding options, and vector databases are costed. Retrieval methods also need `traitTags`, and evaluation metrics need `concernTags`, because advisory selectors use those tags instead of hardcoded ID lists.
+
+The `recommend_rag_architecture` tool advertises its `contentTraits` vocabulary from the active decision rules plus the baseline advisory traits. When adding or changing a rule, make sure the rule's `when.contentTraits` values are intentional because MCP clients will see them in the tool description.
+
 ```json
 {
   "id": "example-rag",
@@ -293,7 +297,7 @@ Initialize first with an MCP client. Then call:
 }
 ```
 
-Expected top recommendations for that shape are Hybrid RAG and Parent-Child RAG, with PDF parsing, page metadata, table extraction, BM25, dense retrieval, and optional reranking guidance.
+Expected advisory output has `primary` set to Hybrid RAG and `alternatives` including Parent-Child RAG. The response also includes PDF parsing, page metadata, table extraction, BM25, dense retrieval, and optional reranking guidance. Architectures above their maximum scale or incompatible with hard constraints appear in `excluded`; patterns that merely target larger corpora stay eligible with a lower score.
 
 ## Project Layout
 

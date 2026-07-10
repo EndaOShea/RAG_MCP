@@ -25,6 +25,12 @@
       "Own backup and metadata store separately.",
       "Good fit when you want library-level control."
     ],
+    "costProfile": {
+      "indexing": "low",
+      "query": "low",
+      "infra": "low",
+      "notes": "Library-level; runs in-process with no managed service, but you operate persistence yourself."
+    },
     "citations": [
       {
         "title": "FAISS Documentation",
@@ -60,6 +66,12 @@
       "Works well as a dedicated VPS service.",
       "Use payload indexes for frequent filters."
     ],
+    "costProfile": {
+      "indexing": "medium",
+      "query": "medium",
+      "infra": "medium",
+      "notes": "Dedicated service with payload indexes and optional managed deployment."
+    },
     "citations": [
       {
         "title": "Qdrant Documentation",
@@ -96,6 +108,12 @@
       "Good default when relational metadata and vectors must stay together.",
       "Use HNSW or IVFFlat indexes after enough data exists."
     ],
+    "costProfile": {
+      "indexing": "low",
+      "query": "medium",
+      "infra": "medium",
+      "notes": "Uses PostgreSQL infrastructure; vector indexes add operational tuning but avoid a separate vector platform."
+    },
     "citations": [
       {
         "title": "pgvector README",
@@ -131,6 +149,12 @@
       "Use when scale and separation justify running a dedicated vector platform.",
       "Plan monitoring, compaction, backups, and schema governance."
     ],
+    "costProfile": {
+      "indexing": "medium",
+      "query": "medium",
+      "infra": "high",
+      "notes": "Distributed vector serving and managed options carry higher standing infrastructure cost."
+    },
     "citations": [
       {
         "title": "Milvus Documentation",
@@ -167,6 +191,12 @@
       "Good when vectors, images, and tabular metadata benefit from columnar storage.",
       "Validate concurrency and deployment mode for business workloads."
     ],
+    "costProfile": {
+      "indexing": "low",
+      "query": "low",
+      "infra": "low",
+      "notes": "Embedded or local columnar storage keeps standing infrastructure low for small deployments."
+    },
     "citations": [
       {
         "title": "LanceDB Documentation",
@@ -201,6 +231,12 @@
       "Useful for quick iteration.",
       "For production, test durability and migration paths explicitly."
     ],
+    "costProfile": {
+      "indexing": "low",
+      "query": "low",
+      "infra": "low",
+      "notes": "Developer-friendly local/server deployment with low standing cost for prototypes."
+    },
     "citations": [
       {
         "title": "Chroma Documentation",
@@ -239,6 +275,12 @@
       "Good when BM25, filtering, faceting, and vectors should live in one search stack.",
       "Validate approximate kNN, shard sizing, and filter selectivity with production-like data."
     ],
+    "costProfile": {
+      "indexing": "medium",
+      "query": "medium",
+      "infra": "high",
+      "notes": "Search clusters provide hybrid retrieval but require cluster operations and capacity planning."
+    },
     "citations": [
       {
         "title": "Elasticsearch Vector Search Documentation",
@@ -277,6 +319,12 @@
       "Good fit when object schema, metadata filters, and hybrid retrieval should be part of the vector platform.",
       "Benchmark filter selectivity, multi-tenancy, backups, and HNSW settings with production-like data."
     ],
+    "costProfile": {
+      "indexing": "medium",
+      "query": "medium",
+      "infra": "high",
+      "notes": "Schema-aware vector platform with managed/distributed options and standing service cost."
+    },
     "citations": [
       {
         "title": "Weaviate Documentation",
@@ -285,5 +333,469 @@
     ],
     "confidence": "high",
     "lastReviewed": "2026-07-08"
+  },
+  {
+    "id": "pinecone",
+    "name": "Pinecone",
+    "summary": "Managed vector database service with metadata filtering and dense-plus-sparse hybrid retrieval patterns.",
+    "deployment": [
+      "managed"
+    ],
+    "metadataFiltering": "yes",
+    "hybridSearch": "yes",
+    "quantization": "unknown",
+    "hnsw": "unknown",
+    "gpuSupport": "no",
+    "bestFor": [
+      "managed vector retrieval",
+      "teams that do not want to operate a search cluster",
+      "dense and sparse hybrid RAG"
+    ],
+    "cautions": [
+      "service-specific APIs and deployment regions affect portability",
+      "hybrid scoring needs workload-specific weighting and evaluation"
+    ],
+    "operationsNotes": [
+      "Use metadata filters for tenant, permission, source, and lifecycle constraints.",
+      "Benchmark dense-only and hybrid weighting against a labeled relevance set before production."
+    ],
+    "costProfile": {
+      "indexing": "medium",
+      "query": "medium",
+      "infra": "high",
+      "notes": "A fully managed service removes cluster operations but has a higher standing managed-platform profile than embedded stores."
+    },
+    "citations": [
+      {
+        "title": "Pinecone hybrid search guide",
+        "url": "https://docs.pinecone.io/guides/search/hybrid-search"
+      },
+      {
+        "title": "Pinecone vector query API reference",
+        "url": "https://docs.pinecone.io/reference/api/2026-04/data-plane/query"
+      }
+    ],
+    "confidence": "high",
+    "lastReviewed": "2026-07-09"
+  },
+  {
+    "id": "redis",
+    "name": "Redis",
+    "summary": "In-memory data platform whose Search capability supports vector, text, tag, numeric, and geospatial queries with HNSW indexes.",
+    "deployment": [
+      "local",
+      "server",
+      "managed",
+      "distributed"
+    ],
+    "metadataFiltering": "yes",
+    "hybridSearch": "yes",
+    "quantization": "yes",
+    "hnsw": "yes",
+    "gpuSupport": "no",
+    "bestFor": [
+      "low-latency retrieval",
+      "applications already using Redis",
+      "filtered vector and lexical search",
+      "cache-adjacent RAG"
+    ],
+    "cautions": [
+      "memory sizing and persistence configuration are central operational concerns",
+      "large vector indexes can make an in-memory deployment expensive"
+    ],
+    "operationsNotes": [
+      "Choose the vector index and numeric precision deliberately; HNSW improves scalable ANN search but consumes memory.",
+      "Test filtered recall and latency because query execution chooses a filtering strategy based on the workload."
+    ],
+    "costProfile": {
+      "indexing": "medium",
+      "query": "medium",
+      "infra": "high",
+      "notes": "Memory-resident search and clustered deployments can require substantial standing infrastructure for large corpora."
+    },
+    "citations": [
+      {
+        "title": "Redis vector search concepts",
+        "url": "https://redis.io/docs/latest/develop/ai/search-and-query/vectors/"
+      }
+    ],
+    "confidence": "high",
+    "lastReviewed": "2026-07-09"
+  },
+  {
+    "id": "mongodb-atlas",
+    "name": "MongoDB Atlas Vector Search",
+    "summary": "Managed MongoDB search capability that keeps vector, full-text, metadata, and operational document data in one platform.",
+    "deployment": [
+      "managed"
+    ],
+    "metadataFiltering": "yes",
+    "hybridSearch": "yes",
+    "quantization": "yes",
+    "hnsw": "unknown",
+    "gpuSupport": "no",
+    "bestFor": [
+      "applications already using MongoDB Atlas",
+      "metadata-rich operational data",
+      "hybrid full-text and vector retrieval"
+    ],
+    "cautions": [
+      "vector search availability and behavior depend on the Atlas deployment and version",
+      "test filter selectivity and search-node sizing with production-like data"
+    ],
+    "operationsNotes": [
+      "Keep filter fields, text fields, and embedding fields in an explicit search-index definition.",
+      "Use Atlas monitoring and lifecycle policies to govern search-index capacity alongside the operational database."
+    ],
+    "costProfile": {
+      "indexing": "medium",
+      "query": "medium",
+      "infra": "high",
+      "notes": "Managed search infrastructure simplifies operations but adds capacity planning alongside the primary Atlas database."
+    },
+    "citations": [
+      {
+        "title": "MongoDB Vector Search overview",
+        "url": "https://www.mongodb.com/docs/vector-search/"
+      },
+      {
+        "title": "MongoDB Search and Vector Search changelog",
+        "url": "https://www.mongodb.com/docs/atlas/search-changelog/"
+      }
+    ],
+    "confidence": "high",
+    "lastReviewed": "2026-07-09"
+  },
+  {
+    "id": "azure-ai-search",
+    "name": "Azure AI Search",
+    "summary": "Managed Azure search service with integrated full-text, vector, filter, hybrid, and compression features.",
+    "deployment": [
+      "managed"
+    ],
+    "metadataFiltering": "yes",
+    "hybridSearch": "yes",
+    "quantization": "yes",
+    "hnsw": "yes",
+    "gpuSupport": "no",
+    "bestFor": [
+      "Azure-native applications",
+      "hybrid keyword and vector retrieval",
+      "filter-heavy enterprise search",
+      "managed search operations"
+    ],
+    "cautions": [
+      "vector filtering mode changes recall, latency, and throughput trade-offs",
+      "service quotas and capacity units need workload-specific planning"
+    ],
+    "operationsNotes": [
+      "Use filterable nonvector fields for permissions, tenants, dates, and source lifecycle metadata.",
+      "Measure HNSW configuration, filtering mode, and quantization together against relevance fixtures."
+    ],
+    "costProfile": {
+      "indexing": "medium",
+      "query": "medium",
+      "infra": "high",
+      "notes": "A managed search service removes cluster administration but requires capacity and quota planning."
+    },
+    "citations": [
+      {
+        "title": "Azure AI Search vector query filters",
+        "url": "https://learn.microsoft.com/en-us/azure/search/vector-search-filters"
+      },
+      {
+        "title": "Azure AI Search hybrid search overview",
+        "url": "https://learn.microsoft.com/en-us/azure/search/hybrid-search-overview"
+      },
+      {
+        "title": "Azure AI Search vector quantization",
+        "url": "https://learn.microsoft.com/en-us/azure/search/vector-search-how-to-quantization"
+      }
+    ],
+    "confidence": "high",
+    "lastReviewed": "2026-07-09"
+  },
+  {
+    "id": "vespa",
+    "name": "Vespa",
+    "summary": "Open-source serving and search engine for large-scale applications that combines vector retrieval, filters, lexical search, and ranking pipelines.",
+    "deployment": [
+      "local",
+      "server",
+      "managed",
+      "distributed"
+    ],
+    "metadataFiltering": "yes",
+    "hybridSearch": "yes",
+    "quantization": "yes",
+    "hnsw": "yes",
+    "gpuSupport": "partial",
+    "bestFor": [
+      "large-scale hybrid retrieval",
+      "multi-stage ranking",
+      "teams that need ranking-control and self-hosting options",
+      "filtered ANN search"
+    ],
+    "cautions": [
+      "schema, rank-profile, and capacity design require search-engineering expertise",
+      "highly selective filters can change ANN execution behavior"
+    ],
+    "operationsNotes": [
+      "Use rank profiles to make dense, lexical, and business signals explicit and measurable.",
+      "Tune HNSW exploration and filtering thresholds with recall, latency, and coverage monitoring."
+    ],
+    "costProfile": {
+      "indexing": "medium",
+      "query": "medium",
+      "infra": "high",
+      "notes": "Distributed serving and ranking pipelines offer strong control at the cost of meaningful operational capacity and tuning."
+    },
+    "citations": [
+      {
+        "title": "Vespa approximate nearest-neighbor HNSW search",
+        "url": "https://docs.vespa.ai/en/querying/approximate-nn-hnsw.html"
+      },
+      {
+        "title": "Vespa hybrid text search tutorial",
+        "url": "https://docs.vespa.ai/en/learn/tutorials/hybrid-search.html"
+      }
+    ],
+    "confidence": "high",
+    "lastReviewed": "2026-07-09"
+  },
+  {
+    "id": "turbopuffer",
+    "name": "turbopuffer",
+    "summary": "Managed object-storage-native search engine with filtered ANN, full-text, sparse-vector, and hybrid-query support.",
+    "deployment": [
+      "managed"
+    ],
+    "metadataFiltering": "yes",
+    "hybridSearch": "yes",
+    "quantization": "yes",
+    "hnsw": "no",
+    "gpuSupport": "no",
+    "bestFor": [
+      "large multi-tenant retrieval",
+      "object-storage-native search",
+      "filtered vector and full-text workloads",
+      "workloads tolerant of cache warm-up behavior"
+    ],
+    "cautions": [
+      "cold queries and write latency can be higher than memory-resident systems",
+      "the managed-service model may not fit self-hosted or offline requirements"
+    ],
+    "operationsNotes": [
+      "Model tenant and permission boundaries with namespaces where appropriate, then validate remaining filter selectivity.",
+      "Measure warm and cold query behavior separately before setting interactive latency expectations."
+    ],
+    "costProfile": {
+      "indexing": "medium",
+      "query": "medium",
+      "infra": "medium",
+      "notes": "Managed object-storage-backed retrieval avoids cluster operation but indexing and cache behavior still need capacity planning."
+    },
+    "citations": [
+      {
+        "title": "turbopuffer vector search guide",
+        "url": "https://turbopuffer.com/docs/vector"
+      },
+      {
+        "title": "turbopuffer query documentation",
+        "url": "https://turbopuffer.com/docs/query"
+      }
+    ],
+    "confidence": "high",
+    "lastReviewed": "2026-07-09"
+  },
+  {
+    "id": "sqlite-vec",
+    "name": "sqlite-vec",
+    "summary": "Pre-v1 SQLite extension for local, embedded vector search using standard SQL and a single SQLite database file.",
+    "deployment": [
+      "local",
+      "embedded"
+    ],
+    "metadataFiltering": "partial",
+    "hybridSearch": "partial",
+    "quantization": "yes",
+    "hnsw": "no",
+    "gpuSupport": "no",
+    "bestFor": [
+      "embedded applications",
+      "local-first prototypes",
+      "small offline corpora",
+      "teams that want SQLite operational simplicity"
+    ],
+    "cautions": [
+      "the project is pre-v1 and may make breaking changes",
+      "vector search is currently oriented toward brute-force retrieval rather than ANN indexes",
+      "filtering and hybrid patterns require composition with surrounding SQLite tables or extensions"
+    ],
+    "operationsNotes": [
+      "Keep source metadata in regular SQLite tables and benchmark joins around the vector lookup.",
+      "Use integer or binary vector representations only after measuring retrieval-quality loss for the embedding model."
+    ],
+    "costProfile": {
+      "indexing": "low",
+      "query": "low",
+      "infra": "low",
+      "notes": "Runs as an embedded SQLite extension with no separate service, while brute-force search limits the practical corpus size."
+    },
+    "citations": [
+      {
+        "title": "sqlite-vec documentation",
+        "url": "https://alexgarcia.xyz/sqlite-vec/"
+      },
+      {
+        "title": "sqlite-vec API reference",
+        "url": "https://alexgarcia.xyz/sqlite-vec/api-reference.html"
+      }
+    ],
+    "confidence": "medium",
+    "lastReviewed": "2026-07-09"
+  },
+  {
+    "id": "typesense",
+    "name": "Typesense",
+    "summary": "Open-source search engine with keyword, filter, faceting, and HNSW vector search, including hybrid ranking controls.",
+    "deployment": [
+      "local",
+      "server",
+      "managed",
+      "distributed"
+    ],
+    "metadataFiltering": "yes",
+    "hybridSearch": "yes",
+    "quantization": "unknown",
+    "hnsw": "yes",
+    "gpuSupport": "partial",
+    "bestFor": [
+      "search-first application experiences",
+      "hybrid keyword and semantic retrieval",
+      "filtered and faceted RAG interfaces",
+      "teams that want self-hosted or managed search"
+    ],
+    "cautions": [
+      "evaluate ranking weights and hybrid reranking against domain queries",
+      "GPU use is optional for supported embedding generation rather than a requirement for vector search"
+    ],
+    "operationsNotes": [
+      "Treat filters, facets, keyword weights, and vector alpha as jointly tuned relevance controls.",
+      "Use HNSW and brute-force cutoff settings to balance recall and latency for the collection size."
+    ],
+    "costProfile": {
+      "indexing": "medium",
+      "query": "medium",
+      "infra": "medium",
+      "notes": "A compact search service can be self-hosted or managed, but indexing and relevance tuning add operational work beyond embedded stores."
+    },
+    "citations": [
+      {
+        "title": "Typesense vector search documentation",
+        "url": "https://typesense.org/docs/29.0/api/vector-search.html"
+      }
+    ],
+    "confidence": "high",
+    "lastReviewed": "2026-07-09"
+  },
+  {
+    "id": "singlestore",
+    "name": "SingleStore",
+    "summary": "Distributed SQL database with native vector types, ANN indexes, full-text search, and hybrid re-ranking capabilities.",
+    "deployment": [
+      "server",
+      "managed",
+      "distributed"
+    ],
+    "metadataFiltering": "yes",
+    "hybridSearch": "yes",
+    "quantization": "yes",
+    "hnsw": "yes",
+    "gpuSupport": "no",
+    "bestFor": [
+      "operational and analytical data with vectors",
+      "SQL-centric teams",
+      "hybrid full-text and vector retrieval",
+      "high-concurrency distributed applications"
+    ],
+    "cautions": [
+      "ANN indexes add memory, build-time, and recall trade-offs",
+      "selective nonvector filters can make exact search more appropriate than ANN"
+    ],
+    "operationsNotes": [
+      "Choose among IVF and HNSW index types based on measured recall, build cost, memory, and query latency.",
+      "Use normal SQL filters and full-text capabilities deliberately when building hybrid retrieval pipelines."
+    ],
+    "costProfile": {
+      "indexing": "medium",
+      "query": "medium",
+      "infra": "high",
+      "notes": "Distributed SQL and vector serving can consolidate platforms, but production clusters require capacity and operational governance."
+    },
+    "citations": [
+      {
+        "title": "SingleStore vector indexing documentation",
+        "url": "https://docs.singlestore.com/db/v9.1/reference/sql-reference/vector-functions/vector-indexing/"
+      },
+      {
+        "title": "SingleStore working with vector data",
+        "url": "https://docs.singlestore.com/db/v9.1/developer-resources/functional-extensions/working-with-vector-data/"
+      }
+    ],
+    "confidence": "high",
+    "lastReviewed": "2026-07-09"
+  },
+  {
+    "id": "clickhouse",
+    "name": "ClickHouse",
+    "summary": "Column-oriented analytical database with SQL filtering, native full-text indexes, and HNSW vector similarity indexes for large retrieval workloads.",
+    "deployment": [
+      "local",
+      "server",
+      "managed",
+      "distributed"
+    ],
+    "metadataFiltering": "yes",
+    "hybridSearch": "partial",
+    "quantization": "yes",
+    "hnsw": "yes",
+    "gpuSupport": "no",
+    "bestFor": [
+      "analytics-adjacent RAG",
+      "logs and event data",
+      "large SQL-filtered corpora",
+      "teams already operating ClickHouse"
+    ],
+    "cautions": [
+      "vector retrieval is a newer capability than ClickHouse's core analytical workload",
+      "combining text and vector scores requires application or SQL-level relevance design"
+    ],
+    "operationsNotes": [
+      "Benchmark vector filtering strategy because pre-filter and post-filter execution have different recall and latency behavior.",
+      "Use quantized storage and HNSW settings only after verifying quality on a representative retrieval set."
+    ],
+    "costProfile": {
+      "indexing": "medium",
+      "query": "medium",
+      "infra": "high",
+      "notes": "Distributed analytical clusters provide scale and consolidation, with corresponding capacity and operations requirements."
+    },
+    "citations": [
+      {
+        "title": "ClickHouse approximate vector search overview",
+        "url": "https://clickhouse.com/videos/approx-vector-search"
+      },
+      {
+        "title": "ClickHouse vector-search precision and quantization",
+        "url": "https://clickhouse.com/blog/qbit-vector-search"
+      },
+      {
+        "title": "ClickHouse full-text search general availability",
+        "url": "https://clickhouse.com/blog/full-text-search-ga-release"
+      }
+    ],
+    "confidence": "high",
+    "lastReviewed": "2026-07-09"
   }
 ]

@@ -83,3 +83,51 @@ test("ingestion pipeline guide combines processors, chunking, retrieval, and eva
   assert.ok(result.retrieval.some((item) => item.id === "metadata-filtered-retrieval"));
   assert.ok(result.evaluation.some((item) => item.id === "source-freshness"));
 });
+
+test("metrics and retrieval methods are tagged for selection", () => {
+  const kb = loadKnowledgeBase();
+  const untaggedMetrics = kb.evaluationMetrics.filter((m) => m.concernTags.length === 0).map((m) => m.id);
+  const untaggedRetrieval = kb.retrievalMethods.filter((r) => r.traitTags.length === 0).map((r) => r.id);
+  assert.deepEqual(untaggedMetrics, [], `untagged metrics: ${untaggedMetrics.join(", ")}`);
+  assert.deepEqual(untaggedRetrieval, [], `untagged retrieval: ${untaggedRetrieval.join(", ")}`);
+});
+
+test("evaluation plan selects by concern tag, not a fixed id list", () => {
+  const kb = loadKnowledgeBase();
+  const plan = buildEvaluationPlan({ businessCritical: true, concerns: ["latency", "cost"] }, kb);
+  const ids = plan.metrics.map((m) => m.id);
+  assert.ok(ids.includes("faithfulness"));
+
+  const expected = kb.evaluationMetrics
+    .filter((m) => m.concernTags.some((t) => ["latency", "cost", "answer-quality", "retrieval-quality"].includes(t)))
+    .map((m) => m.id);
+  for (const id of expected) assert.ok(ids.includes(id), `missing ${id}`);
+});
+
+test("ingestion retrieval selection uses trait tags", () => {
+  const kb = loadKnowledgeBase();
+  const result = buildIngestionPipelineGuide({ contentTraits: ["exact_terms"] }, kb);
+  const expected = kb.retrievalMethods
+    .filter((m) => m.id === "dense-vector" || m.id === "bm25" || m.traitTags.includes("exact_terms"))
+    .map((m) => m.id);
+  const ids = result.retrieval.map((m) => m.id);
+  for (const id of expected) assert.ok(ids.includes(id), `missing ${id}`);
+});
+
+test("high cost sensitivity demotes high-infra databases", () => {
+  const kb = loadKnowledgeBase();
+  const neutral = recommendVectorDatabase({ documentCount: 5000 }, kb).recommendations.map((r) => r.id);
+  const costAverse = recommendVectorDatabase(
+    { documentCount: 5000, costSensitivity: "high" },
+    kb
+  ).recommendations.map((r) => r.id);
+  assert.ok(costAverse.includes("faiss") || costAverse.includes("lancedb"));
+  assert.notDeepEqual(neutral, costAverse);
+});
+
+test("vector database comparison includes cost profile", () => {
+  const kb = loadKnowledgeBase();
+  const out = compareVectorDatabases(kb, ["faiss"]);
+  assert.ok(out.databases[0].costProfile);
+  assert.equal(out.databases[0].costProfile.infra, "low");
+});

@@ -54,6 +54,12 @@
     "modalityNotes": [
       "Convert images and tables to text descriptions before indexing."
     ],
+    "costProfile": {
+      "indexing": "low",
+      "query": "low",
+      "infra": "low",
+      "notes": "Single embedding pass plus a vector index; no reranking or graph construction."
+    },
     "citations": [
       {
         "title": "Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks",
@@ -122,6 +128,12 @@
     "modalityNotes": [
       "Store table text, image captions, page number, and coordinates as metadata."
     ],
+    "costProfile": {
+      "indexing": "medium",
+      "query": "medium",
+      "infra": "medium",
+      "notes": "Maintains dense and lexical indexes; query cost may include fusion and reranking."
+    },
     "citations": [
       {
         "title": "Introduction to Information Retrieval",
@@ -190,6 +202,12 @@
     "modalityNotes": [
       "Extract figure/table captions and references as graph nodes when they carry business meaning."
     ],
+    "costProfile": {
+      "indexing": "high",
+      "query": "medium",
+      "infra": "medium",
+      "notes": "Entity extraction and graph construction dominate ingest; traversal adds moderate query work."
+    },
     "citations": [
       {
         "title": "From Local to Global: A Graph RAG Approach to Query-Focused Summarization",
@@ -255,6 +273,12 @@
     "modalityNotes": [
       "Use page or section as parent for PDFs and slide decks."
     ],
+    "costProfile": {
+      "indexing": "medium",
+      "query": "medium",
+      "infra": "low",
+      "notes": "Stores child and parent records; query expansion to parent context is moderate."
+    },
     "citations": [
       {
         "title": "LangChain Parent Document Retriever",
@@ -318,6 +342,12 @@
     "modalityNotes": [
       "Summarize tables and images separately before adding them to hierarchy."
     ],
+    "costProfile": {
+      "indexing": "high",
+      "query": "medium",
+      "infra": "medium",
+      "notes": "Tree construction and summaries add substantial ingest work; query traversal is moderate."
+    },
     "citations": [
       {
         "title": "RAPTOR: Recursive Abstractive Processing for Tree-Organized Retrieval",
@@ -380,6 +410,12 @@
     "modalityNotes": [
       "Use text representations for tables/images unless using a multimodal late-interaction system."
     ],
+    "costProfile": {
+      "indexing": "high",
+      "query": "medium",
+      "infra": "medium",
+      "notes": "Late-interaction token indexes are heavier to build and serve than single-vector retrieval."
+    },
     "citations": [
       {
         "title": "ColBERT: Efficient and Effective Passage Search via Contextualized Late Interaction",
@@ -447,6 +483,12 @@
     "modalityNotes": [
       "Expose OCR, image caption, and table lookup as separate tools when needed."
     ],
+    "costProfile": {
+      "indexing": "low",
+      "query": "high",
+      "infra": "medium",
+      "notes": "Indexing can be ordinary, but agentic planning and tool loops raise per-query cost."
+    },
     "citations": [
       {
         "title": "Self-Ask and Tool-Augmented Question Answering",
@@ -455,5 +497,305 @@
     ],
     "confidence": "medium",
     "lastReviewed": "2026-07-08"
+  },
+  {
+    "id": "multimodal-rag",
+    "name": "Multimodal RAG",
+    "summary": "Retrieves text, images, figures, tables, and their cross-modal representations so answers can use visual as well as textual evidence.",
+    "decisionGuidance": "Use when source meaning lives in diagrams, screenshots, product images, scanned pages, or tables that cannot be faithfully reduced to plain text.",
+    "complexity": "high",
+    "latency": "medium",
+    "localSupport": "partial",
+    "businessSupport": "yes",
+    "scaleRange": {
+      "minDocuments": 100,
+      "maxDocuments": 2000000,
+      "minChunks": 1000,
+      "maxChunks": 25000000
+    },
+    "requiredComponents": [
+      "multimodal embedding model",
+      "image and document extraction pipeline",
+      "cross-modal index",
+      "multimodal answer model"
+    ],
+    "goodFor": [
+      "technical manuals with figures",
+      "product catalogs",
+      "scanned reports",
+      "visual question answering",
+      "image-rich knowledge bases"
+    ],
+    "badFor": [
+      "text-only corpora",
+      "simple FAQ lookup",
+      "teams without reliable image extraction or captioning"
+    ],
+    "strengths": [
+      "uses information contained only in images and diagrams",
+      "can connect captions, tables, and visual evidence",
+      "supports a single answer over mixed modalities"
+    ],
+    "weaknesses": [
+      "multimodal embedding and model choices need evaluation",
+      "image extraction increases storage and ingest work",
+      "citations must identify the source page or visual region"
+    ],
+    "failureModes": [
+      "OCR or captions omit the visual fact needed to answer",
+      "text retrieval outranks a more relevant figure",
+      "the answer model misinterprets a chart or diagram"
+    ],
+    "recommendedChunking": [
+      "image-aware",
+      "layout-aware",
+      "document-aware"
+    ],
+    "retrievalFit": [
+      "dense-vector",
+      "bm25",
+      "reciprocal-rank-fusion",
+      "reranker"
+    ],
+    "modalityNotes": [
+      "Preserve page coordinates, figure numbers, captions, alt text, and links between images, tables, and nearby explanatory text."
+    ],
+    "costProfile": {
+      "indexing": "high",
+      "query": "medium",
+      "infra": "medium",
+      "notes": "Extracting, embedding, and storing visual artifacts adds ingest and storage work beyond text-only retrieval."
+    },
+    "citations": [
+      {
+        "title": "MuRAG: Multimodal Retrieval-Augmented Generator for Open Question Answering over Images and Text",
+        "url": "https://arxiv.org/abs/2210.02928"
+      }
+    ],
+    "confidence": "medium",
+    "lastReviewed": "2026-07-09"
+  },
+  {
+    "id": "long-context-rag",
+    "name": "Long-Context RAG",
+    "summary": "Retrieves fewer, larger passages and lets a long-context model read them directly instead of aggressive chunking.",
+    "decisionGuidance": "Use when a long-context model is available and answers need broad within-document context; watch cost and lost-in-the-middle effects.",
+    "complexity": "medium",
+    "latency": "medium",
+    "localSupport": "partial",
+    "businessSupport": "yes",
+    "scaleRange": {
+      "minDocuments": 1,
+      "maxDocuments": 200000,
+      "minChunks": 1,
+      "maxChunks": 2000000
+    },
+    "requiredComponents": [
+      "long-context model",
+      "coarse retriever",
+      "passage packing"
+    ],
+    "goodFor": [
+      "within-document synthesis",
+      "long reports",
+      "fewer-but-larger passages",
+      "document review"
+    ],
+    "badFor": [
+      "strict low cost",
+      "very large corpora needing precision",
+      "questions answerable from short exact snippets"
+    ],
+    "strengths": [
+      "requires less chunk-boundary tuning",
+      "keeps surrounding context",
+      "can simplify citation assembly"
+    ],
+    "weaknesses": [
+      "higher token cost",
+      "lost-in-the-middle risk",
+      "coarse retrieval can include irrelevant material"
+    ],
+    "failureModes": [
+      "a key fact buried in the middle of context is ignored",
+      "token cost spikes on broad retrieval",
+      "large passages crowd out more relevant documents"
+    ],
+    "recommendedChunking": [
+      "document-aware",
+      "hierarchical-chunking"
+    ],
+    "retrievalFit": [
+      "dense-vector",
+      "auto-merging"
+    ],
+    "modalityNotes": [
+      "Pair with multimodal models when documents mix text and figures, and retain page boundaries within packed passages."
+    ],
+    "costProfile": {
+      "indexing": "low",
+      "query": "high",
+      "infra": "medium",
+      "notes": "Large prompts raise per-query token cost and need models with substantial context capacity."
+    },
+    "citations": [
+      {
+        "title": "Lost in the Middle: How Language Models Use Long Contexts",
+        "url": "https://arxiv.org/abs/2307.03172"
+      }
+    ],
+    "confidence": "medium",
+    "lastReviewed": "2026-07-09"
+  },
+  {
+    "id": "conversational-rag",
+    "name": "Conversational RAG",
+    "summary": "Rewrites each turn with conversation history, retrieves grounded evidence, and resolves follow-up questions before answering.",
+    "decisionGuidance": "Use for chat assistants where questions depend on prior turns, but keep retrieved evidence and conversation memory separately attributable.",
+    "complexity": "medium",
+    "latency": "medium",
+    "localSupport": "yes",
+    "businessSupport": "yes",
+    "scaleRange": {
+      "minDocuments": 50,
+      "maxDocuments": 1000000,
+      "minChunks": 500,
+      "maxChunks": 15000000
+    },
+    "requiredComponents": [
+      "conversation state store",
+      "history-aware query rewriting",
+      "retriever",
+      "turn-level citation handling"
+    ],
+    "goodFor": [
+      "support chat assistants",
+      "employee help desks",
+      "guided research conversations",
+      "follow-up questions"
+    ],
+    "badFor": [
+      "single-turn search",
+      "sessions where prior conversation cannot be retained",
+      "systems without a reliable session boundary"
+    ],
+    "strengths": [
+      "resolves pronouns and ellipsis from prior turns",
+      "keeps retrieval focused on the latest user intent",
+      "can ask clarifying questions before retrieval"
+    ],
+    "weaknesses": [
+      "history can introduce stale or misleading assumptions",
+      "session state needs privacy and retention controls",
+      "rewriting adds latency and evaluation cases"
+    ],
+    "failureModes": [
+      "a rewritten query changes the user intent",
+      "prior-turn content is mistaken for trusted source evidence",
+      "conversation history exceeds the model context budget"
+    ],
+    "recommendedChunking": [
+      "document-aware",
+      "parent-child",
+      "sentence-window"
+    ],
+    "retrievalFit": [
+      "dense-vector",
+      "metadata-filtered-retrieval",
+      "query-decomposition"
+    ],
+    "modalityNotes": [
+      "Store user-provided attachments as separately permissioned source artifacts and never treat chat history as a replacement for retrieved citations."
+    ],
+    "costProfile": {
+      "indexing": "low",
+      "query": "medium",
+      "infra": "medium",
+      "notes": "The document index can be ordinary, while history storage and query rewriting add per-turn work."
+    },
+    "citations": [
+      {
+        "title": "QuAC: Question Answering in Context",
+        "url": "https://arxiv.org/abs/1808.07036"
+      }
+    ],
+    "confidence": "medium",
+    "lastReviewed": "2026-07-09"
+  },
+  {
+    "id": "sql-structured-rag",
+    "name": "SQL-Structured RAG",
+    "summary": "Answers questions over relational databases and structured records by combining schema-aware SQL or tool calls with retrieved documentation and row-level evidence.",
+    "decisionGuidance": "Use when authoritative facts, counts, filters, or calculations live in governed tables rather than prose documents; validate generated SQL and keep result provenance.",
+    "complexity": "high",
+    "latency": "medium",
+    "localSupport": "yes",
+    "businessSupport": "yes",
+    "scaleRange": {
+      "minDocuments": 100,
+      "maxDocuments": 10000000,
+      "minChunks": 1000,
+      "maxChunks": null
+    },
+    "requiredComponents": [
+      "schema catalog",
+      "read-only SQL execution path",
+      "query validator",
+      "structured result formatter"
+    ],
+    "goodFor": [
+      "business intelligence questions",
+      "inventory and operational records",
+      "financial reporting",
+      "questions requiring aggregation or filters"
+    ],
+    "badFor": [
+      "unstructured narrative-only corpora",
+      "databases without stable schemas or permissions",
+      "write operations"
+    ],
+    "strengths": [
+      "uses authoritative structured records",
+      "supports exact aggregation and filtering",
+      "can pair row results with explanatory documents"
+    ],
+    "weaknesses": [
+      "schema changes can break prompts and tools",
+      "generated SQL needs safety controls",
+      "complex joins and business definitions remain error-prone"
+    ],
+    "failureModes": [
+      "SQL uses an incorrect join or metric definition",
+      "row-level permissions are bypassed by a broad query",
+      "a textual answer rounds or misstates the returned calculation"
+    ],
+    "recommendedChunking": [
+      "table-aware",
+      "document-aware",
+      "hierarchical-chunking"
+    ],
+    "retrievalFit": [
+      "self-query",
+      "fielded-search",
+      "metadata-filtered-retrieval",
+      "bm25"
+    ],
+    "modalityNotes": [
+      "Preserve table names, column meanings, row identifiers, data freshness, and access policies; retrieve narrative documentation alongside SQL results when interpretation is needed."
+    ],
+    "costProfile": {
+      "indexing": "medium",
+      "query": "medium",
+      "infra": "medium",
+      "notes": "Schema catalogs and structured indexes require maintenance; query cost depends on database execution and validation."
+    },
+    "citations": [
+      {
+        "title": "TAPAS: Weakly Supervised Table Parsing via Pre-training",
+        "url": "https://arxiv.org/abs/2004.02349"
+      }
+    ],
+    "confidence": "medium",
+    "lastReviewed": "2026-07-09"
   }
 ]

@@ -33,4 +33,22 @@ test("search covers expanded RAG section entries", () => {
   assert.ok(searchKnowledge(kb, "schema field path records", undefined, 10).some((item) => item.id === "structured-records"));
   assert.ok(searchKnowledge(kb, "sparse vectors acronyms exact terms", undefined, 10).some((item) => item.id === "sparse-embedding"));
   assert.ok(searchKnowledge(kb, "slide speaker notes chart", undefined, 10).some((item) => item.id === "slide_deck"));
+  assert.ok(searchKnowledge(kb, "metadata filter query parser", undefined, 10).some((item) => item.id === "self-query"));
+});
+
+test("search finds expanded RAG patterns", () => {
+  const kb = loadKnowledgeBase();
+
+  assert.ok(searchKnowledge(kb, "images figures visual evidence", "ragPatterns", 10).some((item) => item.id === "multimodal-rag"));
+  assert.ok(searchKnowledge(kb, "chat history follow-up questions", "ragPatterns", 10).some((item) => item.id === "conversational-rag"));
+  assert.ok(searchKnowledge(kb, "SQL database structured records", "ragPatterns", 10).some((item) => item.id === "sql-structured-rag"));
+  assert.ok(searchKnowledge(kb, "parallel query variants rank fusion", "ragPatterns", 10).some((item) => item.id === "rag-fusion"));
+});
+
+test("search finds expanded modality guides", () => {
+  const kb = loadKnowledgeBase();
+
+  assert.ok(searchKnowledge(kb, "function signature import dependency", "modalityGuides", 10).some((item) => item.id === "code"));
+  assert.ok(searchKnowledge(kb, "equation latex symbols units", "modalityGuides", 10).some((item) => item.id === "math-formulas"));
+  assert.ok(searchKnowledge(kb, "chart legend axis data series", "modalityGuides", 10).some((item) => item.id === "charts-diagrams"));
 });
