@@ -266,3 +266,30 @@ test("cost sensitivity lowers the score of very high complexity patterns", () =>
   const graphAverse = find(averse, "graph-rag")?.score ?? 0;
   assert.ok(graphAverse < graphNeutral);
 });
+
+test("multimodal content surfaces multimodal RAG", () => {
+  const result = recommendArchitecture(
+    { documentCount: 5000, contentTraits: ["multimodal-content"], fileTypes: ["image"] },
+    loadKnowledgeBase()
+  );
+
+  assert.ok(surfacedIds(result).includes("multimodal-rag"));
+});
+
+test("new content traits surface their dedicated RAG patterns", () => {
+  const kb = loadKnowledgeBase();
+  const cases = [
+    { traits: ["conversational"], fileTypes: ["chat_transcript"], expected: "conversational-rag" },
+    { traits: ["sql-structured"], fileTypes: ["api_json"], expected: "sql-structured-rag" },
+    { traits: ["long-context"], fileTypes: ["pdf"], expected: "long-context-rag" },
+    { traits: ["multi-hop"], fileTypes: ["pdf"], expected: "multi-hop-rag" },
+    { traits: ["ambiguous-chunks"], fileTypes: ["financial_report"], expected: "contextual-retrieval-rag" },
+    { traits: ["query-ambiguity"], fileTypes: ["html_markdown"], expected: "rag-fusion" },
+    { traits: ["parallel-evidence"], fileTypes: ["academic_paper"], expected: "speculative-rag" }
+  ];
+
+  for (const { traits, fileTypes, expected } of cases) {
+    const result = recommendArchitecture({ documentCount: 20000, contentTraits: traits, fileTypes }, kb);
+    assert.ok(surfacedIds(result).includes(expected), `${traits[0]} should surface ${expected}`);
+  }
+});
