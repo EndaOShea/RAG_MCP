@@ -227,5 +227,208 @@
     ],
     "confidence": "high",
     "lastReviewed": "2026-07-08"
+  },
+  {
+    "id": "code",
+    "name": "Code",
+    "summary": "Code retrieval works best when language syntax, symbols, function signatures, imports, and dependency relationships are preserved alongside natural-language documentation.",
+    "extractionSteps": [
+      "detect programming language and repository revision",
+      "parse files into functions, classes, methods, and modules",
+      "retain comments, docstrings, and nearby configuration",
+      "resolve import and dependency relationships where possible",
+      "link tests, call sites, and generated artifacts to their source files"
+    ],
+    "metadataToPreserve": [
+      "repository",
+      "commit_sha",
+      "file_path",
+      "language",
+      "symbol_name",
+      "qualified_symbol_name",
+      "function_signature",
+      "line_range",
+      "imports",
+      "dependencies"
+    ],
+    "indexingOptions": [
+      "symbol- or function-level chunks with surrounding comments",
+      "lexical index for identifiers and exact API names",
+      "code embedding index",
+      "AST or symbol index",
+      "dependency and call-graph store"
+    ],
+    "retrievalGuidance": [
+      "combine exact identifier search with semantic retrieval for implementation questions",
+      "return the complete function or class with its signature and line range",
+      "expand results to imported modules or direct dependencies when the question crosses files",
+      "filter by repository, branch, language, and revision before answering"
+    ],
+    "commonFailures": [
+      "line-based chunks separate a function from its signature or comments",
+      "generated or vendored code dominates results",
+      "renamed symbols and aliases are missed by embedding-only retrieval",
+      "answers cite a stale branch or omit dependency context"
+    ],
+    "citations": [
+      {
+        "title": "CodeSearchNet Challenge: Evaluating the State of Semantic Code Search",
+        "url": "https://arxiv.org/abs/1909.09436"
+      }
+    ],
+    "confidence": "high",
+    "lastReviewed": "2026-07-10"
+  },
+  {
+    "id": "math-formulas",
+    "name": "Mathematical Formulas",
+    "summary": "Math retrieval must preserve equations, LaTeX or MathML, symbols, units, and the surrounding definitions that give formulas their meaning.",
+    "extractionSteps": [
+      "detect display and inline equations in source text or page images",
+      "preserve LaTeX or MathML when available",
+      "normalize equivalent notation without replacing the source expression",
+      "associate each formula with nearby variable definitions, units, and assumptions",
+      "capture equation labels, page coordinates, and rendered-image alternatives"
+    ],
+    "metadataToPreserve": [
+      "source_id",
+      "page",
+      "section",
+      "equation_label",
+      "latex",
+      "mathml",
+      "symbols",
+      "variable_definitions",
+      "units",
+      "bbox"
+    ],
+    "indexingOptions": [
+      "LaTeX and symbol lexical index",
+      "normalized formula representation",
+      "formula chunks paired with surrounding prose",
+      "equation-image multimodal index",
+      "structured variable and unit metadata filters"
+    ],
+    "retrievalGuidance": [
+      "use exact symbol, equation-label, and LaTeX search for notation-heavy queries",
+      "retrieve surrounding definitions and assumptions with every equation",
+      "return source units and equation numbers for verification",
+      "route calculation or aggregation requests to a deterministic math tool rather than relying on retrieved prose alone"
+    ],
+    "commonFailures": [
+      "OCR confuses mathematical symbols such as minus signs, subscripts, and Greek letters",
+      "formulas are retrieved without the variable definitions that disambiguate them",
+      "plain-text tokenization destroys equation structure",
+      "units or dimensional constraints are omitted from the answer"
+    ],
+    "citations": [
+      {
+        "title": "Mathematical Markup Language (MathML) Version 4.0",
+        "url": "https://www.w3.org/TR/MathML/"
+      }
+    ],
+    "confidence": "high",
+    "lastReviewed": "2026-07-10"
+  },
+  {
+    "id": "charts-diagrams",
+    "name": "Charts and Diagrams",
+    "summary": "Charts and diagrams need their visual structure, captions, legends, axes, labels, and underlying data relationships preserved for trustworthy RAG answers.",
+    "extractionSteps": [
+      "detect chart and diagram regions",
+      "classify the visual type and extract its caption",
+      "OCR axis labels, legend entries, annotations, and data labels",
+      "extract or link source data series when they are available",
+      "store page coordinates and surrounding explanatory text"
+    ],
+    "metadataToPreserve": [
+      "source_id",
+      "page",
+      "bbox",
+      "chart_type",
+      "caption",
+      "axis_labels",
+      "legend",
+      "data_series",
+      "units",
+      "ocr_text"
+    ],
+    "indexingOptions": [
+      "caption and OCR text index",
+      "structured chart metadata and data-series store",
+      "multimodal embedding index",
+      "linked source-table index",
+      "diagram entity and relationship index"
+    ],
+    "retrievalGuidance": [
+      "use labels, legend values, and captions for exact chart retrieval",
+      "retrieve the source table or data series for numeric questions when available",
+      "return the chart page and bounding box with visual claims",
+      "use visual similarity only as a supplement to textual and structural evidence"
+    ],
+    "commonFailures": [
+      "OCR misreads axes, legends, or small data labels",
+      "a caption omits the trend or comparison shown by the chart",
+      "diagram arrows and relationships are flattened into unrelated text",
+      "numeric values are inferred from pixels instead of verified against source data"
+    ],
+    "citations": [
+      {
+        "title": "DePlot: One-shot visual language reasoning by plot-to-table translation",
+        "url": "https://arxiv.org/abs/2212.10505"
+      }
+    ],
+    "confidence": "medium",
+    "lastReviewed": "2026-07-10"
+  },
+  {
+    "id": "time-series",
+    "name": "Time Series",
+    "summary": "Time-series RAG needs timestamped values, series identity, units, frequency, and event context so temporal questions can route to precise structured analysis.",
+    "extractionSteps": [
+      "identify each time series, timestamp format, time zone, and sampling frequency",
+      "normalize timestamps and record missing-value or interpolation rules",
+      "preserve units, dimensions, aggregation windows, and source-system identifiers",
+      "link events, releases, and annotations to aligned time ranges",
+      "generate summaries for long windows while retaining the raw series for calculations"
+    ],
+    "metadataToPreserve": [
+      "series_id",
+      "timestamp",
+      "time_zone",
+      "frequency",
+      "unit",
+      "dimension_labels",
+      "aggregation_window",
+      "missing_value_policy",
+      "source_system"
+    ],
+    "indexingOptions": [
+      "time-window summaries for semantic retrieval",
+      "time-series database for values and aggregations",
+      "timestamp and dimension metadata filters",
+      "event-aligned text chunks",
+      "anomaly and change-point annotations"
+    ],
+    "retrievalGuidance": [
+      "route exact ranges, aggregations, and comparisons to structured time-series queries",
+      "retrieve summaries with the matching raw series range for explanation",
+      "filter by time zone, unit, frequency, and dimension before comparing series",
+      "cite the selected time window and calculation method with every numeric answer"
+    ],
+    "commonFailures": [
+      "numeric aggregation is attempted from text chunks instead of source values",
+      "time zones or daylight-saving changes shift the apparent event order",
+      "missing data is silently treated as zero",
+      "summaries hide spikes, seasonality, or changes in sampling frequency"
+    ],
+    "citations": [
+      {
+        "title": "InfluxDB Documentation",
+        "url": "https://docs.influxdata.com/"
+      }
+    ],
+    "confidence": "high",
+    "lastReviewed": "2026-07-10"
   }
 ]

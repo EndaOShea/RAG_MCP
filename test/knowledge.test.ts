@@ -162,6 +162,13 @@ test("scale bands cover the expanded set", () => {
   }
 });
 
+test("modality guides cover the expanded set", () => {
+  const kb = loadKnowledgeBase();
+  for (const id of ["code", "math-formulas", "charts-diagrams"]) {
+    assert.ok(kb.modalityGuides.some((guide) => guide.id === id), `missing ${id}`);
+  }
+});
+
 test("large knowledge sections are split into ordered section files", () => {
   const manifest = JSON.parse(readFileSync("data/knowledge.json", "utf8")) as {
     sections?: Record<string, string | string[]>;

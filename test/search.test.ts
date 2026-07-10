@@ -44,3 +44,11 @@ test("search finds expanded RAG patterns", () => {
   assert.ok(searchKnowledge(kb, "SQL database structured records", "ragPatterns", 10).some((item) => item.id === "sql-structured-rag"));
   assert.ok(searchKnowledge(kb, "parallel query variants rank fusion", "ragPatterns", 10).some((item) => item.id === "rag-fusion"));
 });
+
+test("search finds expanded modality guides", () => {
+  const kb = loadKnowledgeBase();
+
+  assert.ok(searchKnowledge(kb, "function signature import dependency", "modalityGuides", 10).some((item) => item.id === "code"));
+  assert.ok(searchKnowledge(kb, "equation latex symbols units", "modalityGuides", 10).some((item) => item.id === "math-formulas"));
+  assert.ok(searchKnowledge(kb, "chart legend axis data series", "modalityGuides", 10).some((item) => item.id === "charts-diagrams"));
+});
