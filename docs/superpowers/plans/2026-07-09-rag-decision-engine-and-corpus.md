@@ -1075,10 +1075,10 @@ test("multimodal content surfaces multimodal-rag", () => {
 
 **Files:** Modify `data/knowledge.json`, `README.md`.
 
-- [ ] **Step 1:** Bump `data/knowledge.json` `"version": "2026.07.09-corpus-2"`, `"lastReviewed": "2026-07-09"`; update the pin in `test/knowledge.test.ts:26` to match.
-- [ ] **Step 2:** Run `npm run validate:data && npm test && npm run report:stale`. Expected: all PASS; stale report lists nothing newer-than-threshold from these edits.
-- [ ] **Step 3:** Update `README.md` "Current sections" bullets to reflect the expanded coverage (new patterns, DBs, retrievers, metrics, processors, chunking).
-- [ ] **Step 4:** Sanity-drive the engine to confirm new corpus entries are reachable:
+- [x] **Step 1:** Bump `data/knowledge.json` `"version": "2026.07.09-corpus-2"`, `"lastReviewed": "2026-07-09"`; update the pin in `test/knowledge.test.ts:26` to match.
+- [x] **Step 2:** Run `npm run validate:data && npm test && npm run report:stale`. Expected: all PASS; stale report lists nothing newer-than-threshold from these edits.
+- [x] **Step 3:** Update `README.md` "Current sections" bullets to reflect the expanded coverage (new patterns, DBs, retrievers, metrics, processors, chunking).
+- [x] **Step 4:** Sanity-drive the engine to confirm new corpus entries are reachable:
 
 ```bash
 npm run build && node --input-type=module -e '
@@ -1091,7 +1091,7 @@ console.log(recommendVectorDatabase({ documentCount: 5000000, deploymentPreferen
 
 Expected: at least one newly-added DB (e.g. `pinecone`) appears — proving de-hardcoding works end to end.
 
-- [ ] **Step 5:** Commit `git add -A && CODEX_DOC_KEEPER_SKIP=1 git commit -m "feat: comprehensive corpus expansion; bump knowledge version"`.
+- [x] **Step 5:** Commit `git add -A && CODEX_DOC_KEEPER_SKIP=1 git commit -m "feat: comprehensive corpus expansion; bump knowledge version"`.
 
 ---
 
