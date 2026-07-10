@@ -58,7 +58,7 @@ Current sections:
 - `data/knowledge/evaluation-metrics.json`: retrieval, answer quality, citation, abstention, latency, cost, freshness, and permission-leakage metrics.
 - `data/knowledge/scale-bands.json`: recommended architecture and infrastructure defaults by corpus scale.
 - `data/knowledge/modality-guides.json`: modality guidance for images, tables, pages/paragraphs, audio/video, and structured records.
-- `data/knowledge/problem-guides.json`: symptom-driven diagnostics for hallucinations, retrieval misses, stale answers, permissions, latency, cost, and citation quality.
+- `data/knowledge/problem-guides.json`: symptom-driven diagnostics for hallucinations, retrieval and chunk-boundary misses, long-context failures, multilingual retrieval, embedding drift, source conflicts, indirect prompt injection, numeric aggregation, multi-hop reasoning, stale answers, permissions, latency, cost, citation quality, and over-retrieval noise.
 - `data/knowledge/decision-rules.json`: deterministic recommendation rules that connect workload traits to RAG patterns and required extras.
 
 Runtime behavior is read-only and deterministic.

@@ -993,11 +993,11 @@ test("chunking strategies cover the expanded set", () => {
 
 **Candidate IDs:** `lost-in-the-middle`, `chunk-boundary-loss`, `multilingual-miss`, `embedding-version-drift`, `conflicting-sources`, `prompt-injection-via-docs`, `numeric-aggregation-fail`, `multi-hop-fail`, `over-retrieval-noise`.
 
-- [ ] **Step 1:** Presence test for `["lost-in-the-middle", "conflicting-sources", "prompt-injection-via-docs", "multi-hop-fail"]`.
-- [ ] **Step 2:** Run → FAIL.
-- [ ] **Step 3:** Author using the `ProblemGuide` shape (`symptom`, `likelyCauses`, `diagnostics`, `fixes`, `tradeoffs`, `metrics`). Reference real metric IDs in `metrics` where possible.
-- [ ] **Step 4:** Run `npm run validate:data && npm test` → PASS.
-- [ ] **Step 5:** Commit.
+- [x] **Step 1:** Presence test for `["lost-in-the-middle", "conflicting-sources", "prompt-injection-via-docs", "multi-hop-fail"]`.
+- [x] **Step 2:** Run → FAIL.
+- [x] **Step 3:** Author using the `ProblemGuide` shape (`symptom`, `likelyCauses`, `diagnostics`, `fixes`, `tradeoffs`, `metrics`). Reference real metric IDs in `metrics` where possible.
+- [x] **Step 4:** Run `npm run validate:data && npm test` → PASS.
+- [x] **Step 5:** Commit.
 
 ### Task 17: Expand evaluationMetrics (12 → ~20)
 
