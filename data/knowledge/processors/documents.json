@@ -248,5 +248,303 @@
     ],
     "confidence": "high",
     "lastReviewed": "2026-07-08"
+  },
+  {
+    "format": "audio_transcript",
+    "summary": "Audio transcripts need timestamped utterances, speaker attribution, language metadata, and confidence information so retrieved statements remain attributable to the recording.",
+    "parserGuidance": [
+      "Keep transcript segments aligned to start and end timestamps.",
+      "Preserve speaker diarization labels and distinguish them from verified identities.",
+      "Retain the source language, transcript version, and automatic-speech-recognition confidence.",
+      "Link corrected transcripts to the original audio without replacing the source artifact."
+    ],
+    "metadataToPreserve": [
+      "source_id",
+      "recording_id",
+      "start_time",
+      "end_time",
+      "speaker_label",
+      "language",
+      "transcript_confidence",
+      "transcript_version"
+    ],
+    "tableHandling": [
+      "Store spoken tables as a separately reconstructed artifact when their headers and values can be verified.",
+      "Keep a timestamp reference to the spoken source for every reconstructed row."
+    ],
+    "imageHandling": [
+      "Preserve cover art and linked slide or screen-capture references when they provide context for the recording.",
+      "Do not infer visual content from audio-only media."
+    ],
+    "commonFailures": [
+      "speaker labels are mistaken for verified names",
+      "timestamps drift from the recording",
+      "low-confidence words are indexed as facts",
+      "overlapping speakers are silently merged"
+    ],
+    "localToolingNeeds": [
+      "audio decoder",
+      "speech-to-text engine",
+      "speaker diarization",
+      "timestamp normalizer"
+    ],
+    "citations": [
+      {
+        "title": "WebVTT: The Web Video Text Tracks Format",
+        "url": "https://www.w3.org/TR/webvtt1/"
+      }
+    ],
+    "confidence": "medium",
+    "lastReviewed": "2026-07-10"
+  },
+  {
+    "format": "video",
+    "summary": "Video needs synchronized transcript, scene, frame, and track metadata so answers can cite both what was said and what was shown.",
+    "parserGuidance": [
+      "Extract audio, captions, and timed transcript segments before text indexing.",
+      "Detect scene boundaries and sample representative frames without treating near-duplicate frames as separate evidence.",
+      "Run OCR on presentation slides, lower thirds, and other text-bearing frames.",
+      "Keep audio and visual artifacts linked through a shared timeline."
+    ],
+    "metadataToPreserve": [
+      "source_id",
+      "video_id",
+      "start_time",
+      "end_time",
+      "scene_id",
+      "frame_timestamp",
+      "caption_track",
+      "language",
+      "resolution"
+    ],
+    "tableHandling": [
+      "Extract tables shown long enough to be legible as table-aware artifacts with their frame timestamps.",
+      "Keep chart labels, legends, units, and values associated with the source frame."
+    ],
+    "imageHandling": [
+      "Store representative frames with timestamps and generated descriptions.",
+      "Preserve the relation between a frame, its surrounding scene, and the corresponding transcript segment."
+    ],
+    "commonFailures": [
+      "visual evidence is omitted from text-only retrieval",
+      "scene boundaries split a single explanation",
+      "OCR errors are presented as on-screen facts",
+      "duplicate frames overwhelm retrieval"
+    ],
+    "localToolingNeeds": [
+      "media decoder",
+      "speech-to-text engine",
+      "scene detector",
+      "OCR engine",
+      "image captioning model"
+    ],
+    "citations": [
+      {
+        "title": "FFmpeg Documentation",
+        "url": "https://ffmpeg.org/documentation.html"
+      }
+    ],
+    "confidence": "medium",
+    "lastReviewed": "2026-07-10"
+  },
+  {
+    "format": "image_document",
+    "summary": "Image documents such as photographed forms, receipts, and scans need OCR plus layout and visual evidence preservation rather than a single unstructured text conversion.",
+    "parserGuidance": [
+      "Apply orientation correction, deskewing, and quality checks before OCR.",
+      "Detect layout regions such as headings, paragraphs, tables, stamps, and handwriting.",
+      "Keep OCR confidence at token or region level where the engine exposes it.",
+      "Retain the original image and coordinate references for evidence review."
+    ],
+    "metadataToPreserve": [
+      "source_id",
+      "image_id",
+      "page_or_image_number",
+      "bbox",
+      "ocr_confidence",
+      "orientation",
+      "language",
+      "capture_date"
+    ],
+    "tableHandling": [
+      "Detect tables before OCR flattening and retain headers, row order, and cell coordinates.",
+      "Associate each extracted cell with the image region from which it came."
+    ],
+    "imageHandling": [
+      "Keep the original image, derived crops, captions, and OCR regions as linked artifacts.",
+      "Preserve visual marks such as signatures, stamps, and checkboxes without converting them to unsupported factual claims."
+    ],
+    "commonFailures": [
+      "skew or blur causes incorrect OCR",
+      "multi-column reading order is flattened",
+      "handwriting is treated as high-confidence text",
+      "cropped images lose the source context"
+    ],
+    "localToolingNeeds": [
+      "image preprocessing",
+      "OCR engine",
+      "layout analysis",
+      "table detector"
+    ],
+    "citations": [
+      {
+        "title": "Tesseract OCR Documentation",
+        "url": "https://tesseract-ocr.github.io/tessdoc/"
+      }
+    ],
+    "confidence": "high",
+    "lastReviewed": "2026-07-10"
+  },
+  {
+    "format": "academic_paper",
+    "summary": "Academic papers need section hierarchy, citations, figures, tables, equations, and version provenance preserved for evidence-oriented RAG.",
+    "parserGuidance": [
+      "Extract title, abstract, sections, references, appendices, figures, tables, and equations as typed artifacts.",
+      "Preserve in-text citation anchors and link them to bibliography entries.",
+      "Record publication, preprint, and revision versions separately.",
+      "Keep page and section citations for every chunk."
+    ],
+    "metadataToPreserve": [
+      "source_id",
+      "doi",
+      "title",
+      "authors",
+      "publication_date",
+      "venue",
+      "version",
+      "section_path",
+      "page",
+      "citation_key"
+    ],
+    "tableHandling": [
+      "Extract tables with captions, column headers, units, and footnotes.",
+      "Keep table references linked to the discussion that interprets them."
+    ],
+    "imageHandling": [
+      "Preserve figure numbers, captions, panels, and page references.",
+      "Use image descriptions as retrieval aids while retaining the original figure as the evidence source."
+    ],
+    "commonFailures": [
+      "references are indexed as claims made by the paper",
+      "equations lose symbols or surrounding definitions",
+      "figure captions detach from figures",
+      "preprint and published versions are mixed"
+    ],
+    "localToolingNeeds": [
+      "PDF or JATS parser",
+      "reference parser",
+      "equation extractor",
+      "table extractor",
+      "figure captioner"
+    ],
+    "citations": [
+      {
+        "title": "JATS: Journal Archiving Tag Suite",
+        "url": "https://jats.nlm.nih.gov/"
+      }
+    ],
+    "confidence": "high",
+    "lastReviewed": "2026-07-10"
+  },
+  {
+    "format": "legal_contract",
+    "summary": "Legal contracts need exact clause structure, defined terms, versions, parties, exhibits, and effective dates retained because small wording changes can change meaning.",
+    "parserGuidance": [
+      "Preserve the contract hierarchy, clause numbering, schedules, exhibits, and cross-references.",
+      "Extract defined terms and link each use to its definition without substituting a paraphrase.",
+      "Capture execution status, amendments, effective dates, governing law, and version lineage.",
+      "Keep redlined text and comments separate from the operative version."
+    ],
+    "metadataToPreserve": [
+      "source_id",
+      "contract_id",
+      "document_version",
+      "effective_date",
+      "party",
+      "clause_number",
+      "defined_term",
+      "governing_law",
+      "execution_status",
+      "acl"
+    ],
+    "tableHandling": [
+      "Preserve pricing schedules, service levels, and obligation matrices with headers, units, and exhibit references.",
+      "Retain row and column labels rather than converting obligations into free text."
+    ],
+    "imageHandling": [
+      "Keep signature pages, stamps, and scanned exhibits linked to their contract version.",
+      "Flag OCR-derived signature or handwritten text as uncertain when verification is unavailable."
+    ],
+    "commonFailures": [
+      "amended language is mixed with superseded terms",
+      "defined terms lose their scope",
+      "clause cross-references break",
+      "access controls do not follow contract-derived chunks"
+    ],
+    "localToolingNeeds": [
+      "structure-aware document parser",
+      "OCR engine",
+      "defined-term linker",
+      "version and permission store"
+    ],
+    "citations": [
+      {
+        "title": "Akoma Ntoso Version 1.0: Core Vocabulary",
+        "url": "https://docs.oasis-open.org/legaldocml/akn-core/v1.0/part1-vocabulary/akn-core-v1.0-part1-vocabulary.html"
+      }
+    ],
+    "confidence": "medium",
+    "lastReviewed": "2026-07-10"
+  },
+  {
+    "format": "financial_report",
+    "summary": "Financial reports need period, currency, unit, statement, table, and taxonomy context preserved so numerical answers remain comparable and auditable.",
+    "parserGuidance": [
+      "Extract financial statements, notes, management discussion, and disclosures as distinct sections.",
+      "Preserve reporting period, fiscal calendar, currency, scale, accounting standard, and restatement status.",
+      "Capture XBRL concepts and contexts when they are available alongside the rendered report.",
+      "Keep negative values, footnote markers, and comparative-period columns intact."
+    ],
+    "metadataToPreserve": [
+      "source_id",
+      "issuer",
+      "report_type",
+      "fiscal_period",
+      "filing_date",
+      "currency",
+      "unit_scale",
+      "accounting_standard",
+      "statement_type",
+      "xbrl_concept",
+      "restatement_status"
+    ],
+    "tableHandling": [
+      "Extract statement and note tables with row labels, column periods, units, and footnotes.",
+      "Represent each reported value with its concept, context, unit, and source-table reference."
+    ],
+    "imageHandling": [
+      "Preserve charts with titles, axes, units, period labels, and page references.",
+      "Do not use chart OCR as the sole source for a financial value when tabular data is available."
+    ],
+    "commonFailures": [
+      "currency or unit scale is dropped",
+      "comparative periods are confused",
+      "negative values are lost during extraction",
+      "restated and original values are mixed"
+    ],
+    "localToolingNeeds": [
+      "layout-aware PDF parser",
+      "table extractor",
+      "XBRL parser",
+      "numeric and unit normalizer"
+    ],
+    "citations": [
+      {
+        "title": "XBRL Specifications",
+        "url": "https://www.xbrl.org/specification/"
+      }
+    ],
+    "confidence": "high",
+    "lastReviewed": "2026-07-10"
   }
 ]

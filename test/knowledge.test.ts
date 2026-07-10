@@ -134,6 +134,13 @@ test("RAG patterns cover the expanded set", () => {
   }
 });
 
+test("document processors cover the expanded set", () => {
+  const kb = loadKnowledgeBase();
+  for (const format of ["csv", "audio_transcript", "academic_paper", "legal_contract"]) {
+    assert.ok(kb.documentProcessors.some((item) => item.format === format), `missing ${format}`);
+  }
+});
+
 test("large knowledge sections are split into ordered section files", () => {
   const manifest = JSON.parse(readFileSync("data/knowledge.json", "utf8")) as {
     sections?: Record<string, string | string[]>;

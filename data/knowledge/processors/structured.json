@@ -270,5 +270,153 @@
     ],
     "confidence": "medium",
     "lastReviewed": "2026-07-08"
+  },
+  {
+    "format": "csv",
+    "summary": "CSV data needs dialect, header, type, row, and source-version context preserved so fielded retrieval does not confuse values across columns or records.",
+    "parserGuidance": [
+      "Detect delimiter, quote, escape, encoding, and header conventions before parsing.",
+      "Preserve the source row number and stable record identifier when available.",
+      "Infer types conservatively and keep the original cell value alongside normalized forms.",
+      "Chunk by logical row groups while repeating column headers and dataset context."
+    ],
+    "metadataToPreserve": [
+      "source_id",
+      "dataset_name",
+      "schema_version",
+      "row_number",
+      "record_id",
+      "column_name",
+      "data_type",
+      "delimiter",
+      "updated_at"
+    ],
+    "tableHandling": [
+      "Treat the file as a table and retain header-to-cell relationships for every indexed row.",
+      "Keep quoted delimiters, empty fields, and multiline fields intact during extraction."
+    ],
+    "imageHandling": [
+      "Preserve image URLs or attachment identifiers in their original columns.",
+      "Process linked images as separate artifacts while retaining the row relationship."
+    ],
+    "commonFailures": [
+      "quoted commas split fields incorrectly",
+      "headerless files are assigned invented column names without review",
+      "row values are indexed without their headers",
+      "numeric identifiers are coerced and lose leading zeros"
+    ],
+    "localToolingNeeds": [
+      "CSV dialect detector",
+      "streaming parser",
+      "schema inference",
+      "type normalizer"
+    ],
+    "citations": [
+      {
+        "title": "RFC 4180: Common Format and MIME Type for CSV Files",
+        "url": "https://www.rfc-editor.org/rfc/rfc4180.html"
+      }
+    ],
+    "confidence": "high",
+    "lastReviewed": "2026-07-10"
+  },
+  {
+    "format": "jupyter_notebook",
+    "summary": "Jupyter notebooks need cell order, cell type, outputs, execution provenance, dependencies, and sanitization preserved so code and its results are not confused.",
+    "parserGuidance": [
+      "Parse notebook cells with their original order, type, source, metadata, and outputs.",
+      "Index Markdown explanations separately from code, while linking both to the same notebook and cell sequence.",
+      "Record kernel, language, execution count, and dependency information when present.",
+      "Never execute untrusted notebook code during ingestion."
+    ],
+    "metadataToPreserve": [
+      "source_id",
+      "notebook_path",
+      "cell_id",
+      "cell_index",
+      "cell_type",
+      "execution_count",
+      "kernel",
+      "language",
+      "output_type",
+      "dependency"
+    ],
+    "tableHandling": [
+      "Extract DataFrame and rich-table outputs as structured artifacts with the producing cell reference.",
+      "Preserve headers, units, row limits, and whether the displayed table was truncated."
+    ],
+    "imageHandling": [
+      "Store plots and rendered outputs with the producing cell and execution context.",
+      "Preserve chart labels, axes, units, and alternate text where available."
+    ],
+    "commonFailures": [
+      "outputs are treated as reproducible without execution provenance",
+      "cell order is lost",
+      "secrets in notebook outputs are indexed",
+      "untrusted code is executed during ingestion"
+    ],
+    "localToolingNeeds": [
+      "nbformat parser",
+      "language-aware code parser",
+      "output sanitizer",
+      "dependency extractor"
+    ],
+    "citations": [
+      {
+        "title": "Jupyter Notebook Format",
+        "url": "https://nbformat.readthedocs.io/en/latest/"
+      }
+    ],
+    "confidence": "high",
+    "lastReviewed": "2026-07-10"
+  },
+  {
+    "format": "xml",
+    "summary": "XML documents need tree structure, namespaces, attributes, schema context, and element order preserved rather than flattened into unrelated text.",
+    "parserGuidance": [
+      "Use a namespace-aware parser and retain element paths and attributes.",
+      "Preserve document order, parent-child relationships, comments, and CDATA boundaries when relevant to the source.",
+      "Record schema, DTD, or vocabulary identifiers when provided.",
+      "Disable external entity resolution for untrusted XML inputs."
+    ],
+    "metadataToPreserve": [
+      "source_id",
+      "document_id",
+      "root_element",
+      "element_path",
+      "namespace_uri",
+      "attribute_name",
+      "schema_location",
+      "document_order",
+      "updated_at"
+    ],
+    "tableHandling": [
+      "Model repeated sibling elements as records only when the schema establishes a row-like structure.",
+      "Retain field names, namespaces, and parent paths for every extracted value."
+    ],
+    "imageHandling": [
+      "Preserve links to embedded or referenced image resources with their containing element path.",
+      "Process binary image payloads as linked artifacts rather than inserting encoded bytes into text chunks."
+    ],
+    "commonFailures": [
+      "namespaces are stripped and fields collide",
+      "parent-child meaning is lost during flattening",
+      "external entities introduce security risk",
+      "mixed content is reordered or merged"
+    ],
+    "localToolingNeeds": [
+      "secure XML parser",
+      "namespace-aware tree walker",
+      "schema resolver",
+      "structured record normalizer"
+    ],
+    "citations": [
+      {
+        "title": "Extensible Markup Language (XML) 1.0",
+        "url": "https://www.w3.org/TR/xml/"
+      }
+    ],
+    "confidence": "high",
+    "lastReviewed": "2026-07-10"
   }
 ]
