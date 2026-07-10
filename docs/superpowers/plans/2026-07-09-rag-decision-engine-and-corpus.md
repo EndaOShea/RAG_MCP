@@ -1017,11 +1017,11 @@ test("chunking strategies cover the expanded set", () => {
 
 **Candidate IDs:** `single-document`, `web-scale`. (No `costProfile`; `recommendedArchitecture` should reference real pattern IDs.)
 
-- [ ] **Step 1:** Presence test for `["single-document", "web-scale"]`.
-- [ ] **Step 2:** Run → FAIL.
-- [ ] **Step 3:** Author using the `ScaleBand` shape. Ensure `documentRange` bounds don't overlap-conflict with existing bands, and `recommendedArchitecture` uses existing pattern IDs (incl. Task 14 additions where apt, e.g. `web-scale` → `federated-rag`).
-- [ ] **Step 4:** Run `npm run validate:data && npm test` → PASS.
-- [ ] **Step 5:** Commit.
+- [x] **Step 1:** Presence test for `["single-document", "web-scale"]`.
+- [x] **Step 2:** Run → FAIL.
+- [x] **Step 3:** Author using the `ScaleBand` shape. Ensure `documentRange` bounds don't overlap-conflict with existing bands, and `recommendedArchitecture` uses existing pattern IDs (incl. Task 14 additions where apt, e.g. `web-scale` → `federated-rag`).
+- [x] **Step 4:** Run `npm run validate:data && npm test` → PASS.
+- [x] **Step 5:** Commit.
 
 ### Task 19: Expand modalityGuides (5 → ~9)
 
@@ -1029,11 +1029,11 @@ test("chunking strategies cover the expanded set", () => {
 
 **Candidate IDs:** `code`, `math-formulas`, `charts-diagrams`, `time-series` (and optionally split `audio-video` into `audio` + `video`).
 
-- [ ] **Step 1:** Presence test for `["code", "math-formulas", "charts-diagrams"]`.
-- [ ] **Step 2:** Run → FAIL.
-- [ ] **Step 3:** Author using the `ModalityGuide` shape (`extractionSteps`, `metadataToPreserve`, `indexingOptions`, `retrievalGuidance`, `commonFailures`).
-- [ ] **Step 4:** Run `npm run validate:data && npm test` → PASS.
-- [ ] **Step 5:** Commit.
+- [x] **Step 1:** Presence test for `["code", "math-formulas", "charts-diagrams"]`.
+- [x] **Step 2:** Run → FAIL.
+- [x] **Step 3:** Author using the `ModalityGuide` shape (`extractionSteps`, `metadataToPreserve`, `indexingOptions`, `retrievalGuidance`, `commonFailures`).
+- [x] **Step 4:** Run `npm run validate:data && npm test` → PASS.
+- [x] **Step 5:** Commit.
 
 ### Task 20: Expand decisionRules (19 → ~30) — highest ranking-test risk
 
@@ -1041,7 +1041,7 @@ test("chunking strategies cover the expanded set", () => {
 
 **New rules route the new traits to the new patterns:** e.g. `multimodal-content` → recommend `multimodal-rag`; `conversational` → `conversational-rag`; `sql-structured` → `sql-structured-rag`; `long-context` → `long-context-rag`; `multi-hop` → `multi-hop-rag`. Each rule's `recommend`/`avoid` must reference existing pattern IDs (Task 14 ensures they exist).
 
-- [ ] **Step 1:** Add rules-behavior tests, e.g.:
+- [x] **Step 1:** Add rules-behavior tests, e.g.:
 
 ```ts
 test("multimodal content surfaces multimodal-rag", () => {
@@ -1052,8 +1052,8 @@ test("multimodal content surfaces multimodal-rag", () => {
 });
 ```
 
-- [ ] **Step 2:** Run → FAIL.
-- [ ] **Step 3:** Author each rule using the `DecisionRule` shape (see `small-low-latency`). Worked example:
+- [x] **Step 2:** Run → FAIL.
+- [x] **Step 3:** Author each rule using the `DecisionRule` shape (see `small-low-latency`). Worked example:
 
 ```json
 {
@@ -1068,8 +1068,8 @@ test("multimodal content surfaces multimodal-rag", () => {
 }
 ```
 
-- [ ] **Step 4:** Run `npm run validate:data && npm test` (checks references AND that no new rule broke an existing re-derived ranking test). If a legitimate improvement changes an existing expectation, update that test and note it. → PASS.
-- [ ] **Step 5:** Commit.
+- [x] **Step 4:** Run `npm run validate:data && npm test` (checks references AND that no new rule broke an existing re-derived ranking test). If a legitimate improvement changes an existing expectation, update that test and note it. → PASS.
+- [x] **Step 5:** Commit.
 
 ### Task 21: Final gates, version bump, docs (Phase 2 close)
 
