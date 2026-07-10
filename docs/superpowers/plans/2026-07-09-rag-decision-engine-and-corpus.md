@@ -1005,11 +1005,11 @@ test("chunking strategies cover the expanded set", () => {
 
 **Candidate IDs:** `precision-at-k`, `context-recall`, `hit-rate`, `map`, `answer-correctness`, `groundedness`, `noise-robustness`, `negative-rejection`, `context-relevance`, `throughput-qps`.
 
-- [ ] **Step 1:** Presence test for `["precision-at-k", "context-recall", "groundedness", "throughput-qps"]`.
-- [ ] **Step 2:** Run → FAIL.
-- [ ] **Step 3:** Author using the `EvaluationMetric` shape, **including `concernTags`** so the eval planner surfaces them (e.g. `context-recall`→`["retrieval-quality"]`, `throughput-qps`→`["throughput","latency"]`, `groundedness`→`["answer-quality"]`).
-- [ ] **Step 4:** Run `npm run validate:data && npm test` → PASS.
-- [ ] **Step 5:** Commit.
+- [x] **Step 1:** Presence test for `["precision-at-k", "context-recall", "groundedness", "throughput-qps"]`.
+- [x] **Step 2:** Run → FAIL.
+- [x] **Step 3:** Author using the `EvaluationMetric` shape, **including `concernTags`** so the eval planner surfaces them (e.g. `context-recall`→`["retrieval-quality"]`, `throughput-qps`→`["throughput","latency"]`, `groundedness`→`["answer-quality"]`).
+- [x] **Step 4:** Run `npm run validate:data && npm test` → PASS.
+- [x] **Step 5:** Commit.
 
 ### Task 18: Expand scaleBands (5 → ~7)
 

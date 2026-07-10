@@ -55,7 +55,7 @@ Current sections:
 - `data/knowledge/retrieval-methods.json`: retrieval techniques such as BM25, dense vectors, reranking, RRF, metadata filtering, semantic caching, fielded search, temporal retrieval, graph traversal, late interaction, self-query, auto-merging, contextual compression, and step-back retrieval.
 - `data/knowledge/embedding-options.json`: embedding model families by modality, locality, multilingual support, operational cautions, Matryoshka representations, quantization, and hosted large-model APIs.
 - `data/knowledge/vector-databases.json`: 18 vector stores—including FAISS, Qdrant, Pinecone, Redis, MongoDB Atlas Vector Search, Azure AI Search, Vespa, turbopuffer, sqlite-vec, Typesense, SingleStore, and ClickHouse—compared by deployment, filtering, hybrid retrieval, indexing, and operational tradeoffs.
-- `data/knowledge/evaluation-metrics.json`: retrieval, answer quality, citation, abstention, latency, cost, freshness, and permission-leakage metrics.
+- `data/knowledge/evaluation-metrics.json`: 22 metrics covering retrieval quality (Recall@K, Precision@K, MRR, nDCG, MAP, hit rate, and context quality), answer quality (faithfulness, groundedness, relevance, and correctness), citations, abstention and negative rejection, noise robustness, latency, throughput, cost, freshness, and permission leakage.
 - `data/knowledge/scale-bands.json`: recommended architecture and infrastructure defaults by corpus scale.
 - `data/knowledge/modality-guides.json`: modality guidance for images, tables, pages/paragraphs, audio/video, and structured records.
 - `data/knowledge/problem-guides.json`: symptom-driven diagnostics for hallucinations, retrieval and chunk-boundary misses, long-context failures, multilingual retrieval, embedding drift, source conflicts, indirect prompt injection, numeric aggregation, multi-hop reasoning, stale answers, permissions, latency, cost, citation quality, and over-retrieval noise.
@@ -74,7 +74,7 @@ Runtime behavior is read-only and deterministic.
 - `compare_vector_databases`: compare vector DB deployment, filtering, hybrid search, indexing, and operations fit.
 - `recommend_embedding_model_type`: recommend embedding model families for modality, locality, multilingual, and cost constraints.
 - `recommend_vector_database`: recommend vector DB options for scale, deployment, filtering, hybrid search, and quantization needs.
-- `rag_evaluation_plan`: build an evaluation plan with quality, retrieval, latency, cost, freshness, and permission metrics.
+- `rag_evaluation_plan`: build a tag-selected evaluation plan spanning answer and retrieval quality, abstention, latency, throughput, cost, freshness, permissions, and citations.
 - `ingestion_pipeline_guide`: combine processor, chunking, retrieval, and evaluation guidance for a source mix.
 - `search_rag_knowledge`: keyword/filter search across all curated sections.
 - `get_rag_section`: fetch entries from a top-level section.
