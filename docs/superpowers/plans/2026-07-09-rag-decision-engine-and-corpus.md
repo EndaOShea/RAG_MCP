@@ -941,9 +941,9 @@ test("chunking strategies cover the expanded set", () => {
 
 **Referential-integrity gate:** every `recommendedChunking` value must be an existing chunking ID (from Task 10's set + originals) and every `retrievalFit` value an existing retrieval ID (Task 11 + originals). Verify before committing.
 
-- [ ] **Step 1:** Presence test for `["multimodal-rag", "long-context-rag", "conversational-rag", "sql-structured-rag"]`.
-- [ ] **Step 2:** Run → FAIL.
-- [ ] **Step 3:** Author each using the full `RagPattern` shape (see the `naive-rag` example), including `costProfile`, and only referencing chunking/retrieval IDs that now exist. Worked example:
+- [x] **Step 1:** Presence test for `["multimodal-rag", "long-context-rag", "conversational-rag", "sql-structured-rag"]`.
+- [x] **Step 2:** Run → FAIL.
+- [x] **Step 3:** Author each using the full `RagPattern` shape (see the `naive-rag` example), including `costProfile`, and only referencing chunking/retrieval IDs that now exist. Worked example:
 
 ```json
 {
@@ -972,8 +972,8 @@ test("chunking strategies cover the expanded set", () => {
 }
 ```
 
-- [ ] **Step 4:** Run `npm run validate:data && npm test` → PASS (referential integrity is checked here).
-- [ ] **Step 5:** Commit both pattern files + tests.
+- [x] **Step 4:** Run `npm run validate:data && npm test` → PASS (referential integrity is checked here).
+- [x] **Step 5:** Commit both pattern files + tests.
 
 ### Task 15: Expand documentProcessors (12 → ~20)
 
@@ -981,11 +981,11 @@ test("chunking strategies cover the expanded set", () => {
 
 **Candidate formats:** `csv`, `audio_transcript`, `video`, `image_document`, `academic_paper`, `legal_contract`, `financial_report`, `jupyter_notebook`, `xml`. (Processors key on `format`, no `costProfile`.)
 
-- [ ] **Step 1:** Presence test (`item.format`) for `["csv", "audio_transcript", "academic_paper", "legal_contract"]`.
-- [ ] **Step 2:** Run → FAIL.
-- [ ] **Step 3:** Author using the `DocumentProcessor` shape (see the `pdf` example) — all string-array fields required.
-- [ ] **Step 4:** Run `npm run validate:data && npm test` → PASS.
-- [ ] **Step 5:** Commit.
+- [x] **Step 1:** Presence test (`item.format`) for `["csv", "audio_transcript", "academic_paper", "legal_contract"]`.
+- [x] **Step 2:** Run → FAIL.
+- [x] **Step 3:** Author using the `DocumentProcessor` shape (see the `pdf` example) — all string-array fields required.
+- [x] **Step 4:** Run `npm run validate:data && npm test` → PASS.
+- [x] **Step 5:** Commit.
 
 ### Task 16: Expand problemGuides (11 → ~20)
 
