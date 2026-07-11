@@ -6,10 +6,11 @@ This is a TypeScript MCP server for RAG decision guidance. Main source code live
 
 - `src/server.ts`: HTTP server and MCP Streamable HTTP transport for the public read-only endpoint.
 - `src/mcp.ts`: MCP server creation.
-- `src/tools/`: MCP tool registration and response helpers.
-- `src/core/`: knowledge loading, deterministic rules, search, and validation scripts.
+- `src/tools/`: v0.2 and compatibility MCP tool registration plus response helpers.
+- `src/core/`: knowledge loading, workload normalization, compositional planning, blueprint generation, selectors, search, and validation scripts.
 - `schemas/`: Zod schemas for curated knowledge data.
-- `data/knowledge.json`: versioned, curated RAG knowledge base.
+- `data/knowledge.json`: versioned manifest for the curated RAG knowledge base.
+- `data/knowledge/`: section files for architectures, rules, vocabularies, processors, retrieval, evaluation, and other curated guidance.
 - `test/`: Node test runner tests.
 - `nginx/`: host nginx reverse proxy vhost for VPS deployment.
 

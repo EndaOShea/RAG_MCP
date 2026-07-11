@@ -1,6 +1,6 @@
 # RAG Decision Engine v0.2 Improvement Plan
 
-**Status:** In progress
+**Status:** Complete
 **Created:** 2026-07-10
 **Target:** `v0.2` knowledge and decision-engine contract
 **Purpose:** Evolve the MCP from a broad RAG reference and ranking tool into a constraint-aware, compositional, implementation-planning system.
@@ -490,3 +490,4 @@ Record meaningful scope or design changes here.
 | 2026-07-11 | Phase 8 complete | Added cross-corpus reference and structural integrity checks, evidence classifications, quantitative-default provenance, evidence-based review cadence, and a separate citation link-health report. | Keep data validation deterministic and offline; run link health separately because external availability is not a corpus-integrity signal. |
 | 2026-07-11 | Phase 9 complete | Added eight focused v0.2 tools with versioned structured output while retaining the complete v0.1 compatibility surface and migration guidance. | Treat `structuredContent.result` as the v0.2 machine contract, retain compact text for clients, and defer legacy removal until v1.0. |
 | 2026-07-11 | Phase 10 complete | Added ten compositional golden workloads, semantic invariants, and real Streamable HTTP lifecycle coverage; exercised every public tool and completed data, stale, test, Docker build, and container smoke checks. | Export a lifecycle-owned HTTP server factory so transport tests use ephemeral loopback ports and verify deterministic session cleanup without changing production startup behavior. |
+| 2026-07-11 | Plan closed | Marked the v0.2 implementation plan complete after the `Complete v0.2 RAG decision engine` commit landed with all phases checked off and release documentation in place. | Keep this plan as the implementation record for v0.2; future work should start a new plan rather than reopening completed phases. |
