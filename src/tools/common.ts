@@ -10,3 +10,10 @@ export function jsonResult(value: unknown): CallToolResult {
     ]
   };
 }
+
+export function structuredResult(summary: string, value: Record<string, unknown>): CallToolResult {
+  return {
+    content: [{ type: "text", text: summary }],
+    structuredContent: value
+  };
+}

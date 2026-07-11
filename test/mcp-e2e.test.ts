@@ -1,0 +1,121 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { Client } from "@modelcontextprotocol/sdk/client/index.js";
+import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
+import { z } from "zod";
+import { createRagHttpServer } from "../src/server.js";
+
+const VersionedOutputSchema = z.object({
+  schemaVersion: z.literal("0.2"),
+  knowledgeVersion: z.string().min(1),
+  applicationVersion: z.literal("0.2.0"),
+  result: z.unknown()
+}).strict();
+
+test("Streamable HTTP supports initialization, discovery, invocation, and cleanup", async (t) => {
+  const server = createRagHttpServer();
+  const address = await server.listen(0, "127.0.0.1");
+  const endpoint = new URL(`http://127.0.0.1:${address.port}/mcp`);
+  const transport = new StreamableHTTPClientTransport(endpoint);
+  const client = new Client({ name: "phase-10-e2e", version: "1.0.0" });
+  t.after(async () => {
+    await client.close().catch(() => undefined);
+    await server.close();
+  });
+
+  await client.connect(transport);
+  assert.ok(transport.sessionId);
+  assert.equal(server.activeSessionCount(), 1);
+
+  const discovery = await client.listTools();
+  assert.ok(discovery.tools.some(({ name }) => name === "analyze_rag_specification"));
+  assert.ok(discovery.tools.some(({ name }) => name === "design_rag_implementation"));
+
+  const response = await client.callTool({
+    name: "analyze_rag_specification",
+    arguments: {
+      workload: {
+        corpus: { documentCount: { strength: "required", value: 5000 } },
+        security: { aclStrategy: { strength: "required", value: "none" } }
+      }
+    }
+  });
+  assert.equal(response.isError, undefined);
+  VersionedOutputSchema.parse(response.structuredContent);
+
+  const workload = {
+    corpus: { documentCount: { strength: "required", value: 5000 } },
+    security: { aclStrategy: { strength: "required", value: "none" } }
+  };
+  const representativeCalls: Record<string, Record<string, unknown>> = {
+    analyze_rag_specification: { workload }, design_rag_implementation: { workload },
+    recommend_retrieval_stack: { workload }, recommend_ingestion_pipeline: { workload },
+    recommend_chunking_configuration: { formats: ["pdf"] },
+    recommend_embedding_configuration: { modalities: ["text"] },
+    recommend_vector_store: { vectorCount: 100000, metadataFiltering: "required" },
+    build_rag_evaluation_plan: { workload }, recommend_rag_architecture: { documentCount: 5000 },
+    compare_rag_patterns: { ids: ["hybrid-rag"] }, get_rag_pattern: { id: "hybrid-rag" },
+    recommend_chunking: { formats: ["pdf"] }, document_processing_guide: { formats: ["pdf"] },
+    retrieval_improvement_plan: { symptoms: ["low recall"] }, compare_vector_databases: { ids: ["pgvector"] },
+    recommend_embedding_model_type: { modalities: ["text"] }, recommend_vector_database: { documentCount: 5000 },
+    rag_evaluation_plan: { concerns: ["latency"] }, ingestion_pipeline_guide: { formats: ["pdf"] },
+    search_rag_knowledge: { query: "hybrid", limit: 3 },
+    get_rag_section: { section: "retrievalMethods", ids: ["dense-vector"] },
+    list_rag_categories: {}
+  };
+  assert.deepEqual(new Set(discovery.tools.map(({ name }) => name)), new Set(Object.keys(representativeCalls)));
+  for (const [name, arguments_] of Object.entries(representativeCalls)) {
+    const result = await client.callTool({ name, arguments: arguments_ });
+    assert.notEqual(result.isError, true, `${name} returned an MCP error`);
+  }
+
+  const sessionId = transport.sessionId;
+  await transport.terminateSession();
+  assert.equal(server.activeSessionCount(), 0);
+
+  const closed = await fetch(endpoint, {
+    method: "POST",
+    headers: { "content-type": "application/json", "mcp-session-id": sessionId! },
+    body: JSON.stringify({ jsonrpc: "2.0", id: 2, method: "tools/list", params: {} })
+  });
+  assert.equal(closed.status, 404);
+});
+
+test("Streamable HTTP rejects invalid and missing sessions", async (t) => {
+  const server = createRagHttpServer();
+  const address = await server.listen(0, "127.0.0.1");
+  const endpoint = `http://127.0.0.1:${address.port}/mcp`;
+  t.after(() => server.close());
+
+  const missing = await fetch(endpoint, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/list", params: {} })
+  });
+  assert.equal(missing.status, 400);
+
+  const invalid = await fetch(endpoint, {
+    method: "POST",
+    headers: { "content-type": "application/json", "mcp-session-id": "not-a-session" },
+    body: JSON.stringify({ jsonrpc: "2.0", id: 2, method: "tools/list", params: {} })
+  });
+  assert.equal(invalid.status, 404);
+
+  const missingGet = await fetch(endpoint);
+  assert.equal(missingGet.status, 400);
+  const missingDelete = await fetch(endpoint, { method: "DELETE" });
+  assert.equal(missingDelete.status, 400);
+});
+
+test("server shutdown closes active MCP transports", async () => {
+  const server = createRagHttpServer();
+  const address = await server.listen(0, "127.0.0.1");
+  const transport = new StreamableHTTPClientTransport(new URL(`http://127.0.0.1:${address.port}/mcp`));
+  const client = new Client({ name: "phase-10-shutdown", version: "1.0.0" });
+  await client.connect(transport);
+  assert.equal(server.activeSessionCount(), 1);
+
+  await server.close();
+  assert.equal(server.activeSessionCount(), 0);
+  await client.close().catch(() => undefined);
+});

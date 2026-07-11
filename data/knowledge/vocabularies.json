@@ -1,0 +1,130 @@
+[
+  {
+    "id": "fileTypes",
+    "description": "Canonical source and document formats accepted by workload specifications and decision rules.",
+    "values": [
+      { "id": "academic_paper", "aliases": ["academic-paper"] },
+      { "id": "api_json", "aliases": ["api-json", "application/json", "json"] },
+      { "id": "audio_transcript", "aliases": ["audio-transcript"] },
+      { "id": "chat_transcript", "aliases": ["chat-transcript"] },
+      { "id": "code", "aliases": ["codebase", "javascript", "js", "python", "typescript", "ts"] },
+      { "id": "confluence_notion_wiki", "aliases": ["confluence", "notion", "wiki"] },
+      { "id": "csv", "aliases": ["text/csv", ".csv"] },
+      { "id": "docx", "aliases": ["application/vnd.openxmlformats-officedocument.wordprocessingml.document", ".docx"] },
+      { "id": "email_ticket", "aliases": ["email", "support-ticket", "ticket"] },
+      { "id": "financial_report", "aliases": ["financial-report"] },
+      { "id": "html_markdown", "aliases": ["html", "markdown", "md", ".html", ".md", "text/html", "text/markdown"] },
+      { "id": "image", "aliases": ["image_document", "bmp", "gif", "jpeg", "jpg", "png", "tiff", "webp", ".gif", ".jpeg", ".jpg", ".png", ".tiff", ".webp", "image/gif", "image/jpeg", "image/png", "image/tiff", "image/webp"] },
+      { "id": "jupyter_notebook", "aliases": ["ipynb", "jupyter-notebook", ".ipynb"] },
+      { "id": "legal_contract", "aliases": ["legal-contract"] },
+      { "id": "logs", "aliases": ["log", "log-file"] },
+      { "id": "pdf", "aliases": ["application/pdf", ".pdf"] },
+      { "id": "scanned_pdf", "aliases": ["scanned-pdf", "ocr-pdf"] },
+      { "id": "slide_deck", "aliases": ["slides", "ppt", "pptx", ".ppt", ".pptx"] },
+      { "id": "spreadsheet", "aliases": ["xls", "xlsx", ".xls", ".xlsx"] },
+      { "id": "video", "aliases": ["video-file"] },
+      { "id": "xml", "aliases": ["application/xml", "text/xml", ".xml"] }
+    ],
+    "lastReviewed": "2026-07-10"
+  },
+  {
+    "id": "modalities",
+    "description": "Canonical information modalities handled by ingestion, retrieval, and generation components.",
+    "values": [
+      { "id": "text", "aliases": ["natural-language"] },
+      { "id": "code", "aliases": ["source-code"] },
+      { "id": "image", "aliases": ["images", "vision", "visual"] },
+      { "id": "audio", "aliases": ["speech"] },
+      { "id": "video", "aliases": [] },
+      { "id": "table", "aliases": ["tables", "tabular"] },
+      { "id": "structured-data", "aliases": ["structured_data", "records"] },
+      { "id": "multimodal", "aliases": ["multi-modal", "mixed-modality"] }
+    ],
+    "lastReviewed": "2026-07-10"
+  },
+  {
+    "id": "contentTraits",
+    "description": "Canonical workload traits used by architecture decision rules and advisory selectors.",
+    "values": [
+      { "id": "abstention", "aliases": [] },
+      { "id": "ambiguous-chunks", "aliases": ["ambiguous_chunks"] },
+      { "id": "citation-sensitive", "aliases": ["citation_sensitive"] },
+      { "id": "code", "aliases": [] },
+      { "id": "conversational", "aliases": ["conversation"] },
+      { "id": "dynamic", "aliases": ["adaptive"] },
+      { "id": "exact_terms", "aliases": ["exact-terms"] },
+      { "id": "federated", "aliases": ["federated-sources"] },
+      { "id": "freshness", "aliases": ["freshness-sensitive"] },
+      { "id": "general", "aliases": ["general-purpose"] },
+      { "id": "high-throughput", "aliases": ["high_throughput"] },
+      { "id": "logs", "aliases": ["log-data"] },
+      { "id": "long-context", "aliases": ["long_context"] },
+      { "id": "multi-hop", "aliases": ["multi_hop"] },
+      { "id": "multilingual", "aliases": ["multi-lingual"] },
+      { "id": "multimodal-content", "aliases": ["multimodal_content", "multi-modal-content"] },
+      { "id": "parallel-evidence", "aliases": ["parallel_evidence"] },
+      { "id": "permissions", "aliases": ["permissioned", "acl"] },
+      { "id": "query-ambiguity", "aliases": ["query_ambiguity"] },
+      { "id": "relationships", "aliases": ["relationship-heavy"] },
+      { "id": "repeated_questions", "aliases": ["repeated-questions"] },
+      { "id": "routing", "aliases": ["multi-domain"] },
+      { "id": "scanned", "aliases": ["ocr"] },
+      { "id": "self_checking", "aliases": ["self-checking"] },
+      { "id": "sql-structured", "aliases": ["sql_structured", "structured-sql"] },
+      { "id": "synthesis", "aliases": ["cross-document-synthesis"] },
+      { "id": "tables", "aliases": ["table-heavy"] },
+      { "id": "temporal", "aliases": ["time-sensitive"] }
+    ],
+    "lastReviewed": "2026-07-10"
+  },
+  {
+    "id": "queryTypes",
+    "description": "Canonical query intents that affect retrieval and orchestration design.",
+    "values": [
+      { "id": "fact-lookup", "aliases": ["fact_lookup", "factual"] },
+      { "id": "exact-lookup", "aliases": ["exact_lookup", "identifier-lookup"] },
+      { "id": "synthesis", "aliases": ["cross-document-synthesis", "summarization"] },
+      { "id": "aggregation", "aliases": ["aggregate"] },
+      { "id": "structured-lookup", "aliases": ["structured_lookup", "sql"] },
+      { "id": "multi-hop", "aliases": ["multi_hop"] },
+      { "id": "conversational", "aliases": ["follow-up"] },
+      { "id": "temporal", "aliases": ["time-aware"] },
+      { "id": "visual-question-answering", "aliases": ["vqa", "visual_qa"] },
+      { "id": "troubleshooting", "aliases": ["diagnostic"] },
+      { "id": "code-search", "aliases": ["code_search"] }
+    ],
+    "lastReviewed": "2026-07-10"
+  },
+  {
+    "id": "constraints",
+    "description": "Canonical cross-cutting workload constraints used by decision rules and planner controls.",
+    "values": [
+      { "id": "low_latency", "aliases": ["low-latency", "low latency"] },
+      { "id": "low_cost", "aliases": ["low-cost", "low cost"] },
+      { "id": "security", "aliases": ["secure"] },
+      { "id": "offline", "aliases": ["air-gapped", "air_gapped"] },
+      { "id": "residency", "aliases": ["data-residency"] },
+      { "id": "audit", "aliases": ["auditable"] },
+      { "id": "pii", "aliases": ["personal-data"] },
+      { "id": "high_availability", "aliases": ["high-availability", "ha"] },
+      { "id": "hybrid", "aliases": ["hybrid-retrieval"] },
+      { "id": "structured", "aliases": ["structured-retrieval"] },
+      { "id": "graph", "aliases": ["graph-retrieval"] },
+      { "id": "multimodal", "aliases": ["multi-modal"] }
+    ],
+    "lastReviewed": "2026-07-10"
+  },
+  {
+    "id": "deploymentTargets",
+    "description": "Canonical deployment targets shared by workload inputs and infrastructure selectors.",
+    "values": [
+      { "id": "local", "aliases": ["on-device"] },
+      { "id": "embedded", "aliases": ["in-process", "in_process"] },
+      { "id": "server", "aliases": ["self-hosted", "self_hosted"] },
+      { "id": "managed", "aliases": ["saas", "hosted"] },
+      { "id": "distributed", "aliases": ["clustered"] },
+      { "id": "hybrid", "aliases": ["mixed-deployment"] }
+    ],
+    "lastReviewed": "2026-07-10"
+  }
+]

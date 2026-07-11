@@ -17,13 +17,16 @@ const sectionKeys = [
   "evaluationMetrics",
   "scaleBands",
   "modalityGuides",
+  "vocabularies",
+  "architectureComponents",
+  "architecturePatternClassifications",
   "decisionRules"
 ];
 
 test("loads and validates the curated knowledge base", () => {
   const kb = loadKnowledgeBase();
 
-  assert.equal(kb.version, "2026.07.09-corpus-2");
+  assert.equal(kb.version, "2026.07.11-corpus-6");
   assert.ok(kb.ragPatterns.length >= 6);
   assert.ok(kb.ragPatterns.some((item) => item.id === "permissioned-rag"));
   assert.ok(kb.ragPatterns.some((item) => item.id === "freshness-aware-rag"));
@@ -81,6 +84,10 @@ test("loads and validates the curated knowledge base", () => {
   assert.ok(kb.modalityGuides.some((item) => item.id === "tables"));
   assert.ok(kb.modalityGuides.some((item) => item.id === "audio-video"));
   assert.ok(kb.modalityGuides.some((item) => item.id === "structured-records"));
+  assert.deepEqual(
+    kb.vocabularies.map(({ id }) => id),
+    ["fileTypes", "modalities", "contentTraits", "queryTypes", "constraints", "deploymentTargets"]
+  );
 });
 
 test("knowledge base is stored as a manifest with separate section files", () => {
@@ -194,6 +201,47 @@ test("knowledge reference validation catches missing linked IDs", () => {
   assert.throws(
     () => assertKnowledgeReferences(kb),
     /Unknown knowledge references: ragPatterns\[0\]\.recommendedChunking references missing chunking strategy "missing-chunking-strategy"; ragPatterns\[0\]\.retrievalFit references missing retrieval method "missing-retrieval-method"; decisionRules\[0\]\.recommend references missing RAG pattern "missing-rag-pattern"; decisionRules\[0\]\.avoid references missing RAG pattern "missing-avoid-pattern"/
+  );
+});
+
+test("knowledge reference validation checks rule vocabulary values", () => {
+  const kb = structuredClone(loadKnowledgeBase()) as KnowledgeBase;
+  const condition = kb.decisionRules[0].when.all.find((candidate) => candidate.field !== "documentCount");
+  assert.ok(condition);
+  condition.value = "unknown-constraint";
+
+  assert.throws(
+    () => assertKnowledgeReferences(kb),
+    /decisionRules\[0\]\.when\.all\[1\] references unknown constraints value "unknown-constraint"/
+  );
+});
+
+test("knowledge reference validation rejects ambiguous aliases", () => {
+  const kb = structuredClone(loadKnowledgeBase()) as KnowledgeBase;
+  const fileTypes = kb.vocabularies.find(({ id }) => id === "fileTypes");
+  assert.ok(fileTypes);
+  fileTypes.values[1].aliases.push("pdf");
+
+  assert.throws(
+    () => assertKnowledgeReferences(kb),
+    /duplicates normalized token "pdf" already owned by "api_json"/
+  );
+});
+
+test("knowledge validation checks architecture relationships and complete pattern classification", () => {
+  const missingRelationship = structuredClone(loadKnowledgeBase()) as KnowledgeBase;
+  missingRelationship.architectureComponents[0].relationships.requires.push("missing-component");
+  assert.throws(
+    () => assertKnowledgeReferences(missingRelationship),
+    /relationships\.requires\[0\] references missing component "missing-component"/
+  );
+
+  const missingClassification = structuredClone(loadKnowledgeBase()) as KnowledgeBase;
+  const removed = missingClassification.architecturePatternClassifications.pop();
+  assert.ok(removed);
+  assert.throws(
+    () => assertKnowledgeReferences(missingClassification),
+    new RegExp(`does not classify RAG pattern "${removed.patternId}"`)
   );
 });
 

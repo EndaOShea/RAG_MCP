@@ -12,6 +12,13 @@ type CapturedTool = {
 function captureTools(): Map<string, CapturedTool> {
   const tools = new Map<string, CapturedTool>();
   const fakeServer = {
+    registerTool(
+      name: string,
+      config: { description?: string; inputSchema?: Record<string, unknown>; outputSchema?: Record<string, unknown> },
+      handler: (input: Record<string, unknown>) => Promise<CallToolResult>
+    ) {
+      tools.set(name, { description: config.description ?? "", schema: config.inputSchema ?? {}, handler });
+    },
     tool(
       name: string,
       description: string,
@@ -25,6 +32,61 @@ function captureTools(): Map<string, CapturedTool> {
   registerTools(fakeServer as never);
   return tools;
 }
+
+function structuredResult(result: CallToolResult): Record<string, unknown> {
+  assert.ok(result.structuredContent);
+  return result.structuredContent;
+}
+
+const completeWorkload = {
+  corpus: { documentCount: { strength: "required", value: 5000 } },
+  security: { aclStrategy: { strength: "required", value: "none" } }
+};
+
+test("registers the focused v0.2 tool surface", () => {
+  const tools = captureTools();
+  for (const name of [
+    "analyze_rag_specification", "design_rag_implementation", "recommend_retrieval_stack",
+    "recommend_ingestion_pipeline", "recommend_chunking_configuration", "recommend_embedding_configuration",
+    "recommend_vector_store", "build_rag_evaluation_plan"
+  ]) assert.ok(tools.has(name), `missing ${name}`);
+});
+
+test("v0.2 tools return compact text and versioned structured content", async () => {
+  const tool = captureTools().get("analyze_rag_specification");
+  assert.ok(tool);
+  const response = await tool.handler({ workload: completeWorkload });
+  assert.equal(response.content[0]?.type, "text");
+  assert.doesNotMatch(response.content[0]?.type === "text" ? response.content[0].text : "", /^\s*\{/);
+  const envelope = structuredResult(response);
+  assert.equal(envelope.schemaVersion, "0.2");
+  assert.equal(envelope.knowledgeVersion, "2026.07.11-corpus-6");
+  assert.equal(envelope.applicationVersion, "0.2.0");
+  assert.ok(envelope.result);
+});
+
+test("v0.2 design, retrieval, ingestion, and evaluation tools compose over the same workload", async () => {
+  const tools = captureTools();
+  for (const [name, input] of [
+    ["design_rag_implementation", { workload: completeWorkload }],
+    ["recommend_retrieval_stack", { workload: completeWorkload }],
+    ["recommend_ingestion_pipeline", { workload: completeWorkload }],
+    ["build_rag_evaluation_plan", { workload: completeWorkload }]
+  ] as const) {
+    const tool = tools.get(name);
+    assert.ok(tool);
+    const envelope = structuredResult(await tool.handler(input));
+    assert.ok(envelope.result, `${name} omitted its structured result`);
+  }
+});
+
+test("legacy tool names remain callable during the v0.2 migration window", async () => {
+  const tools = captureTools();
+  for (const name of ["recommend_rag_architecture", "recommend_chunking", "recommend_embedding_model_type", "recommend_vector_database", "rag_evaluation_plan", "ingestion_pipeline_guide"]) {
+    assert.ok(tools.has(name), `legacy tool removed: ${name}`);
+  }
+  assert.ok(parseResult(await tools.get("rag_evaluation_plan")!.handler({ concerns: ["latency"] })));
+});
 
 function parseResult(result: CallToolResult): unknown {
   const first = result.content[0];

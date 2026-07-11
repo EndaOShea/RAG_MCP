@@ -1,11 +1,88 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { loadKnowledgeBase } from "../src/core/knowledge.js";
+import { DecisionRuleSchema } from "../schemas/knowledge.js";
 import {
+  evaluateDecisionRule,
   recommendArchitecture,
   type ArchitectureCandidate,
   type ArchitectureRecommendationResult
 } from "../src/core/rules.js";
+
+test("explicit rule groups implement all, any, and none semantics", () => {
+  const rule = DecisionRuleSchema.parse({
+    id: "explicit-groups",
+    when: {
+      all: [{ field: "constraints", operator: "includes", value: "low_cost" }],
+      any: [
+        { field: "fileTypes", operator: "includes", value: "pdf" },
+        { field: "fileTypes", operator: "includes", value: "image" }
+      ],
+      none: [{ field: "constraints", operator: "includes", value: "offline" }]
+    },
+    recommend: ["hybrid-rag"],
+    score: 10,
+    explanation: "Test explicit rule groups.",
+    requiredExtras: [],
+    warnings: []
+  });
+
+  assert.equal(
+    evaluateDecisionRule(rule, { constraints: ["low_cost"], fileTypes: ["pdf"] }).matched,
+    true
+  );
+  assert.equal(evaluateDecisionRule(rule, { fileTypes: ["pdf"] }).matched, false, "all must match");
+  assert.equal(
+    evaluateDecisionRule(rule, { constraints: ["low_cost"], fileTypes: ["docx"] }).matched,
+    false,
+    "one any condition must match"
+  );
+  assert.equal(
+    evaluateDecisionRule(rule, { constraints: ["low_cost", "offline"], fileTypes: ["image"] }).matched,
+    false,
+    "no none condition may match"
+  );
+});
+
+test("rule evaluation explains every matched and rejected condition", () => {
+  const rule = DecisionRuleSchema.parse({
+    id: "explanations",
+    when: {
+      all: [{ field: "documentCount", operator: "gte", value: 100 }],
+      any: [{ field: "contentTraits", operator: "includes", value: "tables" }],
+      none: [{ field: "constraints", operator: "includes", value: "offline" }]
+    },
+    recommend: ["hybrid-rag"],
+    score: 10,
+    explanation: "Test explanations."
+  });
+  const evaluation = evaluateDecisionRule(rule, {
+    documentCount: 50,
+    contentTraits: ["tables"],
+    constraints: ["offline"]
+  });
+
+  assert.equal(evaluation.matched, false);
+  assert.equal(evaluation.conditions.length, 3);
+  assert.ok(evaluation.conditions.every(({ explanation }) => explanation.length > 0));
+  assert.deepEqual(
+    evaluation.conditions.map(({ group, matched, satisfied }) => ({ group, matched, satisfied })),
+    [
+      { group: "all", matched: false, satisfied: false },
+      { group: "any", matched: true, satisfied: true },
+      { group: "none", matched: true, satisfied: false }
+    ]
+  );
+});
+
+test("latency-cost-sensitive rule requires both constraints", () => {
+  const rule = loadKnowledgeBase().decisionRules.find(({ id }) => id === "latency-cost-sensitive");
+  assert.ok(rule);
+
+  assert.equal(evaluateDecisionRule(rule, { constraints: ["low_cost"] }).matched, false);
+  assert.equal(evaluateDecisionRule(rule, { constraints: ["low_latency"] }).matched, false);
+  assert.equal(evaluateDecisionRule(rule, { constraints: ["low_latency", "low_cost"] }).matched, true);
+});
 
 function surfaced(result: ArchitectureRecommendationResult): ArchitectureCandidate[] {
   return [result.primary, ...result.alternatives].filter((candidate): candidate is ArchitectureCandidate => Boolean(candidate));

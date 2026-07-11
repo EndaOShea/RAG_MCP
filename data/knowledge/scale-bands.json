@@ -44,9 +44,9 @@
     "id": "small-business",
     "name": "Small Business RAG",
     "documentRange": {
-      "minDocuments": 1000,
+      "minDocuments": 1001,
       "maxDocuments": 100000,
-      "minChunks": 50000,
+      "minChunks": 50001,
       "maxChunks": 2000000
     },
     "recommendedArchitecture": [
@@ -88,10 +88,10 @@
     "id": "mid-market",
     "name": "Mid-Market RAG",
     "documentRange": {
-      "minDocuments": 50000,
+      "minDocuments": 100001,
       "maxDocuments": 1000000,
-      "minChunks": 1000000,
-      "maxChunks": 20000000
+      "minChunks": 2000001,
+      "maxChunks": 10000000
     },
     "recommendedArchitecture": [
       "hybrid-rag",
@@ -137,10 +137,10 @@
     "id": "large-enterprise",
     "name": "Large Enterprise RAG",
     "documentRange": {
-      "minDocuments": 100000,
+      "minDocuments": 1000001,
       "maxDocuments": 10000000,
-      "minChunks": 2000000,
-      "maxChunks": null
+      "minChunks": 10000001,
+      "maxChunks": 20000000
     },
     "recommendedArchitecture": [
       "hybrid-rag",

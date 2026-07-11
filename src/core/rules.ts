@@ -1,5 +1,13 @@
-import type { CostProfile, DecisionRule, KnowledgeBase, RagPattern } from "../../schemas/knowledge.js";
+import type {
+  CostProfile,
+  DecisionRule,
+  DecisionRuleCondition,
+  KnowledgeBase,
+  RagPattern
+} from "../../schemas/knowledge.js";
 import { buildEvaluationPlan, recommendEmbeddingModelType, recommendVectorDatabase } from "./advisory.js";
+import { normalizeVocabularyValues, type VocabularyDiagnostic } from "./vocabulary.js";
+import { classifyWorkloadScale } from "./scale.js";
 
 export type Tier = "low" | "medium" | "high";
 
@@ -47,6 +55,28 @@ export type ArchitectureRecommendationResult = {
   embeddingPlan: string[];
   vectorDatabasePlan: string[];
   evaluationPlan: string[];
+  ruleEvaluations: RuleEvaluation[];
+  inputDiagnostics: VocabularyDiagnostic[];
+};
+
+export type RuleConditionEvaluation = {
+  group: "all" | "any" | "none";
+  condition: DecisionRuleCondition;
+  matched: boolean;
+  satisfied: boolean;
+  explanation: string;
+};
+
+export type RuleEvaluation = {
+  ruleId: string;
+  matched: boolean;
+  explanation: string;
+  groups: {
+    all: boolean;
+    any: boolean;
+    none: boolean;
+  };
+  conditions: RuleConditionEvaluation[];
 };
 
 type NormalizedRecommendationInput = Required<RecommendationInput>;
@@ -67,9 +97,10 @@ const complexityPenalty: Record<RagPattern["complexity"], number> = {
 };
 
 export function recommendArchitecture(input: RecommendationInput, kb: KnowledgeBase): ArchitectureRecommendationResult {
-  const spec = normalizeInput(input);
+  const { normalized: spec, diagnostics: inputDiagnostics } = normalizeRecommendationInput(input, kb);
   const assumptions = buildAssumptions(spec);
-  const ruleEffects = buildRuleEffects(kb, spec);
+  const ruleEvaluations = kb.decisionRules.map((rule) => evaluateNormalizedDecisionRule(rule, spec));
+  const ruleEffects = buildRuleEffects(kb, ruleEvaluations);
   const candidates = kb.ragPatterns.map((pattern) => buildCandidate(pattern, spec, ruleEffects.get(pattern.id)));
 
   const fits = candidates.filter((candidate) => candidate.fitStatus === "fits").sort((a, b) => b.score - a.score);
@@ -95,25 +126,54 @@ export function recommendArchitecture(input: RecommendationInput, kb: KnowledgeB
     scaleBand: suggestScaleBand(kb, spec),
     embeddingPlan: suggestEmbeddings(kb, spec),
     vectorDatabasePlan: suggestVectorDatabases(kb, spec),
-    evaluationPlan: suggestEvaluationMetrics(kb, spec)
+    evaluationPlan: suggestEvaluationMetrics(kb, spec),
+    ruleEvaluations,
+    inputDiagnostics
   };
 }
 
-function normalizeInput(input: RecommendationInput): NormalizedRecommendationInput {
+function normalizeRecommendationInput(
+  input: RecommendationInput,
+  kb?: KnowledgeBase
+): { normalized: NormalizedRecommendationInput; diagnostics: VocabularyDiagnostic[] } {
+  const fileTypes = normalizeRecommendationList(input.fileTypes, "fileTypes", kb);
+  const contentTraits = normalizeRecommendationList(input.contentTraits, "contentTraits", kb);
+  const constraints = normalizeRecommendationList(input.constraints, "constraints", kb);
+  const modalities = normalizeRecommendationList(input.modalities, "modalities", kb);
+
   return {
-    documentCount: input.documentCount ?? 0,
-    fileTypes: normalizeList(input.fileTypes),
-    contentTraits: normalizeList(input.contentTraits),
-    constraints: normalizeList(input.constraints),
-    localOnly: input.localOnly ?? false,
-    businessCritical: input.businessCritical ?? false,
-    latencyBudgetMs: input.latencyBudgetMs ?? 0,
-    costSensitivity: input.costSensitivity ?? "low",
-    queryVolume: input.queryVolume ?? 0,
-    multilingual: input.multilingual ?? false,
-    modalities: normalizeList(input.modalities),
-    updateFrequency: input.updateFrequency ?? "static"
+    normalized: {
+      documentCount: input.documentCount ?? 0,
+      fileTypes: fileTypes.values,
+      contentTraits: contentTraits.values,
+      constraints: constraints.values,
+      localOnly: input.localOnly ?? false,
+      businessCritical: input.businessCritical ?? false,
+      latencyBudgetMs: input.latencyBudgetMs ?? 0,
+      costSensitivity: input.costSensitivity ?? "low",
+      queryVolume: input.queryVolume ?? 0,
+      multilingual: input.multilingual ?? false,
+      modalities: modalities.values,
+      updateFrequency: input.updateFrequency ?? "static"
+    },
+    diagnostics: [
+      ...fileTypes.diagnostics,
+      ...contentTraits.diagnostics,
+      ...constraints.diagnostics,
+      ...modalities.diagnostics
+    ]
   };
+}
+
+function normalizeRecommendationList(
+  values: string[] | undefined,
+  vocabulary: "fileTypes" | "contentTraits" | "constraints" | "modalities",
+  kb?: KnowledgeBase
+): { values: string[]; diagnostics: VocabularyDiagnostic[] } {
+  const normalized = normalizeList(values);
+  return kb
+    ? normalizeVocabularyValues(kb, vocabulary, values ?? [])
+    : { values: normalized, diagnostics: [] };
 }
 
 function buildAssumptions(input: NormalizedRecommendationInput): string[] {
@@ -130,7 +190,7 @@ function buildAssumptions(input: NormalizedRecommendationInput): string[] {
   return assumptions;
 }
 
-function buildRuleEffects(kb: KnowledgeBase, input: NormalizedRecommendationInput): Map<string, RuleEffect> {
+function buildRuleEffects(kb: KnowledgeBase, evaluations: RuleEvaluation[]): Map<string, RuleEffect> {
   const effects = new Map<string, RuleEffect>();
   const getEffect = (id: string) => {
     const existing = effects.get(id);
@@ -146,8 +206,8 @@ function buildRuleEffects(kb: KnowledgeBase, input: NormalizedRecommendationInpu
     return created;
   };
 
-  for (const rule of kb.decisionRules) {
-    if (!matchesRule(rule, input)) continue;
+  for (const [index, rule] of kb.decisionRules.entries()) {
+    if (!evaluations[index]?.matched) continue;
 
     for (const id of rule.recommend) {
       const effect = getEffect(id);
@@ -266,16 +326,64 @@ function patternCostPenalty(pattern: RagPattern, sensitivity: Tier): number {
   return 0;
 }
 
-function matchesRule(rule: DecisionRule, input: NormalizedRecommendationInput): boolean {
-  const { when } = rule;
+export function evaluateDecisionRule(rule: DecisionRule, input: RecommendationInput): RuleEvaluation {
+  return evaluateNormalizedDecisionRule(rule, normalizeRecommendationInput(input).normalized);
+}
 
-  if (when.maxDocuments !== undefined && input.documentCount > when.maxDocuments) return false;
-  if (when.minDocuments !== undefined && input.documentCount < when.minDocuments) return false;
-  if (when.includesFileTypes && !hasAny(input.fileTypes, when.includesFileTypes)) return false;
-  if (when.contentTraits && !hasAny(input.contentTraits, when.contentTraits)) return false;
-  if (when.constraints && !hasAny(input.constraints, when.constraints)) return false;
+function evaluateNormalizedDecisionRule(
+  rule: DecisionRule,
+  input: NormalizedRecommendationInput
+): RuleEvaluation {
+  const evaluateGroup = (group: "all" | "any" | "none") =>
+    rule.when[group].map((condition): RuleConditionEvaluation => {
+      const evaluation = evaluateCondition(condition, input);
+      return {
+        group,
+        condition,
+        matched: evaluation.matched,
+        satisfied: group === "none" ? !evaluation.matched : evaluation.matched,
+        explanation: evaluation.explanation
+      };
+    });
 
-  return true;
+  const all = evaluateGroup("all");
+  const any = evaluateGroup("any");
+  const none = evaluateGroup("none");
+  const groups = {
+    all: all.every((condition) => condition.matched),
+    any: any.length === 0 || any.some((condition) => condition.matched),
+    none: none.every((condition) => !condition.matched)
+  };
+
+  return {
+    ruleId: rule.id,
+    matched: groups.all && groups.any && groups.none,
+    explanation: rule.explanation,
+    groups,
+    conditions: [...all, ...any, ...none]
+  };
+}
+
+function evaluateCondition(
+  condition: DecisionRuleCondition,
+  input: NormalizedRecommendationInput
+): { matched: boolean; explanation: string } {
+  if (condition.field === "documentCount") {
+    const matched = condition.operator === "gte"
+      ? input.documentCount >= condition.value
+      : input.documentCount <= condition.value;
+    return {
+      matched,
+      explanation: `documentCount ${input.documentCount} ${matched ? "satisfies" : "does not satisfy"} ${condition.operator} ${condition.value}.`
+    };
+  }
+
+  const actual = input[condition.field];
+  const matched = actual.includes(condition.value);
+  return {
+    matched,
+    explanation: `${condition.field} ${matched ? "includes" : "does not include"} "${condition.value}".`
+  };
 }
 
 function normalizeList(values: string[] | undefined): string[] {
@@ -300,10 +408,11 @@ function suggestProcessors(kb: KnowledgeBase, input: NormalizedRecommendationInp
 
 function suggestScaleBand(kb: KnowledgeBase, input: NormalizedRecommendationInput): string | undefined {
   if (input.documentCount === 0) return undefined;
-  return kb.scaleBands.find((band) => {
-    const range = band.documentRange;
-    return input.documentCount >= range.minDocuments && (range.maxDocuments === null || input.documentCount <= range.maxDocuments);
-  })?.id;
+  return classifyWorkloadScale({
+    documentCount: input.documentCount,
+    localOnly: input.localOnly,
+    offlineRequired: input.constraints.includes("offline")
+  }, kb.scaleBands).band.id;
 }
 
 function suggestEmbeddings(kb: KnowledgeBase, input: NormalizedRecommendationInput): string[] {

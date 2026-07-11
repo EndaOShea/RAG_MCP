@@ -52,3 +52,13 @@ test("search finds expanded modality guides", () => {
   assert.ok(searchKnowledge(kb, "equation latex symbols units", "modalityGuides", 10).some((item) => item.id === "math-formulas"));
   assert.ok(searchKnowledge(kb, "chart legend axis data series", "modalityGuides", 10).some((item) => item.id === "charts-diagrams"));
 });
+
+test("search exposes canonical vocabularies and aliases", () => {
+  const results = searchKnowledge(loadKnowledgeBase(), "application/pdf", "vocabularies", 10);
+  assert.ok(results.some((result) => result.id === "fileTypes"));
+});
+
+test("search exposes compositional architecture components", () => {
+  const results = searchKnowledge(loadKnowledgeBase(), "authorization tenant", "architectureComponents", 10);
+  assert.ok(results.some((result) => result.id === "permissioned-rag"));
+});

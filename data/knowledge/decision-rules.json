@@ -2,10 +2,20 @@
   {
     "id": "small-low-latency",
     "when": {
-      "maxDocuments": 10000,
-      "constraints": [
-        "low_latency"
-      ]
+      "all": [
+        {
+          "field": "documentCount",
+          "operator": "lte",
+          "value": 10000
+        },
+        {
+          "field": "constraints",
+          "operator": "includes",
+          "value": "low_latency"
+        }
+      ],
+      "any": [],
+      "none": []
     },
     "recommend": [
       "naive-rag",
@@ -25,9 +35,15 @@
   {
     "id": "pdf-collection",
     "when": {
-      "includesFileTypes": [
-        "pdf"
-      ]
+      "all": [
+        {
+          "field": "fileTypes",
+          "operator": "includes",
+          "value": "pdf"
+        }
+      ],
+      "any": [],
+      "none": []
     },
     "recommend": [
       "hybrid-rag",
@@ -48,12 +64,20 @@
   {
     "id": "scanned-documents",
     "when": {
-      "includesFileTypes": [
-        "scanned_pdf"
+      "all": [
+        {
+          "field": "fileTypes",
+          "operator": "includes",
+          "value": "scanned_pdf"
+        },
+        {
+          "field": "contentTraits",
+          "operator": "includes",
+          "value": "scanned"
+        }
       ],
-      "contentTraits": [
-        "scanned"
-      ]
+      "any": [],
+      "none": []
     },
     "recommend": [
       "hybrid-rag",
@@ -77,10 +101,20 @@
   {
     "id": "relationship-heavy",
     "when": {
-      "minDocuments": 10000,
-      "contentTraits": [
-        "relationships"
-      ]
+      "all": [
+        {
+          "field": "documentCount",
+          "operator": "gte",
+          "value": 10000
+        },
+        {
+          "field": "contentTraits",
+          "operator": "includes",
+          "value": "relationships"
+        }
+      ],
+      "any": [],
+      "none": []
     },
     "recommend": [
       "graph-rag",
@@ -103,12 +137,20 @@
   {
     "id": "codebase",
     "when": {
-      "includesFileTypes": [
-        "code"
+      "all": [
+        {
+          "field": "fileTypes",
+          "operator": "includes",
+          "value": "code"
+        },
+        {
+          "field": "contentTraits",
+          "operator": "includes",
+          "value": "code"
+        }
       ],
-      "contentTraits": [
-        "code"
-      ]
+      "any": [],
+      "none": []
     },
     "recommend": [
       "hybrid-rag",
@@ -132,10 +174,20 @@
   {
     "id": "cross-document-synthesis",
     "when": {
-      "minDocuments": 1000,
-      "contentTraits": [
-        "synthesis"
-      ]
+      "all": [
+        {
+          "field": "documentCount",
+          "operator": "gte",
+          "value": 1000
+        },
+        {
+          "field": "contentTraits",
+          "operator": "includes",
+          "value": "synthesis"
+        }
+      ],
+      "any": [],
+      "none": []
     },
     "recommend": [
       "raptor",
@@ -156,9 +208,15 @@
   {
     "id": "table-heavy",
     "when": {
-      "contentTraits": [
-        "tables"
-      ]
+      "all": [
+        {
+          "field": "contentTraits",
+          "operator": "includes",
+          "value": "tables"
+        }
+      ],
+      "any": [],
+      "none": []
     },
     "recommend": [
       "hybrid-rag",
@@ -182,9 +240,15 @@
   {
     "id": "permissioned-corpus",
     "when": {
-      "contentTraits": [
-        "permissions"
-      ]
+      "all": [
+        {
+          "field": "contentTraits",
+          "operator": "includes",
+          "value": "permissions"
+        }
+      ],
+      "any": [],
+      "none": []
     },
     "recommend": [
       "permissioned-rag"
@@ -207,9 +271,15 @@
   {
     "id": "freshness-sensitive",
     "when": {
-      "contentTraits": [
-        "freshness"
-      ]
+      "all": [
+        {
+          "field": "contentTraits",
+          "operator": "includes",
+          "value": "freshness"
+        }
+      ],
+      "any": [],
+      "none": []
     },
     "recommend": [
       "freshness-aware-rag",
@@ -231,9 +301,15 @@
   {
     "id": "multi-domain-routing",
     "when": {
-      "contentTraits": [
-        "routing"
-      ]
+      "all": [
+        {
+          "field": "contentTraits",
+          "operator": "includes",
+          "value": "routing"
+        }
+      ],
+      "any": [],
+      "none": []
     },
     "recommend": [
       "router-rag",
@@ -257,9 +333,15 @@
   {
     "id": "abstention-sensitive",
     "when": {
-      "contentTraits": [
-        "abstention"
-      ]
+      "all": [
+        {
+          "field": "contentTraits",
+          "operator": "includes",
+          "value": "abstention"
+        }
+      ],
+      "any": [],
+      "none": []
     },
     "recommend": [
       "corrective-rag",
@@ -283,9 +365,15 @@
   {
     "id": "api-json-records",
     "when": {
-      "includesFileTypes": [
-        "api_json"
-      ]
+      "all": [
+        {
+          "field": "fileTypes",
+          "operator": "includes",
+          "value": "api_json"
+        }
+      ],
+      "any": [],
+      "none": []
     },
     "recommend": [
       "router-rag",
@@ -309,9 +397,15 @@
   {
     "id": "offline-local",
     "when": {
-      "constraints": [
-        "offline"
-      ]
+      "all": [
+        {
+          "field": "constraints",
+          "operator": "includes",
+          "value": "offline"
+        }
+      ],
+      "any": [],
+      "none": []
     },
     "recommend": [
       "naive-rag",
@@ -338,10 +432,20 @@
   {
     "id": "latency-cost-sensitive",
     "when": {
-      "constraints": [
-        "low_latency",
-        "low_cost"
-      ]
+      "all": [
+        {
+          "field": "constraints",
+          "operator": "includes",
+          "value": "low_latency"
+        },
+        {
+          "field": "constraints",
+          "operator": "includes",
+          "value": "low_cost"
+        }
+      ],
+      "any": [],
+      "none": []
     },
     "recommend": [
       "cache-aware-rag",
@@ -366,9 +470,15 @@
   {
     "id": "repeated-questions",
     "when": {
-      "contentTraits": [
-        "repeated_questions"
-      ]
+      "all": [
+        {
+          "field": "contentTraits",
+          "operator": "includes",
+          "value": "repeated_questions"
+        }
+      ],
+      "any": [],
+      "none": []
     },
     "recommend": [
       "cache-aware-rag"
@@ -388,9 +498,15 @@
   {
     "id": "federated-sources",
     "when": {
-      "contentTraits": [
-        "federated"
-      ]
+      "all": [
+        {
+          "field": "contentTraits",
+          "operator": "includes",
+          "value": "federated"
+        }
+      ],
+      "any": [],
+      "none": []
     },
     "recommend": [
       "federated-rag",
@@ -415,9 +531,15 @@
   {
     "id": "dynamic-complexity",
     "when": {
-      "contentTraits": [
-        "dynamic"
-      ]
+      "all": [
+        {
+          "field": "contentTraits",
+          "operator": "includes",
+          "value": "dynamic"
+        }
+      ],
+      "any": [],
+      "none": []
     },
     "recommend": [
       "adaptive-rag",
@@ -438,9 +560,15 @@
   {
     "id": "self-checking-required",
     "when": {
-      "contentTraits": [
-        "self_checking"
-      ]
+      "all": [
+        {
+          "field": "contentTraits",
+          "operator": "includes",
+          "value": "self_checking"
+        }
+      ],
+      "any": [],
+      "none": []
     },
     "recommend": [
       "self-rag",
@@ -461,9 +589,15 @@
   {
     "id": "temporal-content",
     "when": {
-      "contentTraits": [
-        "temporal"
-      ]
+      "all": [
+        {
+          "field": "contentTraits",
+          "operator": "includes",
+          "value": "temporal"
+        }
+      ],
+      "any": [],
+      "none": []
     },
     "recommend": [
       "freshness-aware-rag",
@@ -484,14 +618,31 @@
   {
     "id": "multimodal-content",
     "when": {
-      "contentTraits": [
-        "multimodal-content"
+      "all": [
+        {
+          "field": "contentTraits",
+          "operator": "includes",
+          "value": "multimodal-content"
+        }
       ],
-      "includesFileTypes": [
-        "image",
-        "slide_deck",
-        "scanned_pdf"
-      ]
+      "any": [
+        {
+          "field": "fileTypes",
+          "operator": "includes",
+          "value": "image"
+        },
+        {
+          "field": "fileTypes",
+          "operator": "includes",
+          "value": "slide_deck"
+        },
+        {
+          "field": "fileTypes",
+          "operator": "includes",
+          "value": "scanned_pdf"
+        }
+      ],
+      "none": []
     },
     "recommend": [
       "multimodal-rag",
@@ -512,9 +663,15 @@
   {
     "id": "conversational",
     "when": {
-      "contentTraits": [
-        "conversational"
-      ]
+      "all": [
+        {
+          "field": "contentTraits",
+          "operator": "includes",
+          "value": "conversational"
+        }
+      ],
+      "any": [],
+      "none": []
     },
     "recommend": [
       "conversational-rag",
@@ -535,9 +692,15 @@
   {
     "id": "sql-structured",
     "when": {
-      "contentTraits": [
-        "sql-structured"
-      ]
+      "all": [
+        {
+          "field": "contentTraits",
+          "operator": "includes",
+          "value": "sql-structured"
+        }
+      ],
+      "any": [],
+      "none": []
     },
     "recommend": [
       "sql-structured-rag",
@@ -562,9 +725,15 @@
   {
     "id": "long-context",
     "when": {
-      "contentTraits": [
-        "long-context"
-      ]
+      "all": [
+        {
+          "field": "contentTraits",
+          "operator": "includes",
+          "value": "long-context"
+        }
+      ],
+      "any": [],
+      "none": []
     },
     "recommend": [
       "long-context-rag",
@@ -585,9 +754,15 @@
   {
     "id": "multi-hop",
     "when": {
-      "contentTraits": [
-        "multi-hop"
-      ]
+      "all": [
+        {
+          "field": "contentTraits",
+          "operator": "includes",
+          "value": "multi-hop"
+        }
+      ],
+      "any": [],
+      "none": []
     },
     "recommend": [
       "multi-hop-rag",
@@ -612,9 +787,15 @@
   {
     "id": "ambiguous-chunks",
     "when": {
-      "contentTraits": [
-        "ambiguous-chunks"
-      ]
+      "all": [
+        {
+          "field": "contentTraits",
+          "operator": "includes",
+          "value": "ambiguous-chunks"
+        }
+      ],
+      "any": [],
+      "none": []
     },
     "recommend": [
       "contextual-retrieval-rag",
@@ -637,9 +818,15 @@
   {
     "id": "query-ambiguity",
     "when": {
-      "contentTraits": [
-        "query-ambiguity"
-      ]
+      "all": [
+        {
+          "field": "contentTraits",
+          "operator": "includes",
+          "value": "query-ambiguity"
+        }
+      ],
+      "any": [],
+      "none": []
     },
     "recommend": [
       "rag-fusion",
@@ -661,9 +848,15 @@
   {
     "id": "parallel-evidence",
     "when": {
-      "contentTraits": [
-        "parallel-evidence"
-      ]
+      "all": [
+        {
+          "field": "contentTraits",
+          "operator": "includes",
+          "value": "parallel-evidence"
+        }
+      ],
+      "any": [],
+      "none": []
     },
     "recommend": [
       "speculative-rag",
@@ -685,9 +878,15 @@
   {
     "id": "multilingual-content",
     "when": {
-      "contentTraits": [
-        "multilingual"
-      ]
+      "all": [
+        {
+          "field": "contentTraits",
+          "operator": "includes",
+          "value": "multilingual"
+        }
+      ],
+      "any": [],
+      "none": []
     },
     "recommend": [
       "rag-fusion",
@@ -710,9 +909,15 @@
   {
     "id": "citation-sensitive",
     "when": {
-      "contentTraits": [
-        "citation-sensitive"
-      ]
+      "all": [
+        {
+          "field": "contentTraits",
+          "operator": "includes",
+          "value": "citation-sensitive"
+        }
+      ],
+      "any": [],
+      "none": []
     },
     "recommend": [
       "contextual-retrieval-rag",
@@ -735,9 +940,15 @@
   {
     "id": "high-throughput",
     "when": {
-      "contentTraits": [
-        "high-throughput"
-      ]
+      "all": [
+        {
+          "field": "contentTraits",
+          "operator": "includes",
+          "value": "high-throughput"
+        }
+      ],
+      "any": [],
+      "none": []
     },
     "recommend": [
       "cache-aware-rag",

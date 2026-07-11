@@ -23,6 +23,7 @@ Generated output goes to `dist/` and should not be edited directly.
 - `npm test`: build and run all tests in `dist/test/*.test.js`.
 - `npm run validate:data`: build and validate `data/knowledge.json` against Zod schemas.
 - `npm run report:stale`: report entries whose `lastReviewed` date is too old.
+- `npm run report:links`: perform the separate, network-dependent citation link-health check.
 - `npm start`: run the compiled server from `dist/src/server.js`.
 - `npm run docker:build`: build the local Docker image.
 
@@ -49,6 +50,7 @@ Tests use Node’s built-in test runner with `node:test` and `node:assert/strict
 - Use `*.test.ts` naming.
 - Add tests for schema changes, rule behavior, and search/category coverage.
 - Always run `npm run validate:data` and `npm test` before finishing changes.
+- Run `npm run report:links` when citation URLs change; keep it separate from deterministic validation because it depends on network availability.
 
 ## Adding Knowledge Entries
 

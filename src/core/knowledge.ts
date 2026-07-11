@@ -15,9 +15,16 @@ import {
   RetrievalMethodSchema,
   ScaleBandSchema,
   VectorDatabaseSchema,
+  VocabularySchema,
   type KnowledgeBase,
   type KnowledgeManifest
 } from "../../schemas/knowledge.js";
+import {
+  ArchitectureComponentSchema,
+  ArchitecturePatternClassificationSchema
+} from "../../schemas/architecture.js";
+import { assertScaleBandsReachable } from "./scale.js";
+import { assertKnowledgeIntegrity } from "./integrity.js";
 
 let cached: KnowledgeBase | undefined;
 
@@ -46,6 +53,7 @@ export function loadKnowledgeBase(): KnowledgeBase {
   cached = parseKnowledgeData(parsed, manifestPath);
   assertUniqueIds(cached);
   assertKnowledgeReferences(cached);
+  assertKnowledgeIntegrity(cached);
   return cached;
 }
 
@@ -55,6 +63,7 @@ export function loadKnowledgeBaseFromPath(path: string): KnowledgeBase {
   const kb = parseKnowledgeData(parsed, path);
   assertUniqueIds(kb);
   assertKnowledgeReferences(kb);
+  assertKnowledgeIntegrity(kb);
   return kb;
 }
 
@@ -94,6 +103,11 @@ function loadSectionedKnowledgeBase(manifest: KnowledgeManifest, baseDir: string
     evaluationMetrics: EvaluationMetricSchema.array().parse(readSection(manifest.sections.evaluationMetrics)),
     scaleBands: ScaleBandSchema.array().parse(readSection(manifest.sections.scaleBands)),
     modalityGuides: ModalityGuideSchema.array().parse(readSection(manifest.sections.modalityGuides)),
+    vocabularies: VocabularySchema.array().parse(readSection(manifest.sections.vocabularies)),
+    architectureComponents: ArchitectureComponentSchema.array().parse(readSection(manifest.sections.architectureComponents)),
+    architecturePatternClassifications: ArchitecturePatternClassificationSchema.array().parse(
+      readSection(manifest.sections.architecturePatternClassifications)
+    ),
     decisionRules: DecisionRuleSchema.array().parse(readSection(manifest.sections.decisionRules))
   });
 }
@@ -110,6 +124,8 @@ function assertUniqueIds(kb: KnowledgeBase): void {
     ...kb.evaluationMetrics.map((item) => item.id),
     ...kb.scaleBands.map((item) => item.id),
     ...kb.modalityGuides.map((item) => item.id),
+    ...kb.vocabularies.map((item) => `vocabulary:${item.id}`),
+    ...kb.architectureComponents.map((item) => `component:${item.id}`),
     ...kb.decisionRules.map((item) => `rule:${item.id}`)
   ];
   const seen = new Set<string>();
@@ -128,7 +144,45 @@ export function assertKnowledgeReferences(kb: KnowledgeBase): void {
   const chunkingIds = new Set(kb.chunkingStrategies.map((item) => item.id));
   const retrievalIds = new Set(kb.retrievalMethods.map((item) => item.id));
   const ragPatternIds = new Set(kb.ragPatterns.map((item) => item.id));
+  const architectureComponentIds = new Set(kb.architectureComponents.map((item) => item.id));
   const failures: string[] = [];
+  const vocabularyById = new Map(kb.vocabularies.map((vocabulary) => [vocabulary.id, vocabulary]));
+  const vocabularyValues = (id: "fileTypes" | "modalities" | "contentTraits" | "deploymentTargets") =>
+    new Set(vocabularyById.get(id)?.values.map((entry) => entry.id) ?? []);
+  const fileTypes = vocabularyValues("fileTypes");
+  const modalities = vocabularyValues("modalities");
+  const contentTraits = vocabularyValues("contentTraits");
+  const deploymentTargets = vocabularyValues("deploymentTargets");
+
+  kb.documentProcessors.forEach((processor, processorIndex) => {
+    if (!fileTypes.has(processor.format)) {
+      failures.push(`documentProcessors[${processorIndex}].format references unknown fileTypes value "${processor.format}"`);
+    }
+  });
+
+  kb.retrievalMethods.forEach((method, methodIndex) => {
+    method.traitTags.forEach((trait, traitIndex) => {
+      if (!contentTraits.has(trait)) {
+        failures.push(`retrievalMethods[${methodIndex}].traitTags[${traitIndex}] references unknown contentTraits value "${trait}"`);
+      }
+    });
+  });
+
+  kb.embeddingOptions.forEach((option, optionIndex) => {
+    option.modality.forEach((modality, modalityIndex) => {
+      if (!modalities.has(modality)) {
+        failures.push(`embeddingOptions[${optionIndex}].modality[${modalityIndex}] references unknown modalities value "${modality}"`);
+      }
+    });
+  });
+
+  kb.vectorDatabases.forEach((database, databaseIndex) => {
+    database.deployment.forEach((deployment, deploymentIndex) => {
+      if (!deploymentTargets.has(deployment)) {
+        failures.push(`vectorDatabases[${databaseIndex}].deployment[${deploymentIndex}] references unknown deploymentTargets value "${deployment}"`);
+      }
+    });
+  });
 
   kb.ragPatterns.forEach((pattern, patternIndex) => {
     pattern.recommendedChunking.forEach((id) => {
@@ -146,6 +200,58 @@ export function assertKnowledgeReferences(kb: KnowledgeBase): void {
     });
   });
 
+  kb.scaleBands.forEach((band, bandIndex) => {
+    band.recommendedArchitecture.forEach((id, architectureIndex) => {
+      if (!ragPatternIds.has(id)) {
+        failures.push(`scaleBands[${bandIndex}].recommendedArchitecture[${architectureIndex}] references missing RAG pattern "${id}"`);
+      }
+    });
+  });
+
+  kb.architectureComponents.forEach((component, componentIndex) => {
+    component.sourcePatternIds.forEach((id, sourceIndex) => {
+      if (!ragPatternIds.has(id)) {
+        failures.push(`architectureComponents[${componentIndex}].sourcePatternIds[${sourceIndex}] references missing RAG pattern "${id}"`);
+      }
+    });
+    for (const [relationship, ids] of Object.entries(component.relationships)) {
+      ids.forEach((id, relationshipIndex) => {
+        if (!architectureComponentIds.has(id)) {
+          failures.push(`architectureComponents[${componentIndex}].relationships.${relationship}[${relationshipIndex}] references missing component "${id}"`);
+        }
+      });
+    }
+    component.chunking.forEach((id, chunkingIndex) => {
+      if (!chunkingIds.has(id)) {
+        failures.push(`architectureComponents[${componentIndex}].chunking[${chunkingIndex}] references missing chunking strategy "${id}"`);
+      }
+    });
+    component.retrieval.forEach((id, retrievalIndex) => {
+      if (!retrievalIds.has(id)) {
+        failures.push(`architectureComponents[${componentIndex}].retrieval[${retrievalIndex}] references missing retrieval method "${id}"`);
+      }
+    });
+  });
+
+  const classifiedPatternIds = new Set<string>();
+  kb.architecturePatternClassifications.forEach((classification, classificationIndex) => {
+    if (!ragPatternIds.has(classification.patternId)) {
+      failures.push(`architecturePatternClassifications[${classificationIndex}].patternId references missing RAG pattern "${classification.patternId}"`);
+    }
+    if (!architectureComponentIds.has(classification.componentId)) {
+      failures.push(`architecturePatternClassifications[${classificationIndex}].componentId references missing component "${classification.componentId}"`);
+    }
+    if (classifiedPatternIds.has(classification.patternId)) {
+      failures.push(`architecturePatternClassifications contains duplicate pattern "${classification.patternId}"`);
+    }
+    classifiedPatternIds.add(classification.patternId);
+  });
+  for (const patternId of ragPatternIds) {
+    if (!classifiedPatternIds.has(patternId)) {
+      failures.push(`architecturePatternClassifications does not classify RAG pattern "${patternId}"`);
+    }
+  }
+
   kb.decisionRules.forEach((rule, ruleIndex) => {
     rule.recommend.forEach((id) => {
       if (!ragPatternIds.has(id)) {
@@ -158,17 +264,66 @@ export function assertKnowledgeReferences(kb: KnowledgeBase): void {
         failures.push(`decisionRules[${ruleIndex}].avoid references missing RAG pattern "${id}"`);
       }
     });
+
+    for (const [groupName, conditions] of Object.entries(rule.when)) {
+      conditions.forEach((condition, conditionIndex) => {
+        if (condition.field === "documentCount") return;
+        const vocabularyName = condition.field;
+        const vocabulary = vocabularyById.get(vocabularyName);
+        if (!vocabulary) {
+          failures.push(`decisionRules[${ruleIndex}].when.${groupName}[${conditionIndex}] requires missing vocabulary "${vocabularyName}"`);
+          return;
+        }
+        if (!vocabulary.values.some((entry) => entry.id === condition.value)) {
+          failures.push(
+            `decisionRules[${ruleIndex}].when.${groupName}[${conditionIndex}] references unknown ${vocabularyName} value "${condition.value}"`
+          );
+        }
+      });
+    }
+  });
+
+  const requiredVocabularies = [
+    "fileTypes",
+    "modalities",
+    "contentTraits",
+    "queryTypes",
+    "constraints",
+    "deploymentTargets"
+  ] as const;
+  for (const requiredVocabulary of requiredVocabularies) {
+    if (!vocabularyById.has(requiredVocabulary)) {
+      failures.push(`vocabularies is missing required group "${requiredVocabulary}"`);
+    }
+  }
+
+  kb.vocabularies.forEach((vocabulary, vocabularyIndex) => {
+    const seen = new Map<string, string>();
+    vocabulary.values.forEach((entry, entryIndex) => {
+      for (const value of [entry.id, ...entry.aliases]) {
+        const key = value.trim().toLowerCase();
+        const existing = seen.get(key);
+        if (existing) {
+          failures.push(
+            `vocabularies[${vocabularyIndex}].values[${entryIndex}] duplicates normalized token "${value}" already owned by "${existing}"`
+          );
+        } else {
+          seen.set(key, entry.id);
+        }
+      }
+    });
   });
 
   if (failures.length > 0) {
     throw new Error(`Unknown knowledge references: ${failures.join("; ")}`);
   }
+  assertScaleBandsReachable(kb.scaleBands);
 }
 
 export function getVersionInfo() {
   const kb = loadKnowledgeBase();
   return {
-    appVersion: process.env.npm_package_version ?? "0.1.0",
+    appVersion: process.env.npm_package_version ?? "0.2.0",
     knowledgeVersion: kb.version,
     knowledgeLastReviewed: kb.lastReviewed,
     buildHash: process.env.BUILD_HASH ?? "dev"

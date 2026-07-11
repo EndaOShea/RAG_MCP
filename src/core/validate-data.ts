@@ -12,6 +12,9 @@ console.error(
     `${kb.vectorDatabases.length} vector databases`,
     `${kb.evaluationMetrics.length} evaluation metrics`,
     `${kb.scaleBands.length} scale bands`,
-    `${kb.modalityGuides.length} modality guides`
+    `${kb.modalityGuides.length} modality guides`,
+    `${kb.vocabularies.length} vocabularies`,
+    `${kb.architectureComponents.length} architecture components`,
+    `${kb.architecturePatternClassifications.length} pattern classifications`
   ].join(" ")
 );

@@ -163,7 +163,7 @@
     "lastReviewed": "2026-07-08"
   },
   {
-    "format": "codebase",
+    "format": "code",
     "summary": "Code RAG should preserve symbols, dependencies, file paths, and line ranges.",
     "parserGuidance": [
       "Chunk by AST units.",
@@ -348,7 +348,7 @@
     "lastReviewed": "2026-07-10"
   },
   {
-    "format": "image_document",
+    "format": "image",
     "summary": "Image documents such as photographed forms, receipts, and scans need OCR plus layout and visual evidence preservation rather than a single unstructured text conversion.",
     "parserGuidance": [
       "Apply orientation correction, deskewing, and quality checks before OCR.",

@@ -1,0 +1,155 @@
+import type { EmbeddingOption, KnowledgeBase } from "../../schemas/knowledge.js";
+
+export type EmbeddingConfigurationInput = {
+  modalities?: string[];
+  languages?: string[];
+  multilingualRequired?: boolean;
+  localOnly?: boolean;
+  privacy?: "standard" | "no-external-processing";
+  maxInputTokens?: number;
+  targetDimensions?: number;
+  ingestionDocumentsPerHour?: number;
+  storageSensitivity?: "low" | "medium" | "high";
+  costSensitivity?: "low" | "medium" | "high";
+};
+
+export type EmbeddingCandidate = {
+  id: string;
+  name: string;
+  eligible: boolean;
+  exclusionReasons: string[];
+  score?: number;
+  dimensions?: {
+    modalityFit: number;
+    languageCoverage: number;
+    contextFit: number;
+    throughputFit: number;
+    privacyFit: number;
+    licensingFit: number;
+    storageFit: number;
+  };
+  reasons: string[];
+};
+
+export function recommendEmbeddingConfiguration(input: EmbeddingConfigurationInput, kb: KnowledgeBase) {
+  const modalities = normalize(input.modalities);
+  const languageRequired = input.multilingualRequired || (input.languages?.length ?? 0) > 1;
+  const candidates = kb.embeddingOptions.map((option): EmbeddingCandidate => {
+    const exclusionReasons: string[] = [];
+    if ((input.localOnly || input.privacy === "no-external-processing") && option.localSupport === "no") {
+      exclusionReasons.push("Hosted-only embedding options cannot satisfy mandatory local or no-external-processing requirements.");
+    }
+    if (modalities.length > 0 && !modalities.every((modality) => option.modality.includes(modality as never) || option.modality.includes("multimodal"))) {
+      exclusionReasons.push(`Does not cover every required modality: ${modalities.join(", ")}.`);
+    }
+    if (languageRequired && option.multilingualSupport === "no") {
+      exclusionReasons.push("Does not support the required multilingual workload.");
+    }
+    if (exclusionReasons.length > 0) {
+      return { id: option.id, name: option.name, eligible: false, exclusionReasons, reasons: [] };
+    }
+
+    const dimensions = scoreDimensions(option, input, modalities, languageRequired);
+    const score = round(
+      dimensions.modalityFit * 0.25 +
+      dimensions.languageCoverage * 0.15 +
+      dimensions.contextFit * 0.15 +
+      dimensions.throughputFit * 0.1 +
+      dimensions.privacyFit * 0.15 +
+      dimensions.licensingFit * 0.05 +
+      dimensions.storageFit * 0.15
+    );
+    return {
+      id: option.id,
+      name: option.name,
+      eligible: true,
+      exclusionReasons: [],
+      score,
+      dimensions,
+      reasons: candidateReasons(option, input, modalities, languageRequired)
+    };
+  });
+  const eligible = candidates
+    .filter((candidate) => candidate.eligible)
+    .sort((left, right) => (right.score ?? 0) - (left.score ?? 0) || embeddingPriority(left.id) - embeddingPriority(right.id));
+
+  return {
+    recommendations: eligible.slice(0, 5),
+    excluded: candidates.filter((candidate) => !candidate.eligible),
+    assumptions: modalities.length === 0
+      ? ["No modality was supplied, so general-purpose text embedding families receive the default quality prior."]
+      : [],
+    indexVersioning: [
+      "Persist embedding family, exact model or catalog ID, output dimensions, normalization, and preprocessing version with every index.",
+      "Never mix vectors from different embedding versions in one logical collection without an explicit compatibility evaluation."
+    ],
+    migrationPlan: [
+      "Build a parallel index for the candidate embedding version.",
+      "Backfill stable source and chunk IDs, then compare retrieval and answer metrics against the current index.",
+      "Shadow or canary queries before switching the read alias; retain rollback until the old index can be safely retired."
+    ],
+    catalogDecision: "Core results recommend provider-neutral embedding families. Concrete models belong to the optional, separately versioned provider catalog."
+  };
+}
+
+function scoreDimensions(
+  option: EmbeddingOption,
+  input: EmbeddingConfigurationInput,
+  modalities: string[],
+  languageRequired: boolean
+) {
+  const defaultTextPrior = modalities.length === 0 && option.modality.includes("text")
+    ? ["hosted-general-text", "local-small-text", "hosted-large-api"].includes(option.id) ? 95 : 72
+    : 0;
+  const modalityFit = modalities.length === 0
+    ? defaultTextPrior
+    : modalities.every((modality) => option.modality.includes(modality as never) || option.modality.includes("multimodal")) ? 95 : 30;
+  const languageCoverage = languageRequired
+    ? supportScore(option.multilingualSupport)
+    : option.multilingualSupport === "yes" ? 80 : 70;
+  const contextFit = (input.maxInputTokens ?? 0) > 8000
+    ? option.id === "long-context-text" || /longer inputs|long documents/i.test(option.contextNotes) ? 95 : 55
+    : 75;
+  const throughputFit = (input.ingestionDocumentsPerHour ?? 0) > 10000
+    ? /small|binary|sparse/i.test(option.id) ? 90 : /large|multimodal|long-context/i.test(option.id) ? 45 : 65
+    : 75;
+  const privacyFit = input.localOnly || input.privacy === "no-external-processing"
+    ? supportScore(option.localSupport)
+    : option.localSupport === "no" ? 65 : 80;
+  const licensingFit = /provider terms|data retention|data-use/i.test(option.licenseNotes) ? 55 : 75;
+  const storageFit = input.storageSensitivity === "high"
+    ? /binary|matryoshka|lower dimensional|sparse/i.test(`${option.id} ${option.dimensionNotes}`) ? 95 : 50
+    : input.targetDimensions && /configurable|nested dimensions/i.test(option.dimensionNotes) ? 90 : 70;
+  return { modalityFit, languageCoverage, contextFit, throughputFit, privacyFit, licensingFit, storageFit };
+}
+
+function candidateReasons(
+  option: EmbeddingOption,
+  input: EmbeddingConfigurationInput,
+  modalities: string[],
+  languageRequired: boolean
+): string[] {
+  const reasons = [modalities.length === 0 ? "Receives the provider-neutral general-text prior." : `Covers required modalities: ${modalities.join(", ")}.`];
+  if (languageRequired) reasons.push(`Multilingual support is ${option.multilingualSupport}.`);
+  if (input.localOnly || input.privacy === "no-external-processing") reasons.push(`Local support is ${option.localSupport}.`);
+  if (input.storageSensitivity === "high") reasons.push("Storage impact is scored from dimension and quantization guidance.");
+  return reasons;
+}
+
+function supportScore(value: "yes" | "partial" | "no" | "unknown"): number {
+  return value === "yes" ? 95 : value === "partial" ? 65 : value === "unknown" ? 45 : 0;
+}
+
+function embeddingPriority(id: string): number {
+  const order = ["hosted-general-text", "local-small-text", "hosted-large-api", "dedicated-multilingual", "code-embedding", "multimodal-embedding", "image-only"];
+  const rank = order.indexOf(id);
+  return rank === -1 ? order.length : rank;
+}
+
+function normalize(values: string[] | undefined): string[] {
+  return (values ?? []).map((value) => value.trim().toLowerCase()).filter(Boolean);
+}
+
+function round(value: number): number {
+  return Math.round(value * 100) / 100;
+}

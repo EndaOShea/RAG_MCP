@@ -287,7 +287,7 @@
     },
     "traitTags": [
       "relationships",
-      "long_context",
+      "long-context",
       "general"
     ],
     "citations": [
@@ -657,7 +657,7 @@
       "notes": "Maintains multi-level representations and does staged query lookup."
     },
     "traitTags": [
-      "long_context",
+      "long-context",
       "general"
     ],
     "citations": [
@@ -925,7 +925,7 @@
       "notes": "Adds model-based filtering or compression at query time for every candidate passage."
     },
     "traitTags": [
-      "long_context",
+      "long-context",
       "general"
     ],
     "citations": [
@@ -979,7 +979,7 @@
       "notes": "Requires hierarchical indexes and query-time parent lookups, but no mandatory LLM call."
     },
     "traitTags": [
-      "long_context",
+      "long-context",
       "relationships",
       "general"
     ],
@@ -1253,7 +1253,7 @@
       "notes": "Requires parent-child storage and query-time context expansion, but no mandatory LLM call."
     },
     "traitTags": [
-      "long_context",
+      "long-context",
       "general"
     ],
     "citations": [
@@ -1361,7 +1361,7 @@
       "notes": "Runs retrieval conditionally during generation, often adding multiple query-time retrieval and model steps."
     },
     "traitTags": [
-      "long_context",
+      "long-context",
       "relationships",
       "general"
     ],

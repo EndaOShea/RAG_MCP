@@ -1,0 +1,107 @@
+import { z } from "zod";
+import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
+import { WorkloadSpecificationSchema } from "../../schemas/workload.js";
+import { EvaluationTargetsInputSchema } from "../../schemas/evaluation.js";
+import { loadKnowledgeBase, getVersionInfo } from "../core/knowledge.js";
+import { analyzeWorkloadSpecification } from "../core/specification.js";
+import { composeArchitecture } from "../core/planner/compose.js";
+import { designImplementationBlueprint } from "../core/blueprint/index.js";
+import { recommendChunkingConfiguration } from "../core/chunking.js";
+import { recommendEmbeddingConfiguration } from "../core/embeddings.js";
+import { recommendVectorStore } from "../core/vector-databases.js";
+import { buildRagEvaluationPlan } from "../core/evaluation.js";
+import { structuredResult } from "./common.js";
+
+const VersionedOutputSchema = z.object({
+  schemaVersion: z.literal("0.2"),
+  knowledgeVersion: z.string(),
+  applicationVersion: z.string(),
+  result: z.unknown()
+}).strict();
+
+const workloadInput = { workload: WorkloadSpecificationSchema };
+
+export function registerV02Tools(server: McpServer): void {
+  register(server, "analyze_rag_specification", "Normalize and validate a typed RAG workload specification and return contradictions, unknowns, and prioritized questions.", workloadInput,
+    ({ workload }) => analyzeWorkloadSpecification(workload, loadKnowledgeBase()),
+    (result) => result.canSelectArchitecture ? "Specification is complete enough for architecture selection." : `Specification needs ${result.clarificationQuestions.length} clarification(s).`);
+
+  register(server, "design_rag_implementation", "Compose a constraint-safe architecture and generate its implementation blueprint.", workloadInput,
+    ({ workload }) => ({ architecture: composeArchitecture(workload, loadKnowledgeBase()), blueprint: designImplementationBlueprint(workload, loadKnowledgeBase()) }),
+    (result) => `Designed an implementation with ${result.architecture.selectedComponentIds.length} selected components.`);
+
+  register(server, "recommend_retrieval_stack", "Recommend a compact retrieval stack from the compositional architecture planner.", workloadInput,
+    ({ workload }) => {
+      const kb = loadKnowledgeBase();
+      const architecture = composeArchitecture(workload, kb);
+      const ids = new Set(architecture.retrievalPlan.map(({ id }) => id));
+      return {
+        retrieval: architecture.retrievalPlan,
+        methods: kb.retrievalMethods.filter(({ id }) => ids.has(id)).map(({ id, name, summary, confidence, citations }) => ({ id, name, summary, confidence, evidence: citations.slice(0, 2) })),
+        sourceComponentIds: architecture.selectedComponentIds,
+        confidence: architecture.confidence
+      };
+    }, (result) => `Recommended ${result.methods.length} retrieval method(s) with traceable source components.`);
+
+  register(server, "recommend_ingestion_pipeline", "Generate the ingestion DAG, records, quality gates, and failure handling for a typed workload.", workloadInput,
+    ({ workload }) => {
+      const blueprint = designImplementationBlueprint(workload, loadKnowledgeBase());
+      return { ingestion: blueprint.ingestion, indexes: blueprint.indexes, openDecisions: blueprint.openDecisions };
+    }, (result) => `Generated an ingestion DAG with ${result.ingestion.dag.length} ordered steps.`);
+
+  register(server, "recommend_chunking_configuration", "Recommend concrete chunk sizes, overlap, boundaries, metadata, alternatives, and a tuning experiment.", {
+    formats: z.array(z.string()).optional(), modalities: z.array(z.string()).optional(),
+    documentStructure: z.enum(["none", "weak", "headings", "pages", "hierarchical"]).optional(),
+    averageDocumentTokens: z.number().nonnegative().optional(), maximumDocumentTokens: z.number().nonnegative().optional(),
+    embeddingContextTokens: z.number().int().positive().optional(), generatorContextTokens: z.number().int().positive().optional(),
+    modelContextTokens: z.number().int().positive().optional(), answerGranularity: z.enum(["fact", "paragraph", "section", "document"]).optional(),
+    retrievalStrategy: z.array(z.string()).optional()
+  }, (input) => recommendChunkingConfiguration(input, loadKnowledgeBase()),
+  (result) => `Recommended ${result.primary.id} at ${result.primary.childSizeTokens} tokens.`);
+
+  register(server, "recommend_embedding_configuration", "Recommend an embedding family using modality, language, locality, throughput, licensing, storage, and cost requirements.", {
+    modalities: z.array(z.string()).optional(), localOnly: z.boolean().optional(), multilingualRequired: z.boolean().optional(),
+    languages: z.array(z.string()).optional(), maximumInputTokens: z.number().int().positive().optional(),
+    throughputPriority: z.enum(["low", "medium", "high"]).optional(), privacyRequired: z.boolean().optional(),
+    commercialUseRequired: z.boolean().optional(), storageSensitivity: z.enum(["low", "medium", "high"]).optional(),
+    costSensitivity: z.enum(["low", "medium", "high"]).optional()
+  }, (input) => recommendEmbeddingConfiguration(input, loadKnowledgeBase()),
+  (result) => `Recommended ${result.recommendations[0]?.id ?? "no embedding option"}.`);
+
+  register(server, "recommend_vector_store", "Recommend vector stores using hard deployment and capability requirements before scored preferences.", {
+    vectorCount: z.number().int().nonnegative().optional(), dimensions: z.number().int().positive().optional(),
+    averageQps: z.number().nonnegative().optional(), peakQps: z.number().nonnegative().optional(), peakConcurrency: z.number().int().nonnegative().optional(),
+    filterSelectivityPercent: z.number().min(0).max(100).optional(), tenantCount: z.number().int().nonnegative().optional(),
+    replicationFactor: z.number().int().positive().optional(), availabilityTargetPercent: z.number().min(0).max(100).optional(),
+    backupRequired: z.boolean().optional(), migrationRequired: z.boolean().optional(),
+    metadataFiltering: z.enum(["required", "preferred", "not-needed"]).optional(), hybridSearch: z.enum(["required", "preferred", "not-needed"]).optional(),
+    quantization: z.enum(["required", "preferred", "not-needed"]).optional(), deploymentRequired: z.array(z.enum(["local", "embedded", "server", "managed", "distributed"])).optional(),
+    costSensitivity: z.enum(["low", "medium", "high"]).optional()
+  }, (input) => recommendVectorStore(input, loadKnowledgeBase()),
+  (result) => `Recommended ${result.recommendations.length} eligible vector store(s).`);
+
+  register(server, "build_rag_evaluation_plan", "Build release gates, monitoring targets, representative slices, and removable design experiments.", {
+    workload: WorkloadSpecificationSchema, targets: EvaluationTargetsInputSchema.optional()
+  }, ({ workload, targets }) => buildRagEvaluationPlan(workload, loadKnowledgeBase(), targets),
+  (result) => `Built ${result.releaseGates.length} release gate(s), ${result.monitoringMetrics.length} monitor(s), and ${result.testSlices.length} test slices.`);
+}
+
+function register<I extends Record<string, z.ZodTypeAny>, R>(
+  server: McpServer, name: string, description: string, inputSchema: I,
+  handler: (input: z.infer<z.ZodObject<I>>) => R, summarize: (result: R) => string
+): void {
+  const registerTool = server.registerTool.bind(server) as unknown as (
+    toolName: string,
+    config: Record<string, unknown>,
+    callback: (input: Record<string, unknown>) => Promise<CallToolResult>
+  ) => unknown;
+  registerTool(name, { description, inputSchema, outputSchema: VersionedOutputSchema.shape }, async (input) => {
+    const result = handler(input as z.infer<z.ZodObject<I>>);
+    const version = getVersionInfo();
+    return structuredResult(summarize(result), {
+      schemaVersion: "0.2", knowledgeVersion: version.knowledgeVersion,
+      applicationVersion: version.appVersion, result
+    });
+  });
+}

@@ -1,10 +1,35 @@
 import { z } from "zod";
+import {
+  ArchitectureComponentSchema,
+  ArchitecturePatternClassificationSchema
+} from "./architecture.js";
+
+export const EvidenceTypeSchema = z.enum([
+  "research",
+  "standard",
+  "official-documentation",
+  "benchmark",
+  "operational-judgment"
+]);
 
 export const CitationSchema = z.object({
   title: z.string().min(1),
   url: z.string().url().optional(),
-  note: z.string().min(1).optional()
-});
+  note: z.string().min(1).optional(),
+  evidenceType: EvidenceTypeSchema.optional()
+}).transform((citation) => ({
+  ...citation,
+  evidenceType: citation.evidenceType ?? inferEvidenceType(citation.title, citation.url)
+}));
+
+function inferEvidenceType(title: string, url?: string): z.infer<typeof EvidenceTypeSchema> {
+  const value = `${title} ${url ?? ""}`.toLowerCase();
+  if (/benchmark|leaderboard|beir|mteb/.test(value)) return "benchmark";
+  if (/nist|iso\.|ietf|rfc\b|w3\.org|owasp/.test(value)) return "standard";
+  if (/arxiv|doi\.org|acm\.org|aclweb|proceedings|paper|research/.test(value)) return "research";
+  if (url) return "official-documentation";
+  return "operational-judgment";
+}
 
 export const CostTierSchema = z.enum(["low", "medium", "high"]);
 
@@ -20,6 +45,13 @@ export const ScaleRangeSchema = z.object({
   maxDocuments: z.number().int().positive().nullable(),
   minChunks: z.number().int().nonnegative(),
   maxChunks: z.number().int().positive().nullable()
+}).superRefine((range, context) => {
+  if (range.maxDocuments !== null && range.minDocuments > range.maxDocuments) {
+    context.addIssue({ code: z.ZodIssueCode.custom, path: ["maxDocuments"], message: "maxDocuments must be greater than or equal to minDocuments" });
+  }
+  if (range.maxChunks !== null && range.minChunks > range.maxChunks) {
+    context.addIssue({ code: z.ZodIssueCode.custom, path: ["maxChunks"], message: "maxChunks must be greater than or equal to minChunks" });
+  }
 });
 
 export const RagPatternSchema = z.object({
@@ -41,8 +73,8 @@ export const RagPatternSchema = z.object({
   recommendedChunking: z.array(z.string().min(1)),
   retrievalFit: z.array(z.string().min(1)),
   modalityNotes: z.array(z.string().min(1)),
-  costProfile: CostProfileSchema.optional(),
-  citations: z.array(CitationSchema),
+  costProfile: CostProfileSchema,
+  citations: z.array(CitationSchema).min(1),
   confidence: z.enum(["low", "medium", "high"]),
   lastReviewed: z.string().regex(/^\d{4}-\d{2}-\d{2}$/)
 });
@@ -64,8 +96,8 @@ export const ChunkingStrategySchema = z.object({
   advantages: z.array(z.string().min(1)),
   disadvantages: z.array(z.string().min(1)),
   failureModes: z.array(z.string().min(1)),
-  costProfile: CostProfileSchema.optional(),
-  citations: z.array(CitationSchema),
+  costProfile: CostProfileSchema,
+  citations: z.array(CitationSchema).min(1),
   confidence: z.enum(["low", "medium", "high"]),
   lastReviewed: z.string().regex(/^\d{4}-\d{2}-\d{2}$/)
 });
@@ -111,7 +143,7 @@ export const RetrievalMethodSchema = z.object({
   tuningKnobs: z.array(z.string().min(1)),
   failureModes: z.array(z.string().min(1)),
   traitTags: z.array(z.string().min(1)).default([]),
-  costProfile: CostProfileSchema.optional(),
+  costProfile: CostProfileSchema,
   citations: z.array(CitationSchema),
   confidence: z.enum(["low", "medium", "high"]),
   lastReviewed: z.string().regex(/^\d{4}-\d{2}-\d{2}$/)
@@ -130,7 +162,7 @@ export const EmbeddingOptionSchema = z.object({
   hardwareNotes: z.string().min(1),
   bestFor: z.array(z.string().min(1)),
   cautions: z.array(z.string().min(1)),
-  costProfile: CostProfileSchema.optional(),
+  costProfile: CostProfileSchema,
   citations: z.array(CitationSchema),
   confidence: z.enum(["low", "medium", "high"]),
   lastReviewed: z.string().regex(/^\d{4}-\d{2}-\d{2}$/)
@@ -149,7 +181,7 @@ export const VectorDatabaseSchema = z.object({
   bestFor: z.array(z.string().min(1)),
   cautions: z.array(z.string().min(1)),
   operationsNotes: z.array(z.string().min(1)),
-  costProfile: CostProfileSchema.optional(),
+  costProfile: CostProfileSchema,
   citations: z.array(CitationSchema),
   confidence: z.enum(["low", "medium", "high"]),
   lastReviewed: z.string().regex(/^\d{4}-\d{2}-\d{2}$/)
@@ -197,14 +229,29 @@ export const ModalityGuideSchema = z.object({
   lastReviewed: z.string().regex(/^\d{4}-\d{2}-\d{2}$/)
 });
 
+const DecisionRuleListFieldSchema = z.enum(["fileTypes", "contentTraits", "constraints"]);
+
+export const DecisionRuleConditionSchema = z.union([
+  z.object({
+    field: z.literal("documentCount"),
+    operator: z.enum(["gte", "lte"]),
+    value: z.number().int().nonnegative()
+  }).strict(),
+  z.object({
+    field: DecisionRuleListFieldSchema,
+    operator: z.literal("includes"),
+    value: z.string().min(1)
+  }).strict()
+]);
+
 export const DecisionRuleSchema = z.object({
   id: z.string().min(1),
   when: z.object({
-    maxDocuments: z.number().int().positive().optional(),
-    minDocuments: z.number().int().nonnegative().optional(),
-    includesFileTypes: z.array(z.string().min(1)).optional(),
-    contentTraits: z.array(z.string().min(1)).optional(),
-    constraints: z.array(z.string().min(1)).optional()
+    all: z.array(DecisionRuleConditionSchema).default([]),
+    any: z.array(DecisionRuleConditionSchema).default([]),
+    none: z.array(DecisionRuleConditionSchema).default([])
+  }).strict().refine((when) => when.all.length + when.any.length + when.none.length > 0, {
+    message: "Decision rules require at least one condition"
   }),
   recommend: z.array(z.string().min(1)),
   avoid: z.array(z.string().min(1)).default([]),
@@ -213,6 +260,27 @@ export const DecisionRuleSchema = z.object({
   requiredExtras: z.array(z.string().min(1)).default([]),
   warnings: z.array(z.string().min(1)).default([])
 });
+
+export const VocabularyNameSchema = z.enum([
+  "fileTypes",
+  "modalities",
+  "contentTraits",
+  "queryTypes",
+  "constraints",
+  "deploymentTargets"
+]);
+
+export const VocabularyValueSchema = z.object({
+  id: z.string().min(1),
+  aliases: z.array(z.string().min(1)).default([])
+}).strict();
+
+export const VocabularySchema = z.object({
+  id: VocabularyNameSchema,
+  description: z.string().min(1),
+  values: z.array(VocabularyValueSchema).min(1),
+  lastReviewed: z.string().regex(/^\d{4}-\d{2}-\d{2}$/)
+}).strict();
 
 export const KnowledgeBaseSchema = z.object({
   version: z.string().min(1),
@@ -227,6 +295,9 @@ export const KnowledgeBaseSchema = z.object({
   evaluationMetrics: z.array(EvaluationMetricSchema).default([]),
   scaleBands: z.array(ScaleBandSchema).default([]),
   modalityGuides: z.array(ModalityGuideSchema).default([]),
+  vocabularies: z.array(VocabularySchema).default([]),
+  architectureComponents: z.array(ArchitectureComponentSchema).default([]),
+  architecturePatternClassifications: z.array(ArchitecturePatternClassificationSchema).default([]),
   decisionRules: z.array(DecisionRuleSchema)
 });
 
@@ -246,6 +317,9 @@ export const KnowledgeSectionFilesSchema = z.object({
   evaluationMetrics: KnowledgeSectionFileRefSchema,
   scaleBands: KnowledgeSectionFileRefSchema,
   modalityGuides: KnowledgeSectionFileRefSchema,
+  vocabularies: KnowledgeSectionFileRefSchema,
+  architectureComponents: KnowledgeSectionFileRefSchema,
+  architecturePatternClassifications: KnowledgeSectionFileRefSchema,
   decisionRules: KnowledgeSectionFileRefSchema
 });
 
@@ -265,7 +339,13 @@ export type VectorDatabase = z.infer<typeof VectorDatabaseSchema>;
 export type EvaluationMetric = z.infer<typeof EvaluationMetricSchema>;
 export type ScaleBand = z.infer<typeof ScaleBandSchema>;
 export type ModalityGuide = z.infer<typeof ModalityGuideSchema>;
+export type DecisionRuleCondition = z.infer<typeof DecisionRuleConditionSchema>;
 export type DecisionRule = z.infer<typeof DecisionRuleSchema>;
+export type VocabularyName = z.infer<typeof VocabularyNameSchema>;
+export type VocabularyValue = z.infer<typeof VocabularyValueSchema>;
+export type Vocabulary = z.infer<typeof VocabularySchema>;
 export type KnowledgeBase = z.infer<typeof KnowledgeBaseSchema>;
 export type KnowledgeManifest = z.infer<typeof KnowledgeManifestSchema>;
 export type CostProfile = z.infer<typeof CostProfileSchema>;
+export type ScaleRange = z.infer<typeof ScaleRangeSchema>;
+export type EvidenceType = z.infer<typeof EvidenceTypeSchema>;

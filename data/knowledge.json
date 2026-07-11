@@ -1,6 +1,6 @@
 {
-  "version": "2026.07.09-corpus-2",
-  "lastReviewed": "2026-07-09",
+  "version": "2026.07.11-corpus-6",
+  "lastReviewed": "2026-07-11",
   "sections": {
     "ragPatterns": [
       "knowledge/rag-patterns/basic.json",
@@ -18,6 +18,9 @@
     "evaluationMetrics": "knowledge/evaluation-metrics.json",
     "scaleBands": "knowledge/scale-bands.json",
     "modalityGuides": "knowledge/modality-guides.json",
+    "vocabularies": "knowledge/vocabularies.json",
+    "architectureComponents": "knowledge/architecture-components.json",
+    "architecturePatternClassifications": "knowledge/architecture-pattern-classifications.json",
     "decisionRules": "knowledge/decision-rules.json"
   }
 }
