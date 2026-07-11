@@ -1,0 +1,204 @@
+[
+  {
+    "id": "naive-rag", "name": "Dense Retrieval Foundation", "layer": "retrieval-foundation", "classification": "foundation",
+    "sourcePatternIds": ["naive-rag"], "responsibilities": ["retrieval-foundation"],
+    "relationships": { "requires": [], "allowedWith": ["citation-policy", "operations-baseline"], "conflictsWith": ["hybrid-rag", "graph-rag", "colbert-rag", "multimodal-rag", "sql-structured-rag", "federated-rag"] },
+    "chunking": ["recursive", "document-aware", "sentence-window"], "retrieval": ["dense-vector"],
+    "implementationConsequences": ["Maintain a dense vector index and embedding pipeline."]
+  },
+  {
+    "id": "hybrid-rag", "name": "Hybrid Retrieval Foundation", "layer": "retrieval-foundation", "classification": "foundation",
+    "sourcePatternIds": ["hybrid-rag"], "responsibilities": ["retrieval-foundation"],
+    "relationships": { "requires": [], "allowedWith": ["permissioned-rag", "freshness-aware-rag", "parent-child-rag", "reranking-enhancement", "cache-aware-rag"], "conflictsWith": ["naive-rag", "graph-rag", "colbert-rag", "multimodal-rag", "sql-structured-rag", "federated-rag"] },
+    "chunking": ["recursive", "parent-child", "document-aware", "table-aware"], "retrieval": ["bm25", "dense-vector", "reciprocal-rank-fusion"],
+    "implementationConsequences": ["Maintain dense and lexical indexes with deterministic score fusion."]
+  },
+  {
+    "id": "graph-rag", "name": "Graph Retrieval Foundation", "layer": "retrieval-foundation", "classification": "foundation",
+    "sourcePatternIds": ["graph-rag"], "responsibilities": ["retrieval-foundation"],
+    "relationships": { "requires": [], "allowedWith": ["permissioned-rag", "freshness-aware-rag", "parent-child-rag"], "conflictsWith": ["naive-rag", "hybrid-rag", "colbert-rag", "multimodal-rag", "sql-structured-rag", "federated-rag"] },
+    "chunking": ["document-aware", "parent-child"], "retrieval": ["graph-traversal", "bm25", "dense-vector", "community-summary"],
+    "implementationConsequences": ["Operate entity extraction, resolution, graph storage, and graph retrieval."]
+  },
+  {
+    "id": "colbert-rag", "name": "Late-Interaction Retrieval Foundation", "layer": "retrieval-foundation", "classification": "foundation",
+    "sourcePatternIds": ["colbert-rag"], "responsibilities": ["retrieval-foundation"],
+    "relationships": { "requires": [], "allowedWith": ["permissioned-rag", "parent-child-rag"], "conflictsWith": ["naive-rag", "hybrid-rag", "graph-rag", "multimodal-rag", "sql-structured-rag", "federated-rag"] },
+    "chunking": ["sentence-window", "recursive", "document-aware"], "retrieval": ["late-interaction", "reranker"],
+    "implementationConsequences": ["Operate a token-level late-interaction model and specialized index."]
+  },
+  {
+    "id": "multimodal-rag", "name": "Multimodal Retrieval Foundation", "layer": "retrieval-foundation", "classification": "foundation",
+    "sourcePatternIds": ["multimodal-rag"], "responsibilities": ["retrieval-foundation"],
+    "relationships": { "requires": [], "allowedWith": ["permissioned-rag", "freshness-aware-rag", "parent-child-rag", "reranking-enhancement"], "conflictsWith": ["naive-rag", "hybrid-rag", "graph-rag", "colbert-rag", "sql-structured-rag", "federated-rag"] },
+    "chunking": ["image-aware", "layout-aware", "document-aware"], "retrieval": ["dense-vector", "bm25", "reciprocal-rank-fusion"],
+    "implementationConsequences": ["Extract, index, retrieve, and cite visual artifacts alongside text."]
+  },
+  {
+    "id": "sql-structured-rag", "name": "Structured Retrieval Foundation", "layer": "retrieval-foundation", "classification": "foundation",
+    "sourcePatternIds": ["sql-structured-rag"], "responsibilities": ["retrieval-foundation"],
+    "relationships": { "requires": ["structured-tool-policy"], "allowedWith": ["permissioned-rag", "freshness-aware-rag", "router-rag"], "conflictsWith": ["naive-rag", "hybrid-rag", "graph-rag", "colbert-rag", "multimodal-rag", "federated-rag"] },
+    "chunking": ["table-aware", "document-aware"], "retrieval": ["self-query", "fielded-search", "metadata-filtered-retrieval", "bm25"],
+    "implementationConsequences": ["Provide a governed read-only structured query path with validation."]
+  },
+  {
+    "id": "federated-rag", "name": "Federated Retrieval Foundation", "layer": "retrieval-foundation", "classification": "foundation",
+    "sourcePatternIds": ["federated-rag"], "responsibilities": ["retrieval-foundation"],
+    "relationships": { "requires": ["router-rag"], "allowedWith": ["permissioned-rag", "freshness-aware-rag", "reranking-enhancement"], "conflictsWith": ["naive-rag", "hybrid-rag", "graph-rag", "colbert-rag", "multimodal-rag", "sql-structured-rag"] },
+    "chunking": ["document-aware", "table-aware", "sentence-window"], "retrieval": ["fielded-search", "metadata-filtered-retrieval", "reciprocal-rank-fusion"],
+    "implementationConsequences": ["Route to per-source retrievers and fuse results with source-level observability."]
+  },
+  {
+    "id": "permissioned-rag", "name": "Authorization and Tenant Control", "layer": "mandatory-control", "classification": "control",
+    "sourcePatternIds": ["permissioned-rag"], "responsibilities": ["authorization-enforcement", "tenant-isolation"],
+    "relationships": { "requires": [], "allowedWith": ["hybrid-rag", "graph-rag", "multimodal-rag", "sql-structured-rag", "federated-rag", "freshness-aware-rag"], "conflictsWith": [] },
+    "chunking": [], "retrieval": ["metadata-filtered-retrieval"],
+    "implementationConsequences": ["Propagate ACL and tenant metadata and enforce authorization before context reaches generation."]
+  },
+  {
+    "id": "freshness-aware-rag", "name": "Freshness and Deletion Control", "layer": "mandatory-control", "classification": "control",
+    "sourcePatternIds": ["freshness-aware-rag"], "responsibilities": ["freshness-enforcement", "deletion-propagation"],
+    "relationships": { "requires": [], "allowedWith": ["permissioned-rag", "hybrid-rag", "graph-rag", "multimodal-rag", "sql-structured-rag", "federated-rag"], "conflictsWith": [] },
+    "chunking": [], "retrieval": ["metadata-filtered-retrieval"],
+    "implementationConsequences": ["Use incremental indexing, source timestamps, tombstones, and freshness-aware filters."]
+  },
+  {
+    "id": "local-execution-control", "name": "Local Execution Control", "layer": "mandatory-control", "classification": "control",
+    "sourcePatternIds": [], "responsibilities": ["locality-enforcement"],
+    "relationships": { "requires": [], "allowedWith": [], "conflictsWith": [] },
+    "chunking": [], "retrieval": [], "implementationConsequences": ["Keep model, indexes, caches, and operational dependencies inside the local or offline boundary."]
+  },
+  {
+    "id": "residency-control", "name": "Data Residency Control", "layer": "mandatory-control", "classification": "control",
+    "sourcePatternIds": [], "responsibilities": ["residency-enforcement"],
+    "relationships": { "requires": [], "allowedWith": [], "conflictsWith": [] },
+    "chunking": [], "retrieval": [], "implementationConsequences": ["Pin storage, processing, backups, and logs to approved residency regions."]
+  },
+  {
+    "id": "audit-control", "name": "Audit Control", "layer": "mandatory-control", "classification": "control",
+    "sourcePatternIds": [], "responsibilities": ["auditability"],
+    "relationships": { "requires": [], "allowedWith": [], "conflictsWith": [] },
+    "chunking": [], "retrieval": [], "implementationConsequences": ["Record identity, filters, retrieved source IDs, policy decisions, and answer provenance."]
+  },
+  {
+    "id": "parent-child-rag", "name": "Parent-Child Context Construction", "layer": "context-construction", "classification": "compatible-combination",
+    "sourcePatternIds": ["parent-child-rag"], "responsibilities": ["context-expansion"],
+    "relationships": { "requires": [], "allowedWith": ["hybrid-rag", "graph-rag", "multimodal-rag", "permissioned-rag", "freshness-aware-rag"], "conflictsWith": [] },
+    "chunking": ["parent-child", "document-aware", "recursive"], "retrieval": ["auto-merging"],
+    "implementationConsequences": ["Index retrieval-sized child chunks while retaining stable parent records for context expansion."]
+  },
+  {
+    "id": "raptor", "name": "Hierarchical Context Construction", "layer": "context-construction", "classification": "compatible-combination",
+    "sourcePatternIds": ["raptor"], "responsibilities": ["hierarchical-context"],
+    "relationships": { "requires": [], "allowedWith": ["hybrid-rag", "graph-rag"], "conflictsWith": [] },
+    "chunking": ["recursive", "document-aware"], "retrieval": ["hierarchical-retrieval", "dense-vector"],
+    "implementationConsequences": ["Build and validate a hierarchy of source-grounded summaries."]
+  },
+  {
+    "id": "long-context-rag", "name": "Long-Context Construction", "layer": "context-construction", "classification": "compatible-combination",
+    "sourcePatternIds": ["long-context-rag"], "responsibilities": ["long-context-packing"],
+    "relationships": { "requires": [], "allowedWith": ["hybrid-rag", "parent-child-rag"], "conflictsWith": [] },
+    "chunking": ["document-aware", "hierarchical-chunking"], "retrieval": ["auto-merging"],
+    "implementationConsequences": ["Budget, order, and pack passages for the generator context window."]
+  },
+  {
+    "id": "contextual-retrieval-rag", "name": "Contextualized Chunk Construction", "layer": "context-construction", "classification": "compatible-combination",
+    "sourcePatternIds": ["contextual-retrieval-rag"], "responsibilities": ["chunk-contextualization"],
+    "relationships": { "requires": [], "allowedWith": ["hybrid-rag", "parent-child-rag"], "conflictsWith": [] },
+    "chunking": ["contextual-headers", "document-aware", "parent-child"], "retrieval": ["bm25", "dense-vector", "reciprocal-rank-fusion"],
+    "implementationConsequences": ["Attach stable document and section context to chunks before indexing."]
+  },
+  {
+    "id": "reranking-enhancement", "name": "Reranking Enhancement", "layer": "query-enhancement", "classification": "enhancement",
+    "sourcePatternIds": ["hybrid-rag", "colbert-rag"], "responsibilities": ["candidate-reranking"],
+    "relationships": { "requires": [], "allowedWith": ["hybrid-rag", "multimodal-rag", "federated-rag"], "conflictsWith": [] },
+    "chunking": [], "retrieval": ["reranker"], "implementationConsequences": ["Retrieve a wider candidate set and rerank within a bounded latency budget."]
+  },
+  {
+    "id": "agentic-rag", "name": "Agentic Orchestration", "layer": "query-enhancement", "classification": "orchestration",
+    "sourcePatternIds": ["agentic-rag"], "responsibilities": ["retrieval-orchestration"],
+    "relationships": { "requires": ["abstention-policy"], "allowedWith": ["hybrid-rag", "permissioned-rag"], "conflictsWith": ["router-rag", "adaptive-rag"] },
+    "chunking": [], "retrieval": ["multi-query", "query-decomposition", "reranker"],
+    "implementationConsequences": ["Bound tool calls, retries, and planner depth and verify the final answer."]
+  },
+  {
+    "id": "router-rag", "name": "Routing Orchestration", "layer": "query-enhancement", "classification": "orchestration",
+    "sourcePatternIds": ["router-rag"], "responsibilities": ["retrieval-routing"],
+    "relationships": { "requires": [], "allowedWith": ["federated-rag", "sql-structured-rag", "hybrid-rag"], "conflictsWith": ["agentic-rag"] },
+    "chunking": [], "retrieval": ["fielded-search", "metadata-filtered-retrieval", "reciprocal-rank-fusion"],
+    "implementationConsequences": ["Classify queries, expose fallback routes, and trace route decisions."]
+  },
+  {
+    "id": "corrective-rag", "name": "Corrective Retrieval Enhancement", "layer": "query-enhancement", "classification": "enhancement",
+    "sourcePatternIds": ["corrective-rag"], "responsibilities": ["retrieval-recovery"],
+    "relationships": { "requires": ["abstention-policy"], "allowedWith": ["hybrid-rag", "permissioned-rag"], "conflictsWith": [] },
+    "chunking": [], "retrieval": ["reranker", "multi-query"], "implementationConsequences": ["Grade retrieval, retry within a budget, and abstain below threshold."]
+  },
+  {
+    "id": "adaptive-rag", "name": "Adaptive Retrieval Enhancement", "layer": "query-enhancement", "classification": "enhancement",
+    "sourcePatternIds": ["adaptive-rag"], "responsibilities": ["retrieval-budgeting"],
+    "relationships": { "requires": [], "allowedWith": ["hybrid-rag", "freshness-aware-rag"], "conflictsWith": ["agentic-rag"] },
+    "chunking": [], "retrieval": ["multi-query", "reranker"], "implementationConsequences": ["Choose retrieval depth using observable query and quality signals."]
+  },
+  {
+    "id": "cache-aware-rag", "name": "Semantic Cache Enhancement", "layer": "query-enhancement", "classification": "enhancement",
+    "sourcePatternIds": ["cache-aware-rag"], "responsibilities": ["semantic-caching"],
+    "relationships": { "requires": [], "allowedWith": ["hybrid-rag", "permissioned-rag", "freshness-aware-rag"], "conflictsWith": [] },
+    "chunking": [], "retrieval": ["semantic-caching", "source-deduplication"], "implementationConsequences": ["Key caches by tenant and source version and define invalidation behavior."]
+  },
+  {
+    "id": "conversational-rag", "name": "Conversational Query Enhancement", "layer": "query-enhancement", "classification": "enhancement",
+    "sourcePatternIds": ["conversational-rag"], "responsibilities": ["history-aware-rewriting"],
+    "relationships": { "requires": [], "allowedWith": ["hybrid-rag", "permissioned-rag"], "conflictsWith": [] },
+    "chunking": [], "retrieval": ["query-decomposition", "metadata-filtered-retrieval"], "implementationConsequences": ["Keep session state scoped and separate conversation memory from retrieved evidence."]
+  },
+  {
+    "id": "self-rag", "name": "Evidence Critique Enhancement", "layer": "query-enhancement", "classification": "enhancement",
+    "sourcePatternIds": ["self-rag"], "responsibilities": ["evidence-critique"],
+    "relationships": { "requires": ["abstention-policy"], "allowedWith": ["hybrid-rag"], "conflictsWith": [] },
+    "chunking": [], "retrieval": ["reranker", "multi-query"], "implementationConsequences": ["Evaluate evidence critique and answer revision against source-grounded labels."]
+  },
+  {
+    "id": "multi-hop-rag", "name": "Multi-Hop Orchestration", "layer": "query-enhancement", "classification": "orchestration",
+    "sourcePatternIds": ["multi-hop-rag"], "responsibilities": ["multi-hop-orchestration"],
+    "relationships": { "requires": ["abstention-policy"], "allowedWith": ["hybrid-rag", "graph-rag"], "conflictsWith": [] },
+    "chunking": [], "retrieval": ["query-decomposition", "graph-traversal", "auto-merging", "reranker"],
+    "implementationConsequences": ["Persist and validate intermediate evidence for every retrieval step."]
+  },
+  {
+    "id": "speculative-rag", "name": "Speculative Answer Enhancement", "layer": "query-enhancement", "classification": "enhancement",
+    "sourcePatternIds": ["speculative-rag"], "responsibilities": ["parallel-drafting"],
+    "relationships": { "requires": ["abstention-policy"], "allowedWith": ["hybrid-rag"], "conflictsWith": [] },
+    "chunking": [], "retrieval": ["multi-query", "reranker", "semantic-caching"], "implementationConsequences": ["Bound parallelism and require a source-grounded verifier."]
+  },
+  {
+    "id": "rag-fusion", "name": "Query Fusion Enhancement", "layer": "query-enhancement", "classification": "enhancement",
+    "sourcePatternIds": ["rag-fusion"], "responsibilities": ["query-expansion-fusion"],
+    "relationships": { "requires": [], "allowedWith": ["hybrid-rag"], "conflictsWith": [] },
+    "chunking": [], "retrieval": ["multi-query", "query-expansion", "reciprocal-rank-fusion"], "implementationConsequences": ["Bound query variants and deduplicate fused evidence."]
+  },
+  {
+    "id": "citation-policy", "name": "Citation Policy", "layer": "generation-policy", "classification": "policy",
+    "sourcePatternIds": [], "responsibilities": ["citation-enforcement"],
+    "relationships": { "requires": [], "allowedWith": [], "conflictsWith": [] },
+    "chunking": [], "retrieval": [], "implementationConsequences": ["Require claim-to-source mapping with stable document, page, or section anchors."]
+  },
+  {
+    "id": "abstention-policy", "name": "Abstention Policy", "layer": "generation-policy", "classification": "policy",
+    "sourcePatternIds": [], "responsibilities": ["abstention-enforcement"],
+    "relationships": { "requires": [], "allowedWith": [], "conflictsWith": [] },
+    "chunking": [], "retrieval": [], "implementationConsequences": ["Return no answer or request clarification when evidence is empty, conflicting, or below threshold."]
+  },
+  {
+    "id": "structured-tool-policy", "name": "Structured Tool Policy", "layer": "generation-policy", "classification": "policy",
+    "sourcePatternIds": [], "responsibilities": ["structured-tool-governance"],
+    "relationships": { "requires": [], "allowedWith": ["sql-structured-rag", "router-rag"], "conflictsWith": [] },
+    "chunking": [], "retrieval": [], "implementationConsequences": ["Validate read-only tool calls, enforce authorization, and preserve structured result provenance."]
+  },
+  {
+    "id": "operations-baseline", "name": "Operations Baseline", "layer": "operations", "classification": "operation",
+    "sourcePatternIds": [], "responsibilities": ["operational-lifecycle"],
+    "relationships": { "requires": [], "allowedWith": [], "conflictsWith": [] },
+    "chunking": [], "retrieval": [], "implementationConsequences": ["Provide ingestion observability, evaluation, backup, reindex, and rollback procedures."]
+  }
+]

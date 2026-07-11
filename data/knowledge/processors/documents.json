@@ -163,7 +163,7 @@
     "lastReviewed": "2026-07-08"
   },
   {
-    "format": "codebase",
+    "format": "code",
     "summary": "Code RAG should preserve symbols, dependencies, file paths, and line ranges.",
     "parserGuidance": [
       "Chunk by AST units.",
@@ -243,11 +243,11 @@
     "citations": [
       {
         "title": "RFC 5322: Internet Message Format",
-        "url": "https://www.rfc-editor.org/rfc/rfc5322"
+        "url": "https://www.rfc-editor.org/info/rfc5322/"
       }
     ],
     "confidence": "high",
-    "lastReviewed": "2026-07-08"
+    "lastReviewed": "2026-07-11"
   },
   {
     "format": "audio_transcript",
@@ -348,7 +348,7 @@
     "lastReviewed": "2026-07-10"
   },
   {
-    "format": "image_document",
+    "format": "image",
     "summary": "Image documents such as photographed forms, receipts, and scans need OCR plus layout and visual evidence preservation rather than a single unstructured text conversion.",
     "parserGuidance": [
       "Apply orientation correction, deskewing, and quality checks before OCR.",
@@ -490,11 +490,11 @@
     "citations": [
       {
         "title": "Akoma Ntoso Version 1.0: Core Vocabulary",
-        "url": "https://docs.oasis-open.org/legaldocml/akn-core/v1.0/part1-vocabulary/akn-core-v1.0-part1-vocabulary.html"
+        "url": "https://docs.oasis-open.org/legaldocml/akn-core/v1.0/akn-core-v1.0-part1-vocabulary.html"
       }
     ],
     "confidence": "medium",
-    "lastReviewed": "2026-07-10"
+    "lastReviewed": "2026-07-11"
   },
   {
     "format": "financial_report",

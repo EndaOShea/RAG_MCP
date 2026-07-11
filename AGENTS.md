@@ -6,10 +6,11 @@ This is a TypeScript MCP server for RAG decision guidance. Main source code live
 
 - `src/server.ts`: HTTP server and MCP Streamable HTTP transport for the public read-only endpoint.
 - `src/mcp.ts`: MCP server creation.
-- `src/tools/`: MCP tool registration and response helpers.
-- `src/core/`: knowledge loading, deterministic rules, search, and validation scripts.
+- `src/tools/`: v0.2 and compatibility MCP tool registration plus response helpers.
+- `src/core/`: knowledge loading, workload normalization, compositional planning, blueprint generation, selectors, search, and validation scripts.
 - `schemas/`: Zod schemas for curated knowledge data.
-- `data/knowledge.json`: versioned, curated RAG knowledge base.
+- `data/knowledge.json`: versioned manifest for the curated RAG knowledge base.
+- `data/knowledge/`: section files for architectures, rules, vocabularies, processors, retrieval, evaluation, and other curated guidance.
 - `test/`: Node test runner tests.
 - `nginx/`: host nginx reverse proxy vhost for VPS deployment.
 
@@ -23,6 +24,7 @@ Generated output goes to `dist/` and should not be edited directly.
 - `npm test`: build and run all tests in `dist/test/*.test.js`.
 - `npm run validate:data`: build and validate `data/knowledge.json` against Zod schemas.
 - `npm run report:stale`: report entries whose `lastReviewed` date is too old.
+- `npm run report:links`: perform the separate, network-dependent citation link-health check.
 - `npm start`: run the compiled server from `dist/src/server.js`.
 - `npm run docker:build`: build the local Docker image.
 
@@ -49,6 +51,7 @@ Tests use Node’s built-in test runner with `node:test` and `node:assert/strict
 - Use `*.test.ts` naming.
 - Add tests for schema changes, rule behavior, and search/category coverage.
 - Always run `npm run validate:data` and `npm test` before finishing changes.
+- Run `npm run report:links` when citation URLs change; keep it separate from deterministic validation because it depends on network availability.
 
 ## Adding Knowledge Entries
 

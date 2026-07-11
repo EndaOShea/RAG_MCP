@@ -4,31 +4,21 @@ import {
   buildEvaluationPlan,
   buildIngestionPipelineGuide,
   compareVectorDatabases,
-  recommendEmbeddingModelType,
-  recommendVectorDatabase
 } from "../core/advisory.js";
+import { recommendChunkingConfiguration } from "../core/chunking.js";
+import { recommendEmbeddingConfiguration } from "../core/embeddings.js";
+import { recommendVectorStore } from "../core/vector-databases.js";
 import { loadKnowledgeBase } from "../core/knowledge.js";
 import { recommendArchitecture } from "../core/rules.js";
 import { searchKnowledge } from "../core/search.js";
 import { jsonResult } from "./common.js";
-
-const baseContentTraits = [
-  "permissions",
-  "freshness",
-  "temporal",
-  "exact_terms",
-  "relationships",
-  "repeated_questions",
-  "logs",
-  "multilingual",
-  "tables",
-  "long_context"
-];
-const constraintsVocabulary = "constraints vocabulary: low_latency, low_cost, security, offline.";
+import { registerV02Tools } from "./register-v02.js";
 
 export function registerTools(server: McpServer): void {
+  registerV02Tools(server);
   const kb = loadKnowledgeBase();
-  const contentTraitsVocabulary = buildContentTraitsVocabulary(kb);
+  const contentTraitsVocabulary = buildVocabularyDescription(kb, "contentTraits");
+  const constraintsVocabulary = buildVocabularyDescription(kb, "constraints");
 
   server.tool(
     "recommend_rag_architecture",
@@ -99,37 +89,20 @@ export function registerTools(server: McpServer): void {
     `Recommend chunking strategies for document and content characteristics. ${contentTraitsVocabulary}`,
     {
       fileTypes: z.array(z.string()).optional(),
+      formats: z.array(z.string()).optional(),
       contentTraits: z.array(z.string()).optional(),
-      modelContextTokens: z.number().int().positive().optional()
+      modalities: z.array(z.string()).optional(),
+      documentStructure: z.enum(["none", "weak", "headings", "pages", "hierarchical"]).optional(),
+      averageDocumentTokens: z.number().nonnegative().optional(),
+      maximumDocumentTokens: z.number().nonnegative().optional(),
+      embeddingContextTokens: z.number().int().positive().optional(),
+      generatorContextTokens: z.number().int().positive().optional(),
+      modelContextTokens: z.number().int().positive().optional(),
+      answerGranularity: z.enum(["fact", "paragraph", "section", "document"]).optional(),
+      retrievalStrategy: z.array(z.string()).optional()
     },
-    async ({ fileTypes = [], contentTraits = [], modelContextTokens }) => {
-      const kb = loadKnowledgeBase();
-      const terms = [...fileTypes, ...contentTraits].map((term) => term.toLowerCase());
-      const strategies = kb.chunkingStrategies
-        .map((strategy) => {
-          const haystack = `${strategy.name} ${strategy.summary} ${strategy.idealContent.join(" ")}`.toLowerCase();
-          const score = terms.reduce((total, term) => total + (haystack.includes(term) ? 1 : 0), 0);
-          return { strategy, score };
-        })
-        .sort((a, b) => b.score - a.score || a.strategy.name.localeCompare(b.strategy.name))
-        .slice(0, 5)
-        .map(({ strategy }) => ({
-          id: strategy.id,
-          name: strategy.name,
-          summary: strategy.summary,
-          chunkSizeTokens: strategy.chunkSizeTokens,
-          overlapTokens: strategy.overlapTokens,
-          metadataRequired: strategy.metadataRequired,
-          advantages: strategy.advantages,
-          failureModes: strategy.failureModes
-        }));
-
-      return jsonResult({
-        modelContextTokens,
-        strategies,
-        note: "Use smaller chunks for retrieval precision and parent context when answers need surrounding sections or pages."
-      });
-    }
+    async ({ fileTypes, formats, contentTraits: _contentTraits, ...input }) =>
+      jsonResult(recommendChunkingConfiguration({ ...input, formats: formats ?? fileTypes }, loadKnowledgeBase()))
   );
 
   server.tool(
@@ -186,7 +159,12 @@ export function registerTools(server: McpServer): void {
       constraints: z.array(z.string()).optional(),
       costSensitivity: z.enum(["low", "medium", "high"]).optional()
     },
-    async (input) => jsonResult(recommendEmbeddingModelType(input, loadKnowledgeBase()))
+    async (input) => jsonResult(recommendEmbeddingConfiguration({
+      modalities: input.modalities,
+      localOnly: input.localOnly,
+      multilingualRequired: input.multilingual,
+      costSensitivity: input.costSensitivity
+    }, loadKnowledgeBase()))
   );
 
   server.tool(
@@ -194,13 +172,41 @@ export function registerTools(server: McpServer): void {
     `Recommend a vector database for scale, deployment, metadata filtering, hybrid search, quantization, and cost sensitivity. ${constraintsVocabulary}`,
     {
       documentCount: z.number().int().nonnegative().optional(),
+      vectorCount: z.number().int().nonnegative().optional(),
+      dimensions: z.number().int().positive().optional(),
+      averageQps: z.number().nonnegative().optional(),
+      peakQps: z.number().nonnegative().optional(),
+      peakConcurrency: z.number().int().nonnegative().optional(),
+      filterSelectivityPercent: z.number().min(0).max(100).optional(),
+      tenantCount: z.number().int().nonnegative().optional(),
+      replicationFactor: z.number().int().positive().optional(),
+      availabilityTargetPercent: z.number().min(0).max(100).optional(),
+      backupRequired: z.boolean().optional(),
+      migrationRequired: z.boolean().optional(),
       needsMetadataFiltering: z.boolean().optional(),
       needsHybridSearch: z.boolean().optional(),
       needsQuantization: z.boolean().optional(),
       deploymentPreference: z.enum(["local", "embedded", "server", "managed", "distributed"]).optional(),
       costSensitivity: z.enum(["low", "medium", "high"]).optional()
     },
-    async (input) => jsonResult(recommendVectorDatabase(input, loadKnowledgeBase()))
+    async (input) => jsonResult(recommendVectorStore({
+      vectorCount: input.vectorCount ?? (input.documentCount !== undefined ? input.documentCount * 20 : undefined),
+      dimensions: input.dimensions,
+      averageQps: input.averageQps,
+      peakQps: input.peakQps,
+      peakConcurrency: input.peakConcurrency,
+      filterSelectivityPercent: input.filterSelectivityPercent,
+      tenantCount: input.tenantCount,
+      replicationFactor: input.replicationFactor,
+      availabilityTargetPercent: input.availabilityTargetPercent,
+      backupRequired: input.backupRequired,
+      migrationRequired: input.migrationRequired,
+      metadataFiltering: input.needsMetadataFiltering ? "required" : "not-needed",
+      hybridSearch: input.needsHybridSearch ? "required" : "not-needed",
+      quantization: input.needsQuantization ? "required" : "not-needed",
+      deploymentRequired: input.deploymentPreference ? [input.deploymentPreference] : undefined,
+      costSensitivity: input.costSensitivity
+    }, loadKnowledgeBase()))
   );
 
   server.tool(
@@ -239,7 +245,9 @@ export function registerTools(server: McpServer): void {
           "vectorDatabases",
           "evaluationMetrics",
           "scaleBands",
-          "modalityGuides"
+          "modalityGuides",
+          "vocabularies",
+          "architectureComponents"
         ])
         .optional(),
       limit: z.number().int().positive().max(25).default(10)
@@ -257,14 +265,19 @@ export function registerTools(server: McpServer): void {
         "vectorDatabases",
         "evaluationMetrics",
         "scaleBands",
-        "modalityGuides"
+        "modalityGuides",
+        "vocabularies",
+        "architectureComponents",
+        "architecturePatternClassifications"
       ]),
       ids: z.array(z.string()).optional()
     },
     async ({ section, ids }) => {
       const kb = loadKnowledgeBase();
       const entries = kb[section];
-      const selected = ids?.length ? entries.filter((entry) => ids.includes(entry.id)) : entries;
+      const selected = ids?.length
+        ? entries.filter((entry) => ids.includes("id" in entry ? entry.id : entry.patternId))
+        : entries;
       return jsonResult({ section, entries: selected });
     }
   );
@@ -288,15 +301,24 @@ export function registerTools(server: McpServer): void {
           vectorDatabases: kb.vectorDatabases.map((item) => ({ id: item.id, name: item.name })),
           evaluationMetrics: kb.evaluationMetrics.map((item) => ({ id: item.id, name: item.name })),
           scaleBands: kb.scaleBands.map((item) => ({ id: item.id, name: item.name })),
-          modalityGuides: kb.modalityGuides.map((item) => ({ id: item.id, name: item.name }))
+          modalityGuides: kb.modalityGuides.map((item) => ({ id: item.id, name: item.name })),
+          vocabularies: kb.vocabularies.map((item) => ({ id: item.id, name: item.id })),
+          architectureComponents: kb.architectureComponents.map((item) => ({ id: item.id, name: item.name })),
+          architecturePatternClassifications: kb.architecturePatternClassifications.map((item) => ({
+            id: item.patternId,
+            name: item.classification
+          }))
         }
       });
     }
   );
 }
 
-function buildContentTraitsVocabulary(kb: ReturnType<typeof loadKnowledgeBase>): string {
-  const fromRules = kb.decisionRules.flatMap((rule) => rule.when.contentTraits ?? []);
-  const traits = [...new Set([...baseContentTraits, ...fromRules])].sort();
-  return `contentTraits vocabulary: ${traits.join(", ")}.`;
+function buildVocabularyDescription(
+  kb: ReturnType<typeof loadKnowledgeBase>,
+  vocabularyId: "contentTraits" | "constraints"
+): string {
+  const vocabulary = kb.vocabularies.find(({ id }) => id === vocabularyId);
+  const values = vocabulary?.values.map(({ id }) => id).sort() ?? [];
+  return `${vocabularyId} vocabulary: ${values.join(", ")}.`;
 }

@@ -123,6 +123,20 @@ export function searchKnowledge(kb: KnowledgeBase, query: string, category?: str
     ].join(" "));
   }
 
+  for (const item of kb.vocabularies) {
+    add("vocabularies", item.id, item.id, item.description, item.values.flatMap((value) => [value.id, ...value.aliases]).join(" "));
+  }
+
+  for (const item of kb.architectureComponents) {
+    add("architectureComponents", item.id, item.name, item.name, [
+      item.layer,
+      item.classification,
+      ...item.responsibilities,
+      ...item.sourcePatternIds,
+      ...item.implementationConsequences
+    ].join(" "));
+  }
+
   return rows.sort((a, b) => b.score - a.score || a.name.localeCompare(b.name)).slice(0, limit);
 }
 

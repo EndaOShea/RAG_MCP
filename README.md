@@ -58,22 +58,37 @@ Current sections:
 - `data/knowledge/evaluation-metrics.json`: 22 metrics covering retrieval quality (Recall@K, Precision@K, MRR, nDCG, MAP, hit rate, and context quality), answer quality (faithfulness, groundedness, relevance, and correctness), citations, abstention and negative rejection, noise robustness, latency, throughput, cost, freshness, and permission leakage.
 - `data/knowledge/scale-bands.json`: seven architecture and infrastructure defaults for a single document, tiny local and offline-local deployments, small business, mid-market, large enterprise, and web-scale corpora.
 - `data/knowledge/modality-guides.json`: nine modality guides for images, tables, pages/paragraphs, audio/video, structured records, code, mathematical formulas, charts/diagrams, and time series.
+- `data/knowledge/vocabularies.json`: canonical file types, modalities, content traits, query types, constraints, and deployment targets with reviewed aliases for deterministic input normalization.
+- `data/knowledge/architecture-components.json` and `data/knowledge/architecture-pattern-classifications.json`: typed architecture layers, component responsibilities, pattern classifications, compatibility relationships, and traceable chunking/retrieval contributions used by the compositional planner.
 - `data/knowledge/problem-guides.json`: symptom-driven diagnostics for hallucinations, retrieval and chunk-boundary misses, long-context failures, multilingual retrieval, embedding drift, source conflicts, indirect prompt injection, numeric aggregation, multi-hop reasoning, stale answers, permissions, latency, cost, citation quality, and over-retrieval noise.
-- `data/knowledge/decision-rules.json`: 30 deterministic recommendation rules that connect workload traits—such as multimodal, conversational, SQL/structured, long-context, and multi-hop requirements—to RAG patterns and required extras.
+- `data/knowledge/decision-rules.json`: 30 deterministic recommendation rules with explicit `all`, `any`, and `none` conditions that connect workload traits—such as multimodal, conversational, SQL/structured, long-context, and multi-hop requirements—to RAG patterns and required extras.
 
 Runtime behavior is read-only and deterministic.
 
+The v0.2 compositional selection thresholds, scoring weights, tie-breaking order, and confidence calculation are documented in [`docs/planner-policy-v0.2.md`](docs/planner-policy-v0.2.md).
+
 ## MCP Tools
+
+The v0.2 tools return a compact text summary plus MCP `structuredContent` in a common envelope containing `schemaVersion`, `knowledgeVersion`, `applicationVersion`, and `result`:
+
+- `analyze_rag_specification`: normalize the full typed workload and return unknowns, contradictions, assumptions, and prioritized clarification questions.
+- `design_rag_implementation`: compose mandatory controls and a retrieval foundation, then return the complete implementation blueprint.
+- `recommend_retrieval_stack`: return selected retrieval IDs, brief evidence, source components, and confidence.
+- `recommend_ingestion_pipeline`: return the ingestion DAG, record contracts, indexes, gates, and open decisions.
+- `recommend_chunking_configuration`, `recommend_embedding_configuration`, and `recommend_vector_store`: focused configuration selectors with typed inputs.
+- `build_rag_evaluation_plan`: return explicit gates, monitors, representative slices, experiments, and cadence.
+
+The tools below are the v0.1 compatibility surface. They remain available through v0.2 and are scheduled for removal in v1.0; see [`docs/migration-v0.2.md`](docs/migration-v0.2.md).
 
 - `recommend_rag_architecture`: fit-first advisory output with `primary`, `alternatives`, and `excluded` candidates, including pros/cons, scores, cost profiles, warnings, required extras, chunking, retrieval, embeddings, vector DBs, and evaluation guidance. Inputs include latency budget, cost sensitivity, query volume, multilingual, modalities, and update frequency. Hard exclusions are reserved for true incompatibilities such as above-maximum scale or local-only conflicts; below-minimum scale is a soft ranking penalty so required security, freshness, and governance patterns can still surface for small corpora.
 - `compare_rag_patterns`: compare selected RAG patterns or all known patterns, including strengths, weaknesses, and qualitative cost profiles.
 - `get_rag_pattern`: fetch one full RAG pattern entry.
-- `recommend_chunking`: recommend chunking strategies for file/content traits.
+- `recommend_chunking`: return concrete child/parent sizes, overlap, metadata, boundary policy, tuning range, and a validation experiment based on content structure and model context limits.
 - `document_processing_guide`: parsing and metadata guidance by document format.
 - `retrieval_improvement_plan`: diagnose symptoms like hallucinations, poor retrieval, and table misses.
 - `compare_vector_databases`: compare vector DB deployment, filtering, hybrid search, indexing, and operations fit.
-- `recommend_embedding_model_type`: recommend embedding model families for modality, locality, multilingual, and cost constraints.
-- `recommend_vector_database`: recommend vector DB options for scale, deployment, filtering, hybrid search, and quantization needs.
+- `recommend_embedding_model_type`: recommend provider-neutral embedding families with hard locality filtering, multidimensional scores, index versioning, and migration guidance.
+- `recommend_vector_database`: recommend vector stores from vector count, dimensions, traffic, concurrency, filters, tenancy, availability, backup, deployment, and required capabilities.
 - `rag_evaluation_plan`: build a tag-selected evaluation plan spanning answer and retrieval quality, abstention, latency, throughput, cost, freshness, permissions, and citations.
 - `ingestion_pipeline_guide`: combine processor, chunking, retrieval, and evaluation guidance for a source mix.
 - `search_rag_knowledge`: keyword/filter search across all curated sections.
@@ -237,6 +252,16 @@ Check for stale entries:
 ```sh
 npm run report:stale
 ```
+
+When citation URLs change, run the separate network-dependent link-health check:
+
+```sh
+npm run report:links
+```
+
+Link health is intentionally excluded from ordinary builds and data validation so those
+checks remain deterministic. See [`docs/evidence-policy.md`](docs/evidence-policy.md) for
+the citation classifications and review cadence.
 
 Each curated entry should include citations, confidence, and `lastReviewed`. Updates should be reviewed and shipped by rebuilding the Docker image, not by mutating data at runtime.
 
