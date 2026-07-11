@@ -243,11 +243,11 @@
     "citations": [
       {
         "title": "RFC 5322: Internet Message Format",
-        "url": "https://www.rfc-editor.org/rfc/rfc5322"
+        "url": "https://www.rfc-editor.org/info/rfc5322/"
       }
     ],
     "confidence": "high",
-    "lastReviewed": "2026-07-08"
+    "lastReviewed": "2026-07-11"
   },
   {
     "format": "audio_transcript",
@@ -490,11 +490,11 @@
     "citations": [
       {
         "title": "Akoma Ntoso Version 1.0: Core Vocabulary",
-        "url": "https://docs.oasis-open.org/legaldocml/akn-core/v1.0/part1-vocabulary/akn-core-v1.0-part1-vocabulary.html"
+        "url": "https://docs.oasis-open.org/legaldocml/akn-core/v1.0/akn-core-v1.0-part1-vocabulary.html"
       }
     ],
     "confidence": "medium",
-    "lastReviewed": "2026-07-10"
+    "lastReviewed": "2026-07-11"
   },
   {
     "format": "financial_report",

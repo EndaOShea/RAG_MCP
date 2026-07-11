@@ -314,11 +314,11 @@
     "citations": [
       {
         "title": "RFC 4180: Common Format and MIME Type for CSV Files",
-        "url": "https://www.rfc-editor.org/rfc/rfc4180.html"
+        "url": "https://www.rfc-editor.org/info/rfc4180/"
       }
     ],
     "confidence": "high",
-    "lastReviewed": "2026-07-10"
+    "lastReviewed": "2026-07-11"
   },
   {
     "format": "jupyter_notebook",

@@ -723,10 +723,10 @@
     "citations": [
       {
         "title": "The Site Reliability Workbook: Handling Overload",
-        "url": "https://sre.google/workbook/handling-overload/"
+        "url": "https://sre.google/resources/book-update/handling-overload/"
       }
     ],
     "confidence": "high",
-    "lastReviewed": "2026-07-10"
+    "lastReviewed": "2026-07-11"
   }
 ]

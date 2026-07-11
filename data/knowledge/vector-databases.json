@@ -157,12 +157,12 @@
     },
     "citations": [
       {
-        "title": "Milvus Documentation",
-        "url": "https://milvus.io/docs"
+        "title": "Milvus Repository",
+        "url": "https://github.com/milvus-io/milvus"
       }
     ],
     "confidence": "high",
-    "lastReviewed": "2026-07-08"
+    "lastReviewed": "2026-07-11"
   },
   {
     "id": "lancedb",
