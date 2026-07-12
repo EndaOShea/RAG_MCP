@@ -1,37 +1,33 @@
-import type { ImplementationBlueprint } from "../../../schemas/blueprint.js";
+import type { ImplementationBlueprint, SemanticImplementationGraph } from "../../../schemas/blueprint.js";
 import { ImplementationBlueprintSchema } from "../../../schemas/blueprint.js";
 import type { KnowledgeBase } from "../../../schemas/knowledge.js";
 import type { WorkloadSpecificationInput } from "../../../schemas/workload.js";
-import { composeArchitecture } from "../planner/compose.js";
-import { analyzeWorkloadSpecification } from "../specification.js";
+import type { CompositionalArchitecturePlan } from "../../../schemas/architecture.js";
+import { composeArchitecture, composeArchitectureFromAnalysis } from "../planner/compose.js";
+import { analyzeWorkloadSpecification, type SpecificationAnalysis } from "../specification.js";
 import { generateGenerationBlueprint } from "./generation.js";
+import { generateComponentArchitectureGraph, generateSemanticImplementationGraph } from "./architecture.js";
 import { generateIngestionBlueprint } from "./ingestion.js";
 import { generateOperationsBlueprint } from "./operations.js";
-import { componentProvenance, policyProvenance } from "./shared.js";
+import { policyProvenance } from "./shared.js";
 import { generateRetrievalBlueprint } from "./retrieval.js";
 
 export function designImplementationBlueprint(input: WorkloadSpecificationInput, kb: KnowledgeBase): ImplementationBlueprint {
   const analysis = analyzeWorkloadSpecification(input, kb);
-  const architecture = composeArchitecture(input, kb);
+  const architecture = composeArchitectureFromAnalysis(analysis, kb);
+  return designImplementationBlueprintFromAnalysis(analysis, architecture, kb);
+}
+
+export function designImplementationBlueprintFromAnalysis(
+  analysis: SpecificationAnalysis,
+  architecture: CompositionalArchitecturePlan,
+  kb: KnowledgeBase
+): ImplementationBlueprint {
   const ingestion = generateIngestionBlueprint(analysis.normalized);
   const retrieval = generateRetrievalBlueprint(analysis.normalized, architecture);
   const generation = generateGenerationBlueprint(analysis.normalized, architecture);
   const operations = generateOperationsBlueprint(analysis.normalized, architecture);
-  const selected = [...architecture.mandatory, ...architecture.recommended];
-  const nodes = selected.map((component) => ({
-    id: component.id,
-    name: component.name,
-    layer: component.layer,
-    disposition: component.status === "mandatory" ? "required" as const : "recommended-default" as const,
-    provenance: componentProvenance(component.sourcePatternIds[0] ?? component.id, component.reasons.join(" "))
-  }));
-  const edges = selected.flatMap((component, index) => index === 0 ? [] : [{
-    from: selected[index - 1].id,
-    to: component.id,
-    relationship: "feeds" as const,
-    disposition: component.status === "mandatory" ? "required" as const : "recommended-default" as const,
-    provenance: componentProvenance(component.id, "The selected layered architecture defines this implementation path.")
-  }]);
+  const componentGraph = generateComponentArchitectureGraph(architecture, kb);
   const openDecisions = analysis.clarificationQuestions.filter(({ blocking }) => !blocking).map((question) => ({
     id: question.id,
     question: question.question,
@@ -43,7 +39,7 @@ export function designImplementationBlueprint(input: WorkloadSpecificationInput,
 
   return ImplementationBlueprintSchema.parse({
     schemaVersion: "0.2",
-    architecture: { nodes, edges },
+    architecture: componentGraph,
     ingestion,
     indexes: retrieval.indexes,
     retrieval: retrieval.retrieval,
@@ -56,4 +52,10 @@ export function designImplementationBlueprint(input: WorkloadSpecificationInput,
     lifecycle: operations.lifecycle,
     openDecisions
   });
+}
+
+export function designSemanticImplementationGraph(input: WorkloadSpecificationInput, kb: KnowledgeBase): SemanticImplementationGraph {
+  const architecture = composeArchitecture(input, kb);
+  const blueprint = designImplementationBlueprint(input, kb);
+  return generateSemanticImplementationGraph(architecture, blueprint, kb);
 }

@@ -1,0 +1,133 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
+import { RagVisualGuidanceSchema } from "../schemas/visualization.js";
+import { registerTools } from "../src/tools/register.js";
+import {
+  VisualizeRagImplementationInputSchema,
+  VisualizeRagImplementationOutputSchema,
+  visualizeRagImplementation
+} from "../src/tools/register-v03.js";
+
+const workload = {
+  corpus: { documentCount: { strength: "required" as const, value: 5_000 } },
+  security: { aclStrategy: { strength: "required" as const, value: "none" as const } }
+};
+
+test("registers the additive v0.3 tool with declared input and output schemas", () => {
+  let captured: { inputSchema?: Record<string, unknown>; outputSchema?: Record<string, unknown>; handler?: (input: Record<string, unknown>) => Promise<CallToolResult> } | undefined;
+  const server = {
+    registerTool(name: string, config: Record<string, unknown>, handler: (input: Record<string, unknown>) => Promise<CallToolResult>) {
+      if (name === "visualize_rag_implementation") captured = { ...config, handler };
+    },
+    tool() {}
+  };
+  registerTools(server as never);
+  assert.ok(captured?.inputSchema);
+  assert.ok(captured.outputSchema);
+  assert.ok(captured.handler);
+});
+
+test("v0.3 input rejects unsupported views, scenarios, duplicate selections, and excessive alternatives", () => {
+  for (const input of [
+    { workload, views: ["unknown"] },
+    { workload, scenarios: ["unknown"] },
+    { workload, views: ["query", "query"] },
+    { workload, alternatives: { max: 5 } }
+  ]) assert.equal(VisualizeRagImplementationInputSchema.safeParse(input).success, false);
+});
+
+test("compact output uses bounded defaults and reports every omission or truncation", () => {
+  const output = visualizeRagImplementation({ workload });
+  assert.equal(VisualizeRagImplementationOutputSchema.safeParse(output).success, true);
+  assert.equal(RagVisualGuidanceSchema.safeParse(output.guidance).success, true);
+  assert.equal(output.toolContractVersion, "0.3");
+  assert.equal(output.visualizationSchemaVersion, "0.1");
+  assert.equal(output.applicationVersion, "0.3.0");
+  assert.equal(output.knowledgeVersion, "2026.07.11-corpus-7");
+  assert.equal(output.detailLevel, "compact");
+  assert.deepEqual(output.guidance.alternatives[0].graph.views.map(({ kind }) => kind), ["system", "query"]);
+  assert.ok(output.guidance.alternatives.length <= 2);
+  assert.deepEqual(output.guidance.walkthroughs.map(({ scenario }) => scenario), ["normal-query"]);
+  assert.deepEqual(output.omissions.views, ["ingestion", "deployment", "lifecycle", "validation"]);
+  assert.deepEqual(output.fallbacks.mermaid.map(({ viewKind }) => viewKind), ["system", "query"]);
+  assert.ok(output.fallbacks.mermaid.every(({ mermaid }) => mermaid.length <= 12_000));
+  assert.ok(output.omissions.compactedMermaidViewIds.length > 0);
+  assert.ok(output.omissions.truncatedWalkthroughIds.length > 0);
+  assert.ok(output.omissions.optionalDetail.length > 0);
+});
+
+test("full and compact controls preserve recommendation semantics", () => {
+  const compact = visualizeRagImplementation({
+    workload,
+    views: ["query"],
+    scenarios: [],
+    alternatives: { max: 1 },
+    detailLevel: "compact"
+  });
+  const full = visualizeRagImplementation({
+    workload,
+    alternatives: { max: 1 },
+    detailLevel: "full"
+  });
+  const compactRecommended = compact.guidance.alternatives.find(({ role }) => role === "recommended")!;
+  const fullRecommended = full.guidance.alternatives.find(({ role }) => role === "recommended")!;
+  assert.deepEqual(compactRecommended.configuration, fullRecommended.configuration);
+  assert.equal(compactRecommended.hardRequirements.status, "satisfied");
+  assert.equal(fullRecommended.hardRequirements.status, "satisfied");
+  assert.deepEqual(fullRecommended.graph.views.map(({ kind }) => kind), [
+    "system", "ingestion", "query", "deployment", "lifecycle", "validation"
+  ]);
+  assert.equal(full.omissions.views.length, 0);
+  assert.equal(full.omissions.scenarios.length, 0);
+  assert.equal(full.omissions.optionalDetail.length, 0);
+});
+
+test("explicit selections are projected and inapplicable scenarios are reported", () => {
+  const output = visualizeRagImplementation({
+    workload,
+    views: ["lifecycle"],
+    scenarios: ["permission-deny", "parser-failure"],
+    alternatives: { max: 3, roles: ["runner-up"] },
+    detailLevel: "full"
+  });
+  assert.ok(output.guidance.alternatives.some(({ role }) => role === "recommended"));
+  assert.ok(output.guidance.alternatives.some(({ role }) => role === "runner-up"));
+  assert.ok(output.guidance.alternatives.every(({ graph }) => graph.views.length === 1 && graph.views[0].kind === "lifecycle"));
+  assert.deepEqual(output.guidance.walkthroughs.map(({ scenario }) => scenario), ["parser-failure"]);
+  assert.deepEqual(output.omissions.unavailableRequestedScenarios, ["permission-deny"]);
+});
+
+test("registered handler returns compact text plus the strict v0.3 structured envelope", async () => {
+  let handler: ((input: Record<string, unknown>) => Promise<CallToolResult>) | undefined;
+  const server = {
+    registerTool(name: string, _config: Record<string, unknown>, candidate: (input: Record<string, unknown>) => Promise<CallToolResult>) {
+      if (name === "visualize_rag_implementation") handler = candidate;
+    },
+    tool() {}
+  };
+  registerTools(server as never);
+  const response = await handler!({ workload, views: ["query"], scenarios: [], alternatives: { max: 1 } });
+  assert.equal(response.content[0]?.type, "text");
+  assert.doesNotMatch(response.content[0]?.type === "text" ? response.content[0].text : "", /^\s*\{/);
+  VisualizeRagImplementationOutputSchema.parse(response.structuredContent);
+});
+
+test("representative responses remain byte-bounded and fallback truncation is deterministic", () => {
+  const input = {
+    workload,
+    detailLevel: "full" as const
+  };
+  const first = visualizeRagImplementation(input);
+  const second = visualizeRagImplementation(input);
+  const serialized = JSON.stringify(first);
+
+  assert.equal(JSON.stringify(second), serialized);
+  assert.ok(Buffer.byteLength(serialized, "utf8") < 1_000_000);
+  assert.ok(first.fallbacks.mermaid.every(({ mermaid }) => mermaid.length <= 60_000));
+  assert.ok(first.fallbacks.walkthroughs.every(({ text }) => text.length <= 12_000));
+  assert.deepEqual(
+    first.omissions.truncatedWalkthroughIds,
+    first.fallbacks.walkthroughs.filter(({ truncated }) => truncated).map(({ walkthroughId }) => walkthroughId)
+  );
+});

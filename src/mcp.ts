@@ -4,7 +4,7 @@ import { registerTools } from "./tools/register.js";
 export function createMcpServer(): McpServer {
   const server = new McpServer({
     name: "rag-decision-mcp",
-    version: "0.2.0"
+    version: "0.3.0"
   });
 
   registerTools(server);

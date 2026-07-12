@@ -30,6 +30,70 @@ export const BlueprintGraphEdgeSchema = ProvenancedSchema.extend({
   relationship: z.enum(["requires", "feeds", "enforces", "observes", "invalidates"])
 }).strict();
 
+export const SemanticGraphNodeKindSchema = z.enum([
+  "component", "ingestion-step", "parser", "normalizer", "chunker", "embedder",
+  "quality-gate", "publisher", "artifact", "record", "index", "retrieval-stage",
+  "policy", "service", "observability", "lifecycle", "outcome"
+]);
+
+export const SemanticGraphRelationshipSchema = z.enum([
+  "requires", "feeds", "enforces", "observes", "invalidates",
+  "filters", "publishes-to", "fallback-to"
+]);
+
+export const SemanticGraphNodeSchema = ProvenancedSchema.extend({
+  id: z.string().min(1),
+  sourceId: z.string().min(1),
+  name: z.string().min(1),
+  kind: SemanticGraphNodeKindSchema,
+  layer: z.string().min(1),
+  configuration: z.record(z.union([z.string(), z.number(), z.boolean(), z.array(z.string())])).optional()
+}).strict();
+
+export const SemanticGraphEdgeSchema = ProvenancedSchema.extend({
+  id: z.string().min(1),
+  from: z.string().min(1),
+  to: z.string().min(1),
+  relationship: SemanticGraphRelationshipSchema,
+  condition: z.string().min(1).optional(),
+  loop: z.object({
+    kind: z.enum(["retry", "feedback"]),
+    condition: z.string().min(1),
+    boundedBy: z.string().min(1)
+  }).strict().optional()
+}).strict();
+
+export const SemanticRequestPathSchema = z.object({
+  id: z.string().min(1),
+  entryNodeId: z.string().min(1),
+  terminalNodeIds: z.array(z.string().min(1)).min(1)
+}).strict();
+
+export const SemanticImplementationGraphSchema = z.object({
+  schemaVersion: z.literal("0.1"),
+  nodes: z.array(SemanticGraphNodeSchema).min(1),
+  edges: z.array(SemanticGraphEdgeSchema).min(1),
+  requestPaths: z.array(SemanticRequestPathSchema).min(1)
+}).strict().superRefine((graph, context) => {
+  const nodeIds = new Set<string>();
+  for (const [index, node] of graph.nodes.entries()) {
+    if (nodeIds.has(node.id)) context.addIssue({ code: z.ZodIssueCode.custom, path: ["nodes", index, "id"], message: `Duplicate semantic node ID: ${node.id}` });
+    nodeIds.add(node.id);
+  }
+  const edgeIds = new Set<string>();
+  for (const [index, edge] of graph.edges.entries()) {
+    if (edgeIds.has(edge.id)) context.addIssue({ code: z.ZodIssueCode.custom, path: ["edges", index, "id"], message: `Duplicate semantic edge ID: ${edge.id}` });
+    edgeIds.add(edge.id);
+    if (!nodeIds.has(edge.from) || !nodeIds.has(edge.to)) context.addIssue({ code: z.ZodIssueCode.custom, path: ["edges", index], message: "Semantic edge references an unknown node" });
+  }
+  for (const [index, path] of graph.requestPaths.entries()) {
+    if (!nodeIds.has(path.entryNodeId)) context.addIssue({ code: z.ZodIssueCode.custom, path: ["requestPaths", index, "entryNodeId"], message: "Request path entry references an unknown node" });
+    for (const terminal of path.terminalNodeIds) {
+      if (!nodeIds.has(terminal)) context.addIssue({ code: z.ZodIssueCode.custom, path: ["requestPaths", index, "terminalNodeIds"], message: "Request path terminal references an unknown node" });
+    }
+  }
+});
+
 export const IngestionStepSchema = ProvenancedSchema.extend({
   id: z.string().min(1),
   order: z.number().int().positive(),
@@ -151,6 +215,11 @@ export const ImplementationBlueprintSchema = z.object({
 
 export type BlueprintDisposition = z.infer<typeof BlueprintDispositionSchema>;
 export type BlueprintProvenance = z.infer<typeof BlueprintProvenanceSchema>;
+export type BlueprintGraphNode = z.infer<typeof BlueprintGraphNodeSchema>;
+export type BlueprintGraphEdge = z.infer<typeof BlueprintGraphEdgeSchema>;
+export type SemanticGraphNode = z.infer<typeof SemanticGraphNodeSchema>;
+export type SemanticGraphEdge = z.infer<typeof SemanticGraphEdgeSchema>;
+export type SemanticImplementationGraph = z.infer<typeof SemanticImplementationGraphSchema>;
 export type IngestionStep = z.infer<typeof IngestionStepSchema>;
 export type RecordContract = z.infer<typeof RecordContractSchema>;
 export type IndexContract = z.infer<typeof IndexContractSchema>;

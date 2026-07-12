@@ -4,11 +4,12 @@ import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import { z } from "zod";
 import { createRagHttpServer } from "../src/server.js";
+import { VisualizeRagImplementationOutputSchema } from "../src/tools/register-v03.js";
 
 const VersionedOutputSchema = z.object({
   schemaVersion: z.literal("0.2"),
   knowledgeVersion: z.string().min(1),
-  applicationVersion: z.literal("0.2.0"),
+  applicationVersion: z.literal("0.3.0"),
   result: z.unknown()
 }).strict();
 
@@ -23,6 +24,16 @@ test("Streamable HTTP supports initialization, discovery, invocation, and cleanu
     await server.close();
   });
 
+  const health = await fetch(new URL("/healthz", endpoint));
+  assert.deepEqual(await health.json(), { ok: true });
+  const version = await fetch(new URL("/version", endpoint));
+  assert.deepEqual(await version.json(), {
+    appVersion: "0.3.0",
+    knowledgeVersion: "2026.07.11-corpus-7",
+    knowledgeLastReviewed: "2026-07-11",
+    buildHash: "dev"
+  });
+
   await client.connect(transport);
   assert.ok(transport.sessionId);
   assert.equal(server.activeSessionCount(), 1);
@@ -30,6 +41,9 @@ test("Streamable HTTP supports initialization, discovery, invocation, and cleanu
   const discovery = await client.listTools();
   assert.ok(discovery.tools.some(({ name }) => name === "analyze_rag_specification"));
   assert.ok(discovery.tools.some(({ name }) => name === "design_rag_implementation"));
+  const visualTool = discovery.tools.find(({ name }) => name === "visualize_rag_implementation");
+  assert.ok(visualTool);
+  assert.ok(visualTool.outputSchema);
 
   const response = await client.callTool({
     name: "analyze_rag_specification",
@@ -53,7 +67,9 @@ test("Streamable HTTP supports initialization, discovery, invocation, and cleanu
     recommend_chunking_configuration: { formats: ["pdf"] },
     recommend_embedding_configuration: { modalities: ["text"] },
     recommend_vector_store: { vectorCount: 100000, metadataFiltering: "required" },
-    build_rag_evaluation_plan: { workload }, recommend_rag_architecture: { documentCount: 5000 },
+    build_rag_evaluation_plan: { workload },
+    visualize_rag_implementation: { workload, views: ["query"], scenarios: [], alternatives: { max: 1 } },
+    recommend_rag_architecture: { documentCount: 5000 },
     compare_rag_patterns: { ids: ["hybrid-rag"] }, get_rag_pattern: { id: "hybrid-rag" },
     recommend_chunking: { formats: ["pdf"] }, document_processing_guide: { formats: ["pdf"] },
     retrieval_improvement_plan: { symptoms: ["low recall"] }, compare_vector_databases: { ids: ["pgvector"] },
@@ -67,7 +83,14 @@ test("Streamable HTTP supports initialization, discovery, invocation, and cleanu
   for (const [name, arguments_] of Object.entries(representativeCalls)) {
     const result = await client.callTool({ name, arguments: arguments_ });
     assert.notEqual(result.isError, true, `${name} returned an MCP error`);
+    if (name === "visualize_rag_implementation") VisualizeRagImplementationOutputSchema.parse(result.structuredContent);
   }
+
+  const invalidVisual = await client.callTool({
+    name: "visualize_rag_implementation",
+    arguments: { workload, views: ["unsupported"] }
+  });
+  assert.equal(invalidVisual.isError, true);
 
   const sessionId = transport.sessionId;
   await transport.terminateSession();
@@ -117,5 +140,35 @@ test("server shutdown closes active MCP transports", async () => {
 
   await server.close();
   assert.equal(server.activeSessionCount(), 0);
+  await client.close().catch(() => undefined);
+});
+
+test("server shutdown settles a visual-tool call and cleans its session", async () => {
+  const server = createRagHttpServer();
+  const address = await server.listen(0, "127.0.0.1");
+  const transport = new StreamableHTTPClientTransport(new URL(`http://127.0.0.1:${address.port}/mcp`));
+  const client = new Client({ name: "phase-10-visual-shutdown", version: "1.0.0" });
+  await client.connect(transport);
+
+  const call = client.callTool({
+    name: "visualize_rag_implementation",
+    arguments: {
+      workload: {
+        corpus: { documentCount: { strength: "required", value: 5000 } },
+        security: { aclStrategy: { strength: "required", value: "none" } }
+      },
+      detailLevel: "full"
+    }
+  });
+  await new Promise<void>((resolve) => setImmediate(resolve));
+  await server.close();
+  const settled = await Promise.allSettled([call]);
+
+  assert.equal(server.activeSessionCount(), 0);
+  if (settled[0].status === "fulfilled") {
+    VisualizeRagImplementationOutputSchema.parse(settled[0].value.structuredContent);
+  } else {
+    assert.ok(settled[0].reason instanceof Error);
+  }
   await client.close().catch(() => undefined);
 });

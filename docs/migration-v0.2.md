@@ -1,6 +1,6 @@
 # MCP migration from v0.1 to v0.2
 
-The v0.1 tools remain callable throughout the v0.2 release line. Their removal version is **v1.0**. No legacy tool or field is removed in v0.2.
+The v0.1 tools remain callable throughout the v0.2 release line and the additive v0.3 visual-guidance work. Their removal version is **v1.0**. No legacy tool or field is removed in v0.2 or by the v0.3 visual tool.
 
 ## Response contract
 
@@ -9,13 +9,15 @@ New tools return a short text summary and a machine-readable `structuredContent`
 ```json
 {
   "schemaVersion": "0.2",
-  "knowledgeVersion": "2026.07.11-corpus-6",
-  "applicationVersion": "0.2.0",
+  "knowledgeVersion": "2026.07.11-corpus-7",
+  "applicationVersion": "0.3.0",
   "result": {}
 }
 ```
 
 Clients should consume `structuredContent.result`. The text block is deliberately compact and is not a JSON compatibility contract. Legacy tools continue returning their v0.1 JSON text payload.
+
+The additive v0.3 visual tool uses its own strict envelope and does not mutate this one. See [MCP migration from v0.2 to v0.3 visual guidance](migration-v0.3.md).
 
 ## Tool mapping
 

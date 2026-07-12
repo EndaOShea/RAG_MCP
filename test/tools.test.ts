@@ -61,7 +61,7 @@ test("v0.2 tools return compact text and versioned structured content", async ()
   const envelope = structuredResult(response);
   assert.equal(envelope.schemaVersion, "0.2");
   assert.equal(envelope.knowledgeVersion, "2026.07.11-corpus-7");
-  assert.equal(envelope.applicationVersion, "0.2.0");
+  assert.equal(envelope.applicationVersion, "0.3.0");
   assert.ok(envelope.result);
 });
 

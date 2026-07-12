@@ -1,3 +1,5 @@
+import type { CompositionalArchitecturePlan } from "../../schemas/architecture.js";
+import type { ImplementationBlueprint, SemanticImplementationGraph } from "../../schemas/blueprint.js";
 import type { KnowledgeBase, ScaleRange } from "../../schemas/knowledge.js";
 
 const generalScaleBands = ["tiny-local", "small-business", "mid-market", "large-enterprise", "web-scale"];
@@ -13,6 +15,75 @@ export function assertKnowledgeIntegrity(kb: KnowledgeBase): void {
   checkBlueprintDefaults(kb, failures);
   checkUsage(kb, failures);
   if (failures.length) throw new Error(`Knowledge integrity failures: ${failures.join("; ")}`);
+}
+
+const semanticFlowRelationships = new Set(["feeds", "filters", "publishes-to", "fallback-to"]);
+
+export function assertSemanticImplementationGraphIntegrity(
+  graph: SemanticImplementationGraph,
+  architecture: CompositionalArchitecturePlan,
+  blueprint: ImplementationBlueprint
+): void {
+  const failures: string[] = [];
+  const nodeIds = new Set(graph.nodes.map(({ id }) => id));
+  const incident = new Set(graph.edges.flatMap(({ from, to }) => [from, to]));
+  for (const node of graph.nodes) if (!incident.has(node.id)) failures.push(`semantic node "${node.id}" is isolated`);
+
+  const requiredNodes = [
+    ...architecture.selectedComponentIds.map((id) => `component:${id}`),
+    ...blueprint.ingestion.dag.map(({ id }) => `ingestion:${id}`),
+    ...blueprint.indexes.map(({ id }) => `index:${id}`),
+    ...blueprint.retrieval.stages.map(({ id }) => `retrieval:${id}`),
+    ...blueprint.deployment.services.map(({ id }) => `service:${id}`),
+    ...blueprint.observability.map(({ id }) => `observability:${id}`),
+    ...blueprint.lifecycle.map(({ id }) => `lifecycle:${id}`)
+  ];
+  for (const id of requiredNodes) if (!nodeIds.has(id)) failures.push(`semantic graph omits required blueprint node "${id}"`);
+
+  for (const control of architecture.mandatory) {
+    const id = `component:${control.id}`;
+    const enforcement = graph.edges.some((edge) => edge.from === id && ["enforces", "observes"].includes(edge.relationship));
+    if (!enforcement) failures.push(`mandatory control "${control.id}" has no semantic enforcement point`);
+  }
+
+  const flowEdges = graph.edges.filter(({ relationship }) => semanticFlowRelationships.has(relationship));
+  const outgoing = new Map<string, typeof flowEdges>();
+  for (const edge of flowEdges) outgoing.set(edge.from, [...(outgoing.get(edge.from) ?? []), edge]);
+  const visiting = new Set<string>();
+  const visited = new Set<string>();
+  const visit = (nodeId: string): void => {
+    if (visiting.has(nodeId)) {
+      failures.push(`semantic flow contains an unmarked cycle at "${nodeId}"`);
+      return;
+    }
+    if (visited.has(nodeId)) return;
+    visiting.add(nodeId);
+    for (const edge of outgoing.get(nodeId) ?? []) {
+      if (!edge.loop) visit(edge.to);
+    }
+    visiting.delete(nodeId);
+    visited.add(nodeId);
+  };
+  for (const node of graph.nodes) visit(node.id);
+
+  for (const path of graph.requestPaths) {
+    const terminals = new Set(path.terminalNodeIds);
+    const reachable = new Set<string>();
+    const pending = [path.entryNodeId];
+    while (pending.length > 0) {
+      const current = pending.pop()!;
+      if (reachable.has(current)) continue;
+      reachable.add(current);
+      for (const edge of outgoing.get(current) ?? []) pending.push(edge.to);
+    }
+    for (const nodeId of reachable) {
+      const next = outgoing.get(nodeId) ?? [];
+      if (next.length === 0 && !terminals.has(nodeId)) failures.push(`request path "${path.id}" terminates at unapproved node "${nodeId}"`);
+    }
+    for (const terminal of terminals) if (!reachable.has(terminal)) failures.push(`request path "${path.id}" cannot reach terminal "${terminal}"`);
+  }
+
+  if (failures.length) throw new Error(`Semantic graph integrity failures: ${[...new Set(failures)].join("; ")}`);
 }
 
 const diagnosticMetricAliases: Record<string, string> = {

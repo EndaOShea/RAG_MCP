@@ -12,6 +12,44 @@ export type ConstraintEvaluation = {
   capabilityCertainty: number;
 };
 
+export function validateArchitectureComposition(
+  selected: PlannedComponent[],
+  mandatoryControls: PlannedComponent[],
+  components: ArchitectureComponent[]
+): string[] {
+  const reasons: string[] = [];
+  const selectedIds = new Set<string>();
+  for (const component of selected) {
+    if (selectedIds.has(component.id)) reasons.push(`Component ${component.id} is selected more than once.`);
+    selectedIds.add(component.id);
+  }
+  const catalog = selected.map(({ id }) => components.find((component) => component.id === id));
+  for (const [index, component] of catalog.entries()) {
+    if (!component) reasons.push(`Selected component ${selected[index].id} is absent from the architecture catalog.`);
+  }
+  const known = catalog.filter((component): component is ArchitectureComponent => component !== undefined);
+  const foundations = known.filter(({ layer }) => layer === "retrieval-foundation");
+  if (foundations.length !== 1) reasons.push(`A deployable option requires exactly one retrieval foundation; found ${foundations.length}.`);
+  for (const mandatory of mandatoryControls) {
+    if (!selectedIds.has(mandatory.id)) reasons.push(`Mandatory control ${mandatory.id} is missing from the option.`);
+  }
+  for (const component of known) {
+    for (const dependency of component.relationships.requires) {
+      if (!selectedIds.has(dependency)) reasons.push(`Component ${component.id} requires missing component ${dependency}.`);
+    }
+    for (const conflict of component.relationships.conflictsWith) {
+      if (selectedIds.has(conflict)) reasons.push(`Component ${component.id} conflicts with selected component ${conflict}.`);
+    }
+  }
+  const responsibilityOwner = new Map<string, string>();
+  for (const component of known) for (const responsibility of component.responsibilities) {
+    const owner = responsibilityOwner.get(responsibility);
+    if (owner && owner !== component.id) reasons.push(`Components ${owner} and ${component.id} duplicate responsibility ${responsibility}.`);
+    else responsibilityOwner.set(responsibility, component.id);
+  }
+  return [...new Set(reasons)].sort();
+}
+
 export function evaluateFoundationConstraints(
   component: ArchitectureComponent,
   specification: WorkloadSpecification,

@@ -1,0 +1,21 @@
+# Visual rendering and text fallbacks
+
+The v0.3 server contract treats validated structured visual guidance as the source of truth. Mermaid and ordered plain text are deterministic, portable renderings of that model; neither renderer selects components, supplies planner defaults, or changes hard-requirement status.
+
+## Mermaid fallback
+
+`renderVisualGuidanceMermaid` renders any requested system, ingestion, query, deployment, lifecycle, or validation view. Stable graph IDs are encoded into Mermaid-safe identifiers independently of display labels. Node text includes disposition, lane, kind, and group membership. Edge text names the relationship and disposition, so styling is never the only semantic cue.
+
+Labels are normalized and escaped as inert text. Output excludes raw HTML, executable links, click handlers, initialization directives, and renderer-specific unsafe directives. The renderer uses a fixed set of flowchart constructs and styles. Output is byte-stable for identical validated input.
+
+The default limit is 60,000 characters per view. If a view exceeds the configured limit, required nodes and explicit outcomes receive priority, edges are included only when both endpoints remain, and the result reports omitted node and edge counts. If even that representation does not fit, a compact summary directs the client to the complete structured model.
+
+## Plain-text walkthrough fallback
+
+`renderVisualGuidanceWalkthroughs` renders scenario steps in their declared order. It includes the selected option configuration and, for each step, the active path, reason, inputs, outputs, starting configuration, controlled failure behavior, expected outcome, and provenance summary. The default limit is 12,000 characters per walkthrough; truncation is explicit and complete detail remains available in structured content.
+
+## Binary rendering boundary
+
+SVG and raster images are deliberately not MCP server contract fields. They depend on client layout, viewport, typography, theme, and export policy, while the semantic graph does not. A companion renderer may create SVG or raster snapshots locally from the same structured model or Mermaid fallback.
+
+Adding optional image content later does not require changing visualization schema `0.1`: images are derived representations, not authoritative nodes, edges, controls, alternatives, or walkthroughs. A future image envelope can therefore be additive and independently versioned.

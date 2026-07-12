@@ -7,9 +7,9 @@ import type {
 } from "../../../schemas/architecture.js";
 import type { KnowledgeBase } from "../../../schemas/knowledge.js";
 import type { WorkloadField, WorkloadSpecification, WorkloadSpecificationInput } from "../../../schemas/workload.js";
-import { analyzeWorkloadSpecification } from "../specification.js";
+import { analyzeWorkloadSpecification, type SpecificationAnalysis } from "../specification.js";
 import { calculateArchitectureConfidence } from "./confidence.js";
-import { evaluateFoundationConstraints } from "./constraints.js";
+import { evaluateFoundationConstraints, validateArchitectureComposition, type ConstraintEvaluation } from "./constraints.js";
 import { selectMandatoryControls } from "./controls.js";
 import { scoreFoundationCandidates } from "./scoring.js";
 
@@ -18,6 +18,33 @@ export function composeArchitecture(
   kb: KnowledgeBase
 ): CompositionalArchitecturePlan {
   const analysis = analyzeWorkloadSpecification(input, kb);
+  return composeArchitectureFromAnalysis(analysis, kb);
+}
+
+export function composeArchitectureFromAnalysis(
+  analysis: SpecificationAnalysis,
+  kb: KnowledgeBase
+): CompositionalArchitecturePlan {
+  const context = prepareArchitectureComposition(analysis, kb);
+  const foundationId = context.candidateEvaluations.find(({ eligible }) => eligible)?.componentId;
+  if (!foundationId) {
+    throw new Error(`No retrieval foundation satisfies hard constraints: ${context.candidateEvaluations.flatMap(({ exclusionReasons }) => exclusionReasons).join("; ")}`);
+  }
+  return composeArchitectureCandidate(context, kb, foundationId);
+}
+
+export interface ArchitectureCompositionContext {
+  analysis: SpecificationAnalysis;
+  specification: WorkloadSpecification;
+  mandatory: PlannedComponent[];
+  constraintEvaluations: Map<string, ConstraintEvaluation>;
+  candidateEvaluations: FoundationCandidateEvaluation[];
+}
+
+export function prepareArchitectureComposition(
+  analysis: SpecificationAnalysis,
+  kb: KnowledgeBase
+): ArchitectureCompositionContext {
   if (analysis.contradictions.length > 0) {
     throw new Error(`Cannot compose contradictory workload: ${analysis.contradictions.map(({ code }) => code).join(", ")}`);
   }
@@ -28,9 +55,6 @@ export function composeArchitecture(
 
   const specification = analysis.normalized;
   const mandatory = selectMandatoryControls(specification, kb.architectureComponents);
-  const selected = new Map<string, PlannedComponent>(mandatory.map((component) => [component.id, component]));
-  const rejected: PlannedComponent[] = [];
-
   const foundations = kb.architectureComponents.filter(({ layer }) => layer === "retrieval-foundation");
   const constraintEvaluations = new Map(
     foundations.map((component) => [
@@ -44,10 +68,22 @@ export function composeArchitecture(
     constraintEvaluations,
     kb
   );
-  const foundationId = candidateEvaluations.find(({ eligible }) => eligible)?.componentId;
-  if (!foundationId) {
-    throw new Error(`No retrieval foundation satisfies hard constraints: ${candidateEvaluations.flatMap(({ exclusionReasons }) => exclusionReasons).join("; ")}`);
+  return { analysis, specification, mandatory, constraintEvaluations, candidateEvaluations };
+}
+
+export function composeArchitectureCandidate(
+  context: ArchitectureCompositionContext,
+  kb: KnowledgeBase,
+  foundationId: string,
+  additionalComponentIds: string[] = []
+): CompositionalArchitecturePlan {
+  const { analysis, specification, mandatory, constraintEvaluations, candidateEvaluations } = context;
+  const evaluation = candidateEvaluations.find(({ componentId }) => componentId === foundationId);
+  if (!evaluation?.eligible) {
+    throw new Error(`Cannot compose ineligible retrieval foundation ${foundationId}: ${evaluation?.exclusionReasons.join("; ") ?? "missing constraint evaluation"}`);
   }
+  const selected = new Map<string, PlannedComponent>(mandatory.map((component) => [component.id, component]));
+  const rejected: PlannedComponent[] = [];
   addRecommended(selected, rejected, kb.architectureComponents, foundationId, foundationReason(foundationId));
 
   for (const selection of selectContextComponents(specification)) {
@@ -63,11 +99,19 @@ export function composeArchitecture(
   }
   addRecommended(selected, rejected, kb.architectureComponents, "operations-baseline", "Every selected design needs ingestion, evaluation, recovery, and migration operations.");
 
+  for (const id of additionalComponentIds) {
+    addRecommended(selected, rejected, kb.architectureComponents, id, `Added as a bounded enhanced-option candidate requiring explicit evaluation.`);
+  }
+
   addDependencies(selected, rejected, kb.architectureComponents);
   rejectOtherFoundations(rejected, kb.architectureComponents, foundationId, candidateEvaluations);
 
   const optional = selectOptionalComponents(selected, kb.architectureComponents);
   const selectedComponents = [...selected.values()];
+  const compositionErrors = validateArchitectureComposition(selectedComponents, mandatory, kb.architectureComponents);
+  if (compositionErrors.length > 0) {
+    throw new Error(`Invalid architecture composition for ${foundationId}: ${compositionErrors.join("; ")}`);
+  }
   const selectedIds = new Set(selectedComponents.map(({ id }) => id));
   const sourceComponents = kb.architectureComponents.filter(({ id }) => selectedIds.has(id));
   const confidence = calculateArchitectureConfidence(
@@ -99,7 +143,7 @@ function foundationReason(id: string): string {
     "graph-rag": "Relationship-heavy questions require graph-backed retrieval.",
     "hybrid-rag": "Hybrid dense and lexical retrieval is the general foundation for mixed business documents."
   };
-  return reasons[id];
+  return reasons[id] ?? `${id} is the selected eligible retrieval foundation under the explicit scoring policy.`;
 }
 
 function selectContextComponents(specification: WorkloadSpecification): Array<{ id: string; reason: string }> {

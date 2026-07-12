@@ -11,8 +11,8 @@ import {
 } from "../../schemas/evaluation.js";
 import type { KnowledgeBase } from "../../schemas/knowledge.js";
 import type { WorkloadField, WorkloadSpecification, WorkloadSpecificationInput } from "../../schemas/workload.js";
-import { composeArchitecture } from "./planner/compose.js";
-import { analyzeWorkloadSpecification } from "./specification.js";
+import { composeArchitectureFromAnalysis } from "./planner/compose.js";
+import { analyzeWorkloadSpecification, type SpecificationAnalysis } from "./specification.js";
 
 type Concern = EvaluationTarget["concern"];
 
@@ -22,7 +22,15 @@ export function buildRagEvaluationPlan(
   targetInput: EvaluationTargetsInput = {}
 ): RagEvaluationPlan {
   const analysis = analyzeWorkloadSpecification(workloadInput, kb);
-  const architecture = composeArchitecture(workloadInput, kb);
+  const architecture = composeArchitectureFromAnalysis(analysis, kb);
+  return buildRagEvaluationPlanFromAnalysis(analysis, architecture, targetInput);
+}
+
+export function buildRagEvaluationPlanFromAnalysis(
+  analysis: SpecificationAnalysis,
+  architecture: CompositionalArchitecturePlan,
+  targetInput: EvaluationTargetsInput = {}
+): RagEvaluationPlan {
   const supplied = EvaluationTargetsInputSchema.parse(targetInput);
   const targets = buildTargets(analysis.normalized, supplied);
   const missing = new Set<Concern>(allConcerns);

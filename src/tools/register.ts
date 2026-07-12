@@ -13,9 +13,11 @@ import { recommendArchitecture } from "../core/rules.js";
 import { searchKnowledge } from "../core/search.js";
 import { jsonResult } from "./common.js";
 import { registerV02Tools } from "./register-v02.js";
+import { registerV03Tools } from "./register-v03.js";
 
 export function registerTools(server: McpServer): void {
   registerV02Tools(server);
+  registerV03Tools(server);
   const kb = loadKnowledgeBase();
   const contentTraitsVocabulary = buildVocabularyDescription(kb, "contentTraits");
   const constraintsVocabulary = buildVocabularyDescription(kb, "constraints");

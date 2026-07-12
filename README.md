@@ -67,7 +67,38 @@ Runtime behavior is read-only and deterministic.
 
 The v0.2 compositional selection thresholds, scoring weights, tie-breaking order, and confidence calculation are documented in [`docs/planner-policy-v0.2.md`](docs/planner-policy-v0.2.md).
 
+## Visual Guidance
+
+The additive v0.3 visual-guidance release is implemented. The renderer-neutral schema and generator produce deterministic system, ingestion, query, deployment, lifecycle, and validation views; conditional normal, control, lifecycle, and failure walkthroughs; and up to four complete architecture options with structural comparisons. Every displayed option is composed and revalidated against the same hard requirements, and mandatory controls remain invariant across alternatives. Text-safe Mermaid diagrams and ordered plain-text walkthroughs provide bounded, deterministic fallbacks for clients without an interactive renderer; see [Visual rendering and text fallbacks](docs/visual-rendering-v0.3.md).
+
+The additive public `visualize_rag_implementation` MCP tool accepts the existing typed workload plus view, scenario, alternative, and detail controls. Its tool contract is `0.3` and its nested visualization schema is `0.1`. Existing v0.1/v0.2 contracts remain unchanged; see [the v0.3 migration guide](docs/migration-v0.3.md).
+
+A compact representative call is:
+
+```json
+{
+  "workload": {
+    "corpus": { "documentCount": { "strength": "required", "value": 5000 } },
+    "security": { "aclStrategy": { "strength": "required", "value": "none" } }
+  },
+  "views": ["system", "query"],
+  "scenarios": ["normal-query"],
+  "alternatives": { "max": 2 },
+  "detailLevel": "compact"
+}
+```
+
+The companion `RagArchitectureViewer` in the sibling `RL-Interactive-Labs` repository renders the published contract fixtures with focused SVG views, walkthrough playback, option switching, structural comparisons, accessible textual equivalents, keyboard controls, reduced-motion behavior, and responsive layouts. It consumes server-authored semantics and does not recreate planner decisions in the browser.
+
+Visual guidance remains stateless and read-only. It is explicitly labelled as unvalidated architectural guidance, exposes planner confidence and information-gain questions, and never claims that qualitative targets are measured results. Mermaid output uses fixed syntax, inert text escaping, safe machine IDs, and hard size limits. Because `/mcp` is public, minimize sensitive workload details before sending them; the server does not store workloads or provide server-side sharing/export URLs.
+
+See the [renderer contract and fixtures](docs/visual-guidance-contract.md), [v0.3 implementation plan](docs/superpowers/plans/2026-07-11-rag-visual-guidance-v0.3-implementation-plan.md), [controlled vocabulary](docs/visual-guidance-vocabulary.md), and [visual-guidance ADRs](docs/decisions/README.md) for the active contract and design boundaries. Maintainers can refresh the checked-in renderer fixtures with `npm run generate:visual-fixtures`; fixture freshness is also enforced by `npm test`.
+
 ## MCP Tools
+
+The additive v0.3 tool returns a compact text summary plus its separately versioned visual `structuredContent` envelope:
+
+- `visualize_rag_implementation`: visual guidance with selected structured views, deployable alternatives, structural comparisons, walkthroughs, deterministic Mermaid, plain-text fallbacks, and explicit omission metadata. Compact mode defaults to system/query views, the normal walkthrough, and at most two alternatives; full mode defaults to all views and applicable scenarios.
 
 The v0.2 tools return a compact text summary plus MCP `structuredContent` in a common envelope containing `schemaVersion`, `knowledgeVersion`, `applicationVersion`, and `result`:
 
@@ -78,7 +109,7 @@ The v0.2 tools return a compact text summary plus MCP `structuredContent` in a c
 - `recommend_chunking_configuration`, `recommend_embedding_configuration`, and `recommend_vector_store`: focused configuration selectors with typed inputs.
 - `build_rag_evaluation_plan`: return explicit gates, monitors, representative slices, experiments, and cadence.
 
-The tools below are the v0.1 compatibility surface. They remain available through v0.2 and are scheduled for removal in v1.0; see [`docs/migration-v0.2.md`](docs/migration-v0.2.md).
+The tools below are the v0.1 compatibility surface. They remain available during the additive v0.3 work and are scheduled for removal in v1.0; see [`docs/migration-v0.2.md`](docs/migration-v0.2.md).
 
 - `recommend_rag_architecture`: fit-first advisory output with `primary`, `alternatives`, and `excluded` candidates, including pros/cons, scores, cost profiles, warnings, required extras, chunking, retrieval, embeddings, vector DBs, and evaluation guidance. Inputs include latency budget, cost sensitivity, query volume, multilingual, modalities, and update frequency. Hard exclusions are reserved for true incompatibilities such as above-maximum scale or local-only conflicts; below-minimum scale is a soft ranking penalty so required security, freshness, and governance patterns can still surface for small corpora.
 - `compare_rag_patterns`: compare selected RAG patterns or all known patterns, including strengths, weaknesses, and qualitative cost profiles.
