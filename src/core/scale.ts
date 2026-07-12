@@ -2,6 +2,7 @@ import type { ScaleBand } from "../../schemas/knowledge.js";
 
 export type ScaleClassificationInput = {
   documentCount?: number;
+  totalPageCount?: number;
   estimatedChunkCount?: number;
   vectorCount?: number;
   peakQps?: number;
@@ -28,49 +29,51 @@ export const scaleClassificationPolicy = {
 
 export function classifyWorkloadScale(input: ScaleClassificationInput, bands: ScaleBand[]) {
   const documents = input.documentCount;
+  const pages = input.totalPageCount;
+  const contentUnits = Math.max(documents ?? 0, pages ?? 0);
   const vectors = input.vectorCount ?? input.estimatedChunkCount;
   const peakQps = input.peakQps ?? 0;
   let id: string;
   const reasons: string[] = [];
 
-  if (documents === 1) {
+  if (documents === 1 && (pages === undefined || pages <= 1)) {
     id = "single-document";
     reasons.push("Exactly one document receives explicit single-document handling before numeric bands.");
   } else if (
     (input.offlineRequired || input.localOnly || input.deploymentTargets?.every((target) => ["local", "embedded"].includes(target))) &&
-    (documents === undefined || documents <= 50000) &&
+    contentUnits <= 50000 &&
     (vectors === undefined || vectors <= 1000000)
   ) {
     id = "offline-local";
     reasons.push("Local or offline semantics take precedence while the workload remains within the curated local capacity envelope.");
-  } else if ((documents ?? 0) >= scaleClassificationPolicy.thresholds.webDocuments || (vectors ?? 0) >= scaleClassificationPolicy.thresholds.webVectors) {
+  } else if (contentUnits >= scaleClassificationPolicy.thresholds.webDocuments || (vectors ?? 0) >= scaleClassificationPolicy.thresholds.webVectors) {
     id = "web-scale";
-    reasons.push("Document or vector volume reaches the explicit web-scale threshold.");
+    reasons.push("Document, page, or vector volume reaches the explicit web-scale threshold.");
   } else if (
-    (documents ?? 0) >= scaleClassificationPolicy.thresholds.largeDocuments ||
+    contentUnits >= scaleClassificationPolicy.thresholds.largeDocuments ||
     (vectors ?? 0) >= scaleClassificationPolicy.thresholds.largeVectors ||
     peakQps >= scaleClassificationPolicy.thresholds.largePeakQps
   ) {
     id = "large-enterprise";
-    reasons.push("Document, vector, or traffic scale requires the large-enterprise serving tier.");
+    reasons.push("Document, page, vector, or traffic scale requires the large-enterprise serving tier.");
   } else if (
-    (documents ?? 0) >= scaleClassificationPolicy.thresholds.midDocuments ||
+    contentUnits >= scaleClassificationPolicy.thresholds.midDocuments ||
     (vectors ?? 0) >= scaleClassificationPolicy.thresholds.midVectors ||
     peakQps >= scaleClassificationPolicy.thresholds.midPeakQps
   ) {
     id = "mid-market";
-    reasons.push("Document, vector, or traffic scale reaches the mid-market tier.");
-  } else if ((documents ?? 0) >= scaleClassificationPolicy.thresholds.smallDocuments || (vectors ?? 0) >= scaleClassificationPolicy.thresholds.smallVectors) {
+    reasons.push("Document, page, vector, or traffic scale reaches the mid-market tier.");
+  } else if (contentUnits >= scaleClassificationPolicy.thresholds.smallDocuments || (vectors ?? 0) >= scaleClassificationPolicy.thresholds.smallVectors) {
     id = "small-business";
     reasons.push("The workload exceeds the tiny tier but remains below mid-market thresholds.");
   } else {
     id = "tiny-local";
-    reasons.push("Known document, vector, and traffic signals remain within the tiny tier.");
+    reasons.push("Known document, page, vector, and traffic signals remain within the tiny tier.");
   }
 
   const band = bands.find((candidate) => candidate.id === id);
   if (!band) throw new Error(`Missing scale band required by classification policy: ${id}`);
-  return { band, reasons, signals: { documentCount: documents, vectorCount: vectors, peakQps } };
+  return { band, reasons, signals: { documentCount: documents, totalPageCount: pages, effectiveContentUnits: contentUnits, vectorCount: vectors, peakQps } };
 }
 
 export function assertScaleBandsReachable(bands: ScaleBand[]): void {

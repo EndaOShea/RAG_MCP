@@ -4,18 +4,18 @@ The v0.1 tools remain callable throughout the v0.2 release line and the additive
 
 ## Response contract
 
-New tools return a short text summary and a machine-readable `structuredContent` envelope:
+New tools return LLM-readable text plus a machine-readable `structuredContent` envelope. Most focused tools keep the text compact. `design_rag_implementation` returns an extensive implementation rationale covering selection scores, controls, viable and incompatible alternatives, processing and chunking, modality handling, retrieval and reranking, embeddings, vector stores, storage contracts, scale, evaluation, and unresolved decisions.
 
 ```json
 {
   "schemaVersion": "0.2",
   "knowledgeVersion": "2026.07.11-corpus-7",
-  "applicationVersion": "0.3.1",
+  "applicationVersion": "0.3.2",
   "result": {}
 }
 ```
 
-Clients should consume `structuredContent.result`. The text block is deliberately compact and is not a JSON compatibility contract. Legacy tools continue returning their v0.1 JSON text payload.
+Clients should consume `structuredContent.result`; the text block is LLM-facing guidance and is not a JSON compatibility contract. Most focused tools deliberately keep it compact, while `design_rag_implementation` provides the extensive rationale described above. Legacy tools continue returning their v0.1 JSON text payload.
 
 The additive v0.3 visual tool uses its own strict envelope and does not mutate this one. See [MCP migration from v0.2 to v0.3 visual guidance](migration-v0.3.md).
 

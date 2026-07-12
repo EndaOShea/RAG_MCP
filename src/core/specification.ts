@@ -88,6 +88,11 @@ const fieldDefinitions: FieldDefinition[] = [
   { path: "constraints", impact: "high" },
   { path: "corpus.documentCount", impact: "critical" },
   { path: "corpus.estimatedChunkCount", impact: "critical" },
+  { path: "corpus.totalPageCount", impact: "critical" },
+  { path: "corpus.minimumPagesPerDocument", impact: "medium" },
+  { path: "corpus.averagePagesPerDocument", impact: "high" },
+  { path: "corpus.p95PagesPerDocument", impact: "high" },
+  { path: "corpus.maximumPagesPerDocument", impact: "high" },
   { path: "corpus.totalTokens", impact: "critical" },
   { path: "corpus.averageDocumentTokens", impact: "medium" },
   { path: "corpus.maximumDocumentTokens", impact: "high" },
@@ -138,9 +143,9 @@ const fieldDefinitions: FieldDefinition[] = [
 const questionDefinitions: QuestionDefinition[] = [
   {
     id: "corpus-scale",
-    question: "What is the corpus scale in documents, estimated chunks, or total tokens?",
+    question: "What is the corpus scale in documents, pages, estimated chunks, or total tokens?",
     reason: "At least one scale signal is required to exclude architectures with known capacity limits.",
-    fields: ["corpus.documentCount", "corpus.estimatedChunkCount", "corpus.totalTokens"],
+    fields: ["corpus.documentCount", "corpus.totalPageCount", "corpus.estimatedChunkCount", "corpus.totalTokens"],
     impact: "critical",
     priority: 100,
     blocking: true
@@ -434,6 +439,44 @@ function findContradictions(specification: WorkloadSpecification): Specification
       code: "MAX_DOCUMENT_BELOW_AVERAGE",
       message: "Maximum document tokens cannot be lower than average document tokens.",
       fields: ["corpus.averageDocumentTokens", "corpus.maximumDocumentTokens"]
+    });
+  }
+
+  const pageDistribution = [
+    { path: "corpus.minimumPagesPerDocument", label: "minimum" },
+    { path: "corpus.averagePagesPerDocument", label: "average" },
+    { path: "corpus.p95PagesPerDocument", label: "p95" },
+    { path: "corpus.maximumPagesPerDocument", label: "maximum" }
+  ]
+    .map(({ path, label }) => ({ path, label, value: getKnownValue<number>(specification, path) }))
+    .filter((item): item is { path: string; label: string; value: number } => item.value !== undefined);
+  for (let index = 1; index < pageDistribution.length; index += 1) {
+    const previous = pageDistribution[index - 1];
+    const current = pageDistribution[index];
+    if (current.value < previous.value) {
+      contradictions.push({
+        code: "PAGE_DISTRIBUTION_ORDER",
+        message: `${current.label} pages per document cannot be lower than ${previous.label} pages per document.`,
+        fields: [previous.path, current.path]
+      });
+    }
+  }
+  const documentCount = getKnownValue<number>(specification, "corpus.documentCount");
+  const totalPageCount = getKnownValue<number>(specification, "corpus.totalPageCount");
+  const minimumPages = getKnownValue<number>(specification, "corpus.minimumPagesPerDocument");
+  const maximumPages = getKnownValue<number>(specification, "corpus.maximumPagesPerDocument");
+  if (documentCount !== undefined && totalPageCount !== undefined && minimumPages !== undefined && totalPageCount < documentCount * minimumPages) {
+    contradictions.push({
+      code: "TOTAL_PAGES_BELOW_MINIMUM_RANGE",
+      message: "Total page count cannot be below document count multiplied by minimum pages per document.",
+      fields: ["corpus.documentCount", "corpus.totalPageCount", "corpus.minimumPagesPerDocument"]
+    });
+  }
+  if (documentCount !== undefined && totalPageCount !== undefined && maximumPages !== undefined && totalPageCount > documentCount * maximumPages) {
+    contradictions.push({
+      code: "TOTAL_PAGES_ABOVE_MAXIMUM_RANGE",
+      message: "Total page count cannot exceed document count multiplied by maximum pages per document.",
+      fields: ["corpus.documentCount", "corpus.totalPageCount", "corpus.maximumPagesPerDocument"]
     });
   }
 

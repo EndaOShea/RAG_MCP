@@ -20,6 +20,7 @@ Check it's up:
 ```sh
 curl https://rag-mcp.cora-branch.com/healthz     # {"ok":true}
 curl https://rag-mcp.cora-branch.com/version     # app + knowledge version
+curl https://rag-mcp.cora-branch.com/info        # usage, format, examples, tool guide
 curl https://rag-mcp.cora-branch.com/analytics   # aggregate MCP tool-call counts
 ```
 
@@ -43,6 +44,12 @@ codex mcp add rag-mcp --url https://rag-mcp.cora-branch.com/mcp
 No installs, no dependencies — all three use the same URL, protocol, and tools. To run
 your own instance instead, see [Run With Docker](#run-with-docker) and
 [VPS Deployment](#vps-deployment) below.
+
+After connecting, call `rag_mcp_info` with no arguments. The server also advertises this
+as its initialization instruction, so MCP clients can direct an LLM to the guide before
+it constructs a workload. The guide explains which tool to call, the typed requirement
+format, minimum inputs, all workload field groups, page-distribution fields, complete
+examples, common mistakes, the recommended workflow, and operational limits.
 
 ## What It Contains
 
@@ -103,14 +110,25 @@ See the [renderer contract and fixtures](docs/visual-guidance-contract.md), [v0.
 
 ## MCP Tools
 
+- `rag_mcp_info`: zero-input bootstrap guide for humans and LLM callers. Call it first
+  to learn the correct `{ strength, value }` requirement syntax, minimum information,
+  tool-selection rules, question template, page-aware examples, and common mistakes.
+  Its `structuredContent` is the same schema `0.1` guide returned as JSON by `GET /info`.
+
 The additive v0.3 tool returns a compact text summary plus its separately versioned visual `structuredContent` envelope:
 
 - `visualize_rag_implementation`: visual guidance with selected structured views, deployable alternatives, structural comparisons, walkthroughs, deterministic Mermaid, plain-text fallbacks, and explicit omission metadata. Compact mode defaults to system/query views, the normal walkthrough, and at most two alternatives; full mode defaults to all views and applicable scenarios.
 
-The v0.2 tools return a compact text summary plus MCP `structuredContent` in a common envelope containing `schemaVersion`, `knowledgeVersion`, `applicationVersion`, and `result`:
+The v0.2 tools return LLM-readable text plus MCP `structuredContent` in a common envelope containing `schemaVersion`, `knowledgeVersion`, `applicationVersion`, and `result`. Focused selectors keep the text compact; `design_rag_implementation` returns an extensive implementation rationale:
 
 - `analyze_rag_specification`: normalize the full typed workload and return unknowns, contradictions, assumptions, and prioritized clarification questions.
-- `design_rag_implementation`: compose mandatory controls and a retrieval foundation, then return the complete implementation blueprint.
+- `design_rag_implementation`: compose mandatory controls and a retrieval foundation, then explain why it won, compare viable and incompatible alternatives, and provide concrete processing, chunking, paragraph/table/image handling, retrieval, reranking, embedding, vector-store, record/index storage, scale, evaluation, and open-decision guidance alongside the complete structured blueprint.
+
+Workload scale can be supplied as documents, total pages, estimated chunks, or tokens.
+For mixed document sizes, provide `minimumPagesPerDocument`, `averagePagesPerDocument`,
+`p95PagesPerDocument`, and `maximumPagesPerDocument` plus `totalPageCount` when known.
+Page volume drives storage and index capacity; document boundaries separately drive
+authorization/version fan-out, updates, failure isolation, and retrieval diversity.
 - `recommend_retrieval_stack`: return selected retrieval IDs, brief evidence, source components, and confidence.
 - `recommend_ingestion_pipeline`: return the ingestion DAG, record contracts, indexes, gates, and open decisions.
 - `recommend_chunking_configuration`, `recommend_embedding_configuration`, and `recommend_vector_store`: focused configuration selectors with typed inputs.
@@ -140,6 +158,8 @@ The tools below are the v0.1 compatibility surface. They remain available during
 - `DELETE /mcp`: MCP session termination.
 - `GET /healthz`: unauthenticated health check.
 - `GET /version`: app version and knowledge version.
+- `GET /info`: JSON version of the schema `0.1` MCP bootstrap and question-format guide,
+  cached publicly for five minutes.
 - `GET /analytics`: current UTC-day, rolling seven-day, and all-time MCP tool-call counts.
 
 `/analytics` is limited to 5 requests per client per 60-second window. Responses include
@@ -240,6 +260,12 @@ Check version:
 
 ```sh
 curl http://127.0.0.1:8083/version
+```
+
+Check the usage guide:
+
+```sh
+curl http://127.0.0.1:8083/info
 ```
 
 ## VPS Deployment

@@ -96,7 +96,8 @@ export function evaluateFoundationConstraints(
   }
 
   const documentCount = knownValue<number>(specification.corpus?.documentCount);
-  const chunkCount = knownValue<number>(specification.corpus?.estimatedChunkCount);
+  const chunkCount = knownValue<number>(specification.corpus?.estimatedChunkCount) ??
+    knownValue<number>(specification.corpus?.totalPageCount);
   if (pattern && documentCount !== undefined && pattern.scaleRange.maxDocuments !== null && documentCount > pattern.scaleRange.maxDocuments) {
     reasons.push(`${component.name} supports at most ${pattern.scaleRange.maxDocuments} documents, below the required ${documentCount}.`);
   }

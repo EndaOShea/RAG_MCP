@@ -12,6 +12,7 @@ import { recommendEmbeddingConfiguration } from "../core/embeddings.js";
 import { recommendVectorStore } from "../core/vector-databases.js";
 import { buildRagEvaluationPlan } from "../core/evaluation.js";
 import { structuredResult } from "./common.js";
+import { summarizeImplementationDesign } from "./summarize-design.js";
 
 const VersionedOutputSchema = z.object({
   schemaVersion: z.literal("0.2"),
@@ -27,9 +28,12 @@ export function registerV02Tools(server: McpServer): void {
     ({ workload }) => analyzeWorkloadSpecification(workload, loadKnowledgeBase()),
     (result) => result.canSelectArchitecture ? "Specification is complete enough for architecture selection." : `Specification needs ${result.clarificationQuestions.length} clarification(s).`);
 
-  register(server, "design_rag_implementation", "Compose a constraint-safe architecture and generate its implementation blueprint.", workloadInput,
-    ({ workload }) => ({ architecture: composeArchitecture(workload, loadKnowledgeBase()), blueprint: designImplementationBlueprint(workload, loadKnowledgeBase()) }),
-    (result) => `Designed an implementation with ${result.architecture.selectedComponentIds.length} selected components.`);
+  register(server, "design_rag_implementation", "Compose a constraint-safe architecture and return an extensive LLM-readable rationale with alternatives, processing, chunking, modality handling, retrieval, reranking, embeddings, vector stores, storage, scale, evaluation, and a structured implementation blueprint.", workloadInput,
+    ({ workload }) => {
+      const kb = loadKnowledgeBase();
+      return { architecture: composeArchitecture(workload, kb), blueprint: designImplementationBlueprint(workload, kb) };
+    },
+    (result, { workload }) => summarizeImplementationDesign(result, workload, loadKnowledgeBase()));
 
   register(server, "recommend_retrieval_stack", "Recommend a compact retrieval stack from the compositional architecture planner.", workloadInput,
     ({ workload }) => {
@@ -89,7 +93,8 @@ export function registerV02Tools(server: McpServer): void {
 
 function register<I extends Record<string, z.ZodTypeAny>, R>(
   server: McpServer, name: string, description: string, inputSchema: I,
-  handler: (input: z.infer<z.ZodObject<I>>) => R, summarize: (result: R) => string
+  handler: (input: z.infer<z.ZodObject<I>>) => R,
+  summarize: (result: R, input: z.infer<z.ZodObject<I>>) => string
 ): void {
   const registerTool = server.registerTool.bind(server) as unknown as (
     toolName: string,
@@ -99,7 +104,7 @@ function register<I extends Record<string, z.ZodTypeAny>, R>(
   registerTool(name, { description, inputSchema, outputSchema: VersionedOutputSchema.shape }, async (input) => {
     const result = handler(input as z.infer<z.ZodObject<I>>);
     const version = getVersionInfo();
-    return structuredResult(summarize(result), {
+    return structuredResult(summarize(result, input as z.infer<z.ZodObject<I>>), {
       schemaVersion: "0.2", knowledgeVersion: version.knowledgeVersion,
       applicationVersion: version.appVersion, result
     });

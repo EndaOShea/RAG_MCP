@@ -1,6 +1,6 @@
 {
   "name": "rag-decision-mcp",
-  "version": "0.3.1",
+  "version": "0.3.2",
   "description": "A VPS-hosted MCP server for explainable RAG architecture decisions.",
   "type": "module",
   "private": true,

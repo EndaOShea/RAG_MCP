@@ -22,6 +22,11 @@ test("workload schema represents the complete Phase 1 contract", () => {
     corpus: {
       documentCount: context(125000),
       estimatedChunkCount: context(2500000),
+      totalPageCount: context(500000),
+      minimumPagesPerDocument: context(1),
+      averagePagesPerDocument: context(4),
+      p95PagesPerDocument: context(20),
+      maximumPagesPerDocument: context(1200),
       totalTokens: context(850000000),
       averageDocumentTokens: context(6800),
       maximumDocumentTokens: context(180000),
@@ -85,6 +90,7 @@ test("workload schema represents the complete Phase 1 contract", () => {
   });
 
   assert.equal(fieldValue(specification.corpus?.documentCount), 125000);
+  assert.equal(fieldValue(specification.corpus?.totalPageCount), 500000);
   assert.equal(fieldValue(specification.traffic?.peakConcurrency), 160);
   assert.equal(fieldValue(specification.latency?.streamingFirstTokenMs), 500);
   assert.equal(fieldValue(specification.ingestion?.freshnessSlaMs), 300000);
@@ -321,4 +327,24 @@ test("workload schema rejects invalid ranges and incomplete retrieval targets", 
       quality: { retrieval: required({ metric: "recall-at-k", minimum: 0.9 }) }
     })
   );
+});
+
+test("page distribution ordering and total bounds are validated", () => {
+  const analysis = analyzeWorkloadSpecification({
+    corpus: {
+      documentCount: required(10),
+      totalPageCount: required(20),
+      minimumPagesPerDocument: required(3),
+      averagePagesPerDocument: required(2),
+      p95PagesPerDocument: required(8),
+      maximumPagesPerDocument: required(7)
+    },
+    security: { aclStrategy: required("none") }
+  });
+  assert.deepEqual(analysis.contradictions.map(({ code }) => code), [
+    "PAGE_DISTRIBUTION_ORDER",
+    "PAGE_DISTRIBUTION_ORDER",
+    "TOTAL_PAGES_BELOW_MINIMUM_RANGE"
+  ]);
+  assert.equal(analysis.canSelectArchitecture, false);
 });

@@ -1,6 +1,6 @@
 # MCP migration from v0.2 to v0.3 visual guidance
 
-v0.3 is additive. It introduces `visualize_rag_implementation` and does not change the names, inputs, outputs, or behavior of any v0.1 or v0.2 tool. The v0.1 compatibility tools remain scheduled for removal in **v1.0**, unchanged from the v0.2 migration policy.
+v0.3 is additive. It introduces `visualize_rag_implementation` without changing the names, inputs, or structured output contracts of any v0.1 or v0.2 tool. Application `0.3.2` expands the LLM-readable text from `design_rag_implementation`; clients should continue treating `structuredContent.result` as its machine-readable contract. The v0.1 compatibility tools remain scheduled for removal in **v1.0**, unchanged from the v0.2 migration policy.
 
 ## Version fields
 
@@ -11,7 +11,7 @@ The visual tool returns a short text summary and a strict `structuredContent` en
   "toolContractVersion": "0.3",
   "visualizationSchemaVersion": "0.1",
   "knowledgeVersion": "2026.07.11-corpus-7",
-  "applicationVersion": "0.3.1",
+  "applicationVersion": "0.3.2",
   "detailLevel": "compact",
   "guidance": {},
   "fallbacks": { "mermaid": [], "walkthroughs": [] },

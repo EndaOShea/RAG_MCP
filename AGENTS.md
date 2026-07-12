@@ -6,6 +6,7 @@ This is a TypeScript MCP server for RAG decision guidance. Main source code live
 
 - `src/server.ts`: HTTP server and MCP Streamable HTTP transport for the public read-only endpoint.
 - `src/core/analytics.ts`: aggregate-only MCP tool-call counting and bounded persistent UTC buckets.
+- `src/core/info.ts`: MCP/HTTP bootstrap guide, workload format, examples, and tool-selection help.
 - `src/core/rate-limit.ts`: in-memory fixed-window limiting for the public analytics endpoint.
 - `src/mcp.ts`: MCP server creation.
 - `src/tools/`: v0.2 and compatibility MCP tool registration plus response helpers.
@@ -53,6 +54,7 @@ Tests use Node’s built-in test runner with `node:test` and `node:assert/strict
 - Place tests in `test/`.
 - Use `*.test.ts` naming.
 - Add tests for schema changes, rule behavior, and search/category coverage.
+- Keep `rag_mcp_info`, `GET /info`, the MCP initialization instruction, and their tests aligned whenever tools, minimum workload inputs, workload fields, examples, workflows, or operational limits change.
 - Always run `npm run validate:data` and `npm test` before finishing changes.
 - Run `npm run report:links` when citation URLs change; keep it separate from deterministic validation because it depends on network availability.
 

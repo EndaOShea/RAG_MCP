@@ -86,6 +86,11 @@ export const WorkloadSpecificationSchema = z.object({
   corpus: z.object({
     documentCount: workloadFieldSchema(NonNegativeIntegerSchema).optional(),
     estimatedChunkCount: workloadFieldSchema(NonNegativeIntegerSchema).optional(),
+    totalPageCount: workloadFieldSchema(NonNegativeIntegerSchema).optional(),
+    minimumPagesPerDocument: workloadFieldSchema(NonNegativeIntegerSchema).optional(),
+    averagePagesPerDocument: workloadFieldSchema(NonNegativeNumberSchema).optional(),
+    p95PagesPerDocument: workloadFieldSchema(NonNegativeNumberSchema).optional(),
+    maximumPagesPerDocument: workloadFieldSchema(NonNegativeIntegerSchema).optional(),
     totalTokens: workloadFieldSchema(NonNegativeIntegerSchema).optional(),
     averageDocumentTokens: workloadFieldSchema(NonNegativeNumberSchema).optional(),
     maximumDocumentTokens: workloadFieldSchema(NonNegativeIntegerSchema).optional(),

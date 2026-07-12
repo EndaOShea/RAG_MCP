@@ -163,6 +163,16 @@ test("scale classification uses documents, vectors, traffic, and deployment cons
   assert.equal(classifyWorkloadScale({ documentCount: 100, deploymentTargets: ["local"] }, bands).band.id, "offline-local");
 });
 
+test("page volume contributes to capacity without erasing document-boundary semantics", () => {
+  const bands = loadKnowledgeBase().scaleBands;
+  assert.equal(classifyWorkloadScale({ documentCount: 1, totalPageCount: 1 }, bands).band.id, "single-document");
+  const oneLargeDocument = classifyWorkloadScale({ documentCount: 1, totalPageCount: 1000 }, bands);
+  const manySmallDocuments = classifyWorkloadScale({ documentCount: 1000, totalPageCount: 1000 }, bands);
+  assert.equal(oneLargeDocument.band.id, manySmallDocuments.band.id);
+  assert.equal(oneLargeDocument.signals.effectiveContentUnits, 1000);
+  assert.equal(manySmallDocuments.signals.effectiveContentUnits, 1000);
+});
+
 test("every curated scale band is reachable under explicit precedence", () => {
   assert.doesNotThrow(() => assertScaleBandsReachable(loadKnowledgeBase().scaleBands));
 });

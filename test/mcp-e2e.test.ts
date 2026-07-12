@@ -12,7 +12,7 @@ import { VisualizeRagImplementationOutputSchema } from "../src/tools/register-v0
 const VersionedOutputSchema = z.object({
   schemaVersion: z.literal("0.2"),
   knowledgeVersion: z.string().min(1),
-  applicationVersion: z.literal("0.3.1"),
+  applicationVersion: z.literal("0.3.2"),
   result: z.unknown()
 }).strict();
 
@@ -31,11 +31,22 @@ test("Streamable HTTP supports initialization, discovery, invocation, and cleanu
   assert.deepEqual(await health.json(), { ok: true });
   const version = await fetch(new URL("/version", endpoint));
   assert.deepEqual(await version.json(), {
-    appVersion: "0.3.1",
+    appVersion: "0.3.2",
     knowledgeVersion: "2026.07.11-corpus-7",
     knowledgeLastReviewed: "2026-07-11",
     buildHash: "dev"
   });
+  const infoResponse = await fetch(new URL("/info", endpoint));
+  assert.equal(infoResponse.status, 200);
+  assert.equal(infoResponse.headers.get("cache-control"), "public, max-age=300");
+  const info = await infoResponse.json() as {
+    schemaVersion: string;
+    server: { applicationVersion: string };
+    workloadFields: { corpusScale: string[] };
+  };
+  assert.equal(info.schemaVersion, "0.1");
+  assert.equal(info.server.applicationVersion, "0.3.2");
+  assert.ok(info.workloadFields.corpusScale.includes("totalPageCount"));
 
   await client.connect(transport);
   assert.ok(transport.sessionId);
@@ -44,6 +55,11 @@ test("Streamable HTTP supports initialization, discovery, invocation, and cleanu
   const discovery = await client.listTools();
   assert.ok(discovery.tools.some(({ name }) => name === "analyze_rag_specification"));
   assert.ok(discovery.tools.some(({ name }) => name === "design_rag_implementation"));
+  const infoTool = discovery.tools.find(({ name }) => name === "rag_mcp_info");
+  assert.ok(infoTool);
+  assert.equal(infoTool.inputSchema.type, "object");
+  assert.deepEqual(infoTool.inputSchema.properties, {});
+  assert.ok(infoTool.outputSchema);
   const visualTool = discovery.tools.find(({ name }) => name === "visualize_rag_implementation");
   assert.ok(visualTool);
   assert.ok(visualTool.outputSchema);
@@ -65,6 +81,7 @@ test("Streamable HTTP supports initialization, discovery, invocation, and cleanu
     security: { aclStrategy: { strength: "required", value: "none" } }
   };
   const representativeCalls: Record<string, Record<string, unknown>> = {
+    rag_mcp_info: {},
     analyze_rag_specification: { workload }, design_rag_implementation: { workload },
     recommend_retrieval_stack: { workload }, recommend_ingestion_pipeline: { workload },
     recommend_chunking_configuration: { formats: ["pdf"] },

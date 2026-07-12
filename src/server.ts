@@ -8,6 +8,7 @@ import { isInitializeRequest } from "@modelcontextprotocol/sdk/types.js";
 import { createMcpServer } from "./mcp.js";
 import { countToolCalls, UsageAnalyticsStore } from "./core/analytics.js";
 import { getVersionInfo, loadKnowledgeBase } from "./core/knowledge.js";
+import { getRagMcpInfo } from "./core/info.js";
 import { FixedWindowRateLimiter } from "./core/rate-limit.js";
 
 type TransportEntry = {
@@ -75,6 +76,11 @@ export function createRagHttpServer(options: RagHttpServerOptions = {}): RagHttp
 
   app.get("/version", (_req, res) => {
     res.status(200).json(getVersionInfo());
+  });
+
+  app.get("/info", (_req, res) => {
+    res.setHeader("cache-control", "public, max-age=300");
+    res.status(200).json(getRagMcpInfo());
   });
 
   app.get("/analytics", rateLimitAnalytics, async (_req, res, next) => {

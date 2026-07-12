@@ -11,11 +11,31 @@ import { recommendVectorStore } from "../core/vector-databases.js";
 import { loadKnowledgeBase } from "../core/knowledge.js";
 import { recommendArchitecture } from "../core/rules.js";
 import { searchKnowledge } from "../core/search.js";
-import { jsonResult } from "./common.js";
+import { jsonResult, structuredResult } from "./common.js";
+import { getRagMcpInfo, renderRagMcpInfoText } from "../core/info.js";
 import { registerV02Tools } from "./register-v02.js";
 import { registerV03Tools } from "./register-v03.js";
 
 export function registerTools(server: McpServer): void {
+  server.registerTool("rag_mcp_info", {
+    description: "INFO: Call this first. Learn which RAG MCP tool to use, the required workload format and strengths, minimum inputs, page distributions, complete field reference, examples, common mistakes, workflows, and limits.",
+    inputSchema: {},
+    outputSchema: {
+      schemaVersion: z.literal("0.1"),
+      server: z.record(z.string(), z.unknown()),
+      startHere: z.record(z.string(), z.unknown()),
+      recommendedWorkflow: z.array(z.record(z.string(), z.unknown())),
+      toolSelection: z.array(z.record(z.string(), z.unknown())),
+      workloadFields: z.record(z.string(), z.array(z.string())),
+      questionTemplate: z.array(z.string()),
+      examples: z.array(z.record(z.string(), z.unknown())),
+      commonMistakes: z.array(z.string()),
+      operationalLimits: z.record(z.string(), z.string())
+    }
+  }, async () => {
+    const info = getRagMcpInfo();
+    return structuredResult(renderRagMcpInfoText(info), info);
+  });
   registerV02Tools(server);
   registerV03Tools(server);
   const kb = loadKnowledgeBase();

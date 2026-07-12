@@ -150,9 +150,11 @@ function selectContextComponents(specification: WorkloadSpecification): Array<{ 
   const formats = knownValue<string[]>(specification.corpus?.formats) ?? [];
   const traits = knownValue<string[]>(specification.corpus?.contentTraits) ?? [];
   const maximumTokens = knownValue<number>(specification.corpus?.maximumDocumentTokens);
+  const maximumPages = knownValue<number>(specification.corpus?.maximumPagesPerDocument);
+  const p95Pages = knownValue<number>(specification.corpus?.p95PagesPerDocument);
   const businessCritical = knownValue<boolean>(specification.operational?.businessCritical);
   const selected: Array<{ id: string; reason: string }> = [];
-  if (formats.includes("pdf") || formats.includes("scanned_pdf") || businessCritical === true) {
+  if (formats.includes("pdf") || formats.includes("scanned_pdf") || (p95Pages ?? maximumPages ?? 0) > 10 || businessCritical === true) {
     selected.push({ id: "parent-child-rag", reason: "Document structure and answer provenance benefit from retrieval-sized children with parent context." });
   }
   if (traits.includes("long-context") || (maximumTokens !== undefined && maximumTokens > 32000)) {
