@@ -70,6 +70,7 @@ test("info tool teaches callers the tool workflow and typed question format", as
     workloadFields: { corpusScale: string[] };
     examples: Array<{ arguments: unknown }>;
     commonMistakes: string[];
+    operationalLimits: { mcpToolCalls: string; analyticsReads: string };
   };
   assert.equal(info.schemaVersion, "0.1");
   assert.equal(info.recommendedWorkflow[0]?.tool, "rag_mcp_info");
@@ -78,6 +79,8 @@ test("info tool teaches callers the tool workflow and typed question format", as
   assert.ok(info.examples.length >= 2);
   assert.ok(info.examples.every(({ arguments: value }) => value));
   assert.ok(info.commonMistakes.some((mistake) => mistake.includes("strength")));
+  assert.match(info.operationalLimits.mcpToolCalls, /^30 tools\/call/);
+  assert.match(info.operationalLimits.analyticsReads, /^5 GET \/analytics/);
 });
 
 test("v0.2 tools return compact text and versioned structured content", async () => {
@@ -89,7 +92,7 @@ test("v0.2 tools return compact text and versioned structured content", async ()
   const envelope = structuredResult(response);
   assert.equal(envelope.schemaVersion, "0.2");
   assert.equal(envelope.knowledgeVersion, "2026.07.11-corpus-7");
-  assert.equal(envelope.applicationVersion, "0.3.2");
+  assert.equal(envelope.applicationVersion, "0.3.3");
   assert.ok(envelope.result);
 });
 

@@ -15,7 +15,7 @@ services:
       # Aggregate-only MCP tool-call counts; no request or user data is stored.
       RAG_MCP_ANALYTICS_PATH: /app/state/usage.json
       RAG_MCP_ANALYTICS_RATE_LIMIT_PER_MINUTE: ${RAG_MCP_ANALYTICS_RATE_LIMIT_PER_MINUTE:-5}
-      RAG_MCP_TOOL_CALL_RATE_LIMIT_PER_MINUTE: ${RAG_MCP_TOOL_CALL_RATE_LIMIT_PER_MINUTE:-10}
+      RAG_MCP_TOOL_CALL_RATE_LIMIT_PER_MINUTE: ${RAG_MCP_TOOL_CALL_RATE_LIMIT_PER_MINUTE:-30}
       # Optional hardening (leave unset to accept all origins):
       # ALLOWED_ORIGINS: https://rag-mcp.cora-branch.com
     read_only: true

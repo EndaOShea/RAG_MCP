@@ -54,7 +54,7 @@ Tests use Node’s built-in test runner with `node:test` and `node:assert/strict
 - Place tests in `test/`.
 - Use `*.test.ts` naming.
 - Add tests for schema changes, rule behavior, and search/category coverage.
-- Keep `rag_mcp_info`, `GET /info`, the MCP initialization instruction, and their tests aligned whenever tools, minimum workload inputs, workload fields, examples, workflows, or operational limits change.
+- Keep `rag_mcp_info`, `GET /info`, the MCP initialization instruction, README configuration/deployment guidance, Docker Compose defaults, and their tests aligned whenever tools, minimum workload inputs, workload fields, examples, workflows, or operational limits change.
 - Always run `npm run validate:data` and `npm test` before finishing changes.
 - Run `npm run report:links` when citation URLs change; keep it separate from deterministic validation because it depends on network availability.
 

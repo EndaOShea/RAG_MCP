@@ -14,8 +14,8 @@ test("the public analytics endpoint default is five reads per minute", () => {
   assert.equal(DEFAULT_ANALYTICS_RATE_LIMIT_PER_MINUTE, 5);
 });
 
-test("the public MCP default is ten tool calls per minute", () => {
-  assert.equal(DEFAULT_MCP_TOOL_CALL_RATE_LIMIT_PER_MINUTE, 10);
+test("the public MCP default is thirty tool calls per minute", () => {
+  assert.equal(DEFAULT_MCP_TOOL_CALL_RATE_LIMIT_PER_MINUTE, 30);
 });
 
 test("usage analytics persist UTC daily, rolling weekly, and all-time tool-call counts", async (t) => {

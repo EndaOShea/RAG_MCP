@@ -119,7 +119,7 @@ export function getRagMcpInfo() {
       "Requesting concrete provider products without supplying deployment, privacy, availability, traffic, and cost constraints."
     ],
     operationalLimits: {
-      mcpToolCalls: "10 tools/call invocations per client per 60 seconds; initialization and discovery are excluded.",
+      mcpToolCalls: "30 tools/call invocations per client per 60 seconds; initialization and discovery are excluded.",
       analyticsReads: "5 GET /analytics requests per client per 60 seconds.",
       privacy: "The server is public and read-only. Minimize sensitive workload descriptions; aggregate analytics never persist arguments, IPs, sessions, queries, or documents."
     }

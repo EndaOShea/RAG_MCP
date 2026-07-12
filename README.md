@@ -167,7 +167,7 @@ The tools below are the v0.1 compatibility surface. They remain available during
 `Retry-After` header. nginx is the only public proxy, and the application trusts forwarded
 client addresses only when they arrive from loopback.
 
-MCP usage is independently limited to 10 `tools/call` invocations per client per
+MCP usage is independently limited to 30 `tools/call` invocations per client per
 60-second window. Each tool invocation in a JSON-RPC batch consumes one unit. Session
 initialization, tool discovery, health checks, version checks, and analytics reads do not
 consume this allowance. Excess tool calls receive HTTP `429`, `Retry-After`, and JSON-RPC
@@ -216,7 +216,7 @@ RAG_MCP_DATA_PATH=/app/data/knowledge.json
 BUILD_HASH=<git-sha-or-release-id>
 RAG_MCP_ANALYTICS_PATH=/app/state/usage.json
 RAG_MCP_ANALYTICS_RATE_LIMIT_PER_MINUTE=5
-RAG_MCP_TOOL_CALL_RATE_LIMIT_PER_MINUTE=10
+RAG_MCP_TOOL_CALL_RATE_LIMIT_PER_MINUTE=30
 ```
 
 If `ALLOWED_ORIGINS` is empty, origin checks are disabled (the default). Set it to lock
@@ -227,9 +227,11 @@ non-browser MCP clients.
 this automatically on the named `usage-data` volume so totals survive image rebuilds and
 container replacement. Direct development runs default to `/tmp/rag-mcp-analytics.json`.
 
-The two rate-limit environment variables must be positive integers. Limits are enforced
-per forwarded client address in independent in-memory 60-second windows and reset when
-the process restarts.
+The two rate-limit environment variables must be positive integers. The application and
+Docker Compose defaults are 5 analytics reads and 30 MCP tool calls per client per
+60-second window; either value can be overridden through the corresponding variable.
+Limits are enforced per forwarded client address in independent in-memory windows and
+reset when the process restarts.
 
 ## Run With Docker
 
@@ -447,7 +449,7 @@ docker-compose.yml    VPS stack
 - `/analytics` exposes aggregate tool-call counts only, is rate limited, and never persists
   client addresses or request content. Client addresses exist only in the in-memory one-minute
   rate-limit window.
-- MCP `tools/call` requests are independently limited to 10 per client per minute;
+- MCP `tools/call` requests are independently limited to 30 per client per minute;
   initialization and discovery remain available.
 - Nothing binds `0.0.0.0`: the container publishes to `127.0.0.1:8083` only, and the host
   nginx reverse proxy is the single public entry.

@@ -31,7 +31,7 @@ export type RagHttpServerOptions = {
 };
 
 export const DEFAULT_ANALYTICS_RATE_LIMIT_PER_MINUTE = 5;
-export const DEFAULT_MCP_TOOL_CALL_RATE_LIMIT_PER_MINUTE = 10;
+export const DEFAULT_MCP_TOOL_CALL_RATE_LIMIT_PER_MINUTE = 30;
 
 // /mcp is intentionally public and read-only. The deployment binds the container
 // to loopback and uses nginx as its only public entry point.
