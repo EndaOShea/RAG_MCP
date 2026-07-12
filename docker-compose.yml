@@ -12,11 +12,17 @@ services:
       # Surfaced by GET /version. Deploy with the git SHA:
       #   BUILD_HASH=$(git rev-parse --short HEAD) docker compose up -d --build
       BUILD_HASH: ${BUILD_HASH:-dev}
+      # Aggregate-only MCP tool-call counts; no request or user data is stored.
+      RAG_MCP_ANALYTICS_PATH: /app/state/usage.json
+      RAG_MCP_ANALYTICS_RATE_LIMIT_PER_MINUTE: ${RAG_MCP_ANALYTICS_RATE_LIMIT_PER_MINUTE:-5}
+      RAG_MCP_TOOL_CALL_RATE_LIMIT_PER_MINUTE: ${RAG_MCP_TOOL_CALL_RATE_LIMIT_PER_MINUTE:-10}
       # Optional hardening (leave unset to accept all origins):
       # ALLOWED_ORIGINS: https://rag-mcp.cora-branch.com
     read_only: true
     tmpfs:
       - /tmp
+    volumes:
+      - usage-data:/app/state
     ports:
       # Localhost only — the host nginx reverse proxy (rag-mcp.cora-branch.com)
       # is the sole public entry and targets 127.0.0.1:8083. Nothing binds 0.0.0.0.
@@ -27,3 +33,6 @@ services:
       timeout: 3s
       retries: 3
       start_period: 10s
+
+volumes:
+  usage-data:

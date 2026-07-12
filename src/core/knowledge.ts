@@ -323,7 +323,7 @@ export function assertKnowledgeReferences(kb: KnowledgeBase): void {
 export function getVersionInfo() {
   const kb = loadKnowledgeBase();
   return {
-    appVersion: process.env.npm_package_version ?? "0.3.0",
+    appVersion: process.env.npm_package_version ?? "0.3.1",
     knowledgeVersion: kb.version,
     knowledgeLastReviewed: kb.lastReviewed,
     buildHash: process.env.BUILD_HASH ?? "dev"

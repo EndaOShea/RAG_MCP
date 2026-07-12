@@ -5,6 +5,8 @@
 This is a TypeScript MCP server for RAG decision guidance. Main source code lives in `src/`.
 
 - `src/server.ts`: HTTP server and MCP Streamable HTTP transport for the public read-only endpoint.
+- `src/core/analytics.ts`: aggregate-only MCP tool-call counting and bounded persistent UTC buckets.
+- `src/core/rate-limit.ts`: in-memory fixed-window limiting for the public analytics endpoint.
 - `src/mcp.ts`: MCP server creation.
 - `src/tools/`: v0.2 and compatibility MCP tool registration plus response helpers.
 - `src/core/`: knowledge loading, workload normalization, compositional planning, blueprint generation, selectors, search, and validation scripts.
@@ -74,4 +76,4 @@ Pull requests should include a short summary, validation commands run, and any k
 
 ## Security & Configuration Tips
 
-`/mcp` is public and unauthenticated by design — the server is read-only and holds no secrets. Keep it that way: do not add secrets, user data, or write operations without also adding auth. Never commit `.env`. The container binds `127.0.0.1:8083` only; the host nginx reverse proxy terminates TLS and is the sole public entry. Knowledge updates should be reviewed, validated, rebuilt into the Docker image, and redeployed rather than changed live on the VPS.
+`/mcp` is public and unauthenticated by design — the MCP surface is read-only and holds no secrets. Keep it that way: do not add secrets, user data, or public mutation operations without also adding auth. Aggregate usage analytics may persist counts only; never persist IPs, sessions, tool names, arguments, workloads, or documents. Keep `/analytics` and MCP `tools/call` requests rate limited while leaving session initialization and discovery available. Never commit `.env`. The container binds `127.0.0.1:8083` only; the host nginx reverse proxy terminates TLS and is the sole public entry. Knowledge updates should be reviewed, validated, rebuilt into the Docker image, and redeployed rather than changed live on the VPS.

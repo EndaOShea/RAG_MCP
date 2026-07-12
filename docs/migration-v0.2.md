@@ -10,7 +10,7 @@ New tools return a short text summary and a machine-readable `structuredContent`
 {
   "schemaVersion": "0.2",
   "knowledgeVersion": "2026.07.11-corpus-7",
-  "applicationVersion": "0.3.0",
+  "applicationVersion": "0.3.1",
   "result": {}
 }
 ```

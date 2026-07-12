@@ -18,6 +18,7 @@ ENV NODE_ENV=production
 ENV PORT=4001
 WORKDIR /app
 RUN useradd --create-home --shell /usr/sbin/nologin appuser
+RUN mkdir -p /app/state && chown appuser:appuser /app/state
 COPY --from=build /app/package.json ./package.json
 COPY --from=build /app/node_modules ./node_modules
 COPY --from=build /app/dist ./dist

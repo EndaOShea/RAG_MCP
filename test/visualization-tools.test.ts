@@ -43,7 +43,7 @@ test("compact output uses bounded defaults and reports every omission or truncat
   assert.equal(RagVisualGuidanceSchema.safeParse(output.guidance).success, true);
   assert.equal(output.toolContractVersion, "0.3");
   assert.equal(output.visualizationSchemaVersion, "0.1");
-  assert.equal(output.applicationVersion, "0.3.0");
+  assert.equal(output.applicationVersion, "0.3.1");
   assert.equal(output.knowledgeVersion, "2026.07.11-corpus-7");
   assert.equal(output.detailLevel, "compact");
   assert.deepEqual(output.guidance.alternatives[0].graph.views.map(({ kind }) => kind), ["system", "query"]);

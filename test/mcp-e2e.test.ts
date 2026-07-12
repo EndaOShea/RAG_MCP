@@ -1,4 +1,7 @@
 import assert from "node:assert/strict";
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import test from "node:test";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
@@ -9,12 +12,12 @@ import { VisualizeRagImplementationOutputSchema } from "../src/tools/register-v0
 const VersionedOutputSchema = z.object({
   schemaVersion: z.literal("0.2"),
   knowledgeVersion: z.string().min(1),
-  applicationVersion: z.literal("0.3.0"),
+  applicationVersion: z.literal("0.3.1"),
   result: z.unknown()
 }).strict();
 
 test("Streamable HTTP supports initialization, discovery, invocation, and cleanup", async (t) => {
-  const server = createRagHttpServer();
+  const server = createRagHttpServer({ mcpToolCallRateLimitPerMinute: 100 });
   const address = await server.listen(0, "127.0.0.1");
   const endpoint = new URL(`http://127.0.0.1:${address.port}/mcp`);
   const transport = new StreamableHTTPClientTransport(endpoint);
@@ -28,7 +31,7 @@ test("Streamable HTTP supports initialization, discovery, invocation, and cleanu
   assert.deepEqual(await health.json(), { ok: true });
   const version = await fetch(new URL("/version", endpoint));
   assert.deepEqual(await version.json(), {
-    appVersion: "0.3.0",
+    appVersion: "0.3.1",
     knowledgeVersion: "2026.07.11-corpus-7",
     knowledgeLastReviewed: "2026-07-11",
     buildHash: "dev"
@@ -171,4 +174,82 @@ test("server shutdown settles a visual-tool call and cleans its session", async 
     assert.ok(settled[0].reason instanceof Error);
   }
   await client.close().catch(() => undefined);
+});
+
+test("analytics counts tool calls, persists no request data, and is rate limited", async (t) => {
+  const directory = await mkdtemp(join(tmpdir(), "rag-mcp-e2e-analytics-"));
+  const analyticsPath = join(directory, "usage.json");
+  const server = createRagHttpServer({
+    analyticsPath,
+    analyticsRateLimitPerMinute: 2,
+    now: () => new Date("2026-07-12T12:00:00.000Z")
+  });
+  const address = await server.listen(0, "127.0.0.1");
+  const base = new URL(`http://127.0.0.1:${address.port}`);
+  const transport = new StreamableHTTPClientTransport(new URL("/mcp", base));
+  const client = new Client({ name: "analytics-e2e", version: "1.0.0" });
+  t.after(async () => {
+    await client.close().catch(() => undefined);
+    await server.close();
+    await rm(directory, { recursive: true, force: true });
+  });
+
+  await client.connect(transport);
+  await client.listTools();
+  await client.callTool({ name: "search_rag_knowledge", arguments: { query: "private workload phrase" } });
+
+  const first = await fetch(new URL("/analytics", base));
+  assert.equal(first.status, 200);
+  assert.equal(first.headers.get("cache-control"), "no-store");
+  assert.equal(first.headers.get("x-ratelimit-remaining"), "1");
+  assert.deepEqual(await first.json(), {
+    schemaVersion: "0.1",
+    metric: "mcp_tool_calls",
+    timezone: "UTC",
+    daily: { date: "2026-07-12", count: 1 },
+    weekly: { startDate: "2026-07-06", endDate: "2026-07-12", count: 1 },
+    total: 1,
+    lastUpdatedAt: "2026-07-12T12:00:00.000Z"
+  });
+  const second = await fetch(new URL("/analytics", base));
+  assert.equal(second.status, 200);
+  const limited = await fetch(new URL("/analytics", base));
+  assert.equal(limited.status, 429);
+  assert.equal(limited.headers.get("retry-after"), "60");
+  assert.deepEqual(await limited.json(), { error: "rate_limit_exceeded", retryAfterSeconds: 60 });
+});
+
+test("MCP rate limiting counts tool invocations but not initialization or discovery", async (t) => {
+  const directory = await mkdtemp(join(tmpdir(), "rag-mcp-e2e-rate-limit-"));
+  const server = createRagHttpServer({
+    analyticsPath: join(directory, "usage.json"),
+    mcpToolCallRateLimitPerMinute: 2,
+    now: () => new Date("2026-07-12T12:00:00.000Z")
+  });
+  const address = await server.listen(0, "127.0.0.1");
+  const base = new URL(`http://127.0.0.1:${address.port}`);
+  const transport = new StreamableHTTPClientTransport(new URL("/mcp", base));
+  const client = new Client({ name: "rate-limit-e2e", version: "1.0.0" });
+  t.after(async () => {
+    await client.close().catch(() => undefined);
+    await server.close();
+    await rm(directory, { recursive: true, force: true });
+  });
+
+  await client.connect(transport);
+  await client.listTools();
+  await client.listTools();
+  for (let index = 0; index < 2; index += 1) {
+    const result = await client.callTool({ name: "list_rag_categories", arguments: {} });
+    assert.notEqual(result.isError, true);
+  }
+  await assert.rejects(
+    client.callTool({ name: "list_rag_categories", arguments: {} }),
+    /429|rate limit/i
+  );
+
+  const analytics = await fetch(new URL("/analytics", base));
+  assert.equal(analytics.status, 200);
+  const body = await analytics.json() as { total: number };
+  assert.equal(body.total, 2);
 });

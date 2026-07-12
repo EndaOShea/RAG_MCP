@@ -6,7 +6,9 @@ import { pathToFileURL } from "node:url";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
 import { isInitializeRequest } from "@modelcontextprotocol/sdk/types.js";
 import { createMcpServer } from "./mcp.js";
+import { countToolCalls, UsageAnalyticsStore } from "./core/analytics.js";
 import { getVersionInfo, loadKnowledgeBase } from "./core/knowledge.js";
+import { FixedWindowRateLimiter } from "./core/rate-limit.js";
 
 type TransportEntry = {
   transport: StreamableHTTPServerTransport;
@@ -19,16 +21,52 @@ export type RagHttpServer = {
   activeSessionCount(): number;
 };
 
+export type RagHttpServerOptions = {
+  allowedOrigins?: string[];
+  analyticsPath?: string;
+  analyticsRateLimitPerMinute?: number;
+  mcpToolCallRateLimitPerMinute?: number;
+  now?: () => Date;
+};
+
+export const DEFAULT_ANALYTICS_RATE_LIMIT_PER_MINUTE = 5;
+export const DEFAULT_MCP_TOOL_CALL_RATE_LIMIT_PER_MINUTE = 10;
+
 // /mcp is intentionally public and read-only. The deployment binds the container
 // to loopback and uses nginx as its only public entry point.
-export function createRagHttpServer(options: { allowedOrigins?: string[] } = {}): RagHttpServer {
+export function createRagHttpServer(options: RagHttpServerOptions = {}): RagHttpServer {
   loadKnowledgeBase();
   const allowedOrigins = options.allowedOrigins ?? [];
+  const analytics = new UsageAnalyticsStore(
+    options.analyticsPath ?? process.env.RAG_MCP_ANALYTICS_PATH ?? "/tmp/rag-mcp-analytics.json",
+    { now: options.now }
+  );
+  const analyticsReady = analytics.initialize();
+  const analyticsRateLimit = options.analyticsRateLimitPerMinute ?? environmentLimit(
+    "RAG_MCP_ANALYTICS_RATE_LIMIT_PER_MINUTE",
+    DEFAULT_ANALYTICS_RATE_LIMIT_PER_MINUTE
+  );
+  const mcpToolCallRateLimit = options.mcpToolCallRateLimitPerMinute ?? environmentLimit(
+    "RAG_MCP_TOOL_CALL_RATE_LIMIT_PER_MINUTE",
+    DEFAULT_MCP_TOOL_CALL_RATE_LIMIT_PER_MINUTE
+  );
+  const analyticsRateLimiter = new FixedWindowRateLimiter({
+    maximum: analyticsRateLimit,
+    windowMs: 60_000,
+    now: options.now ? () => options.now!().getTime() : undefined
+  });
+  const mcpToolCallRateLimiter = new FixedWindowRateLimiter({
+    maximum: mcpToolCallRateLimit,
+    windowMs: 60_000,
+    now: options.now ? () => options.now!().getTime() : undefined
+  });
   const transports = new Map<string, TransportEntry>();
   const app = express();
   let httpServer: HttpServer | undefined;
 
   app.disable("x-powered-by");
+  // Only the loopback nginx proxy may supply the public client address.
+  app.set("trust proxy", "loopback");
   app.use(express.json({ limit: "1mb" }));
 
   app.get("/healthz", (_req, res) => {
@@ -39,8 +77,25 @@ export function createRagHttpServer(options: { allowedOrigins?: string[] } = {})
     res.status(200).json(getVersionInfo());
   });
 
-  app.post("/mcp", requireOrigin, async (req, res, next) => {
+  app.get("/analytics", rateLimitAnalytics, async (_req, res, next) => {
     try {
+      await analyticsReady;
+      res.setHeader("cache-control", "no-store");
+      res.status(200).json(analytics.snapshot());
+    } catch (error) {
+      next(error);
+    }
+  });
+
+  app.post("/mcp", requireOrigin, rateLimitMcpToolCalls, async (req, res, next) => {
+    try {
+      await analyticsReady;
+      const toolCallCount = countToolCalls(req.body);
+      if (toolCallCount > 0) {
+        res.once("finish", () => {
+          if (res.statusCode >= 200 && res.statusCode < 300) analytics.recordToolCalls(toolCallCount);
+        });
+      }
       const transport = await getOrCreateTransport(req, res);
       if (transport) await transport.handleRequest(req, res, req.body);
     } catch (error) {
@@ -55,6 +110,35 @@ export function createRagHttpServer(options: { allowedOrigins?: string[] } = {})
     console.error(error);
     if (!res.headersSent) res.status(500).json({ error: "internal_error" });
   });
+
+  function rateLimitAnalytics(req: Request, res: Response, next: NextFunction): void {
+    const result = analyticsRateLimiter.consume(req.ip ?? req.socket.remoteAddress ?? "unknown");
+    res.setHeader("x-ratelimit-limit", analyticsRateLimit);
+    res.setHeader("x-ratelimit-remaining", result.remaining);
+    if (!result.allowed) {
+      res.setHeader("retry-after", result.retryAfterSeconds);
+      res.status(429).json({ error: "rate_limit_exceeded", retryAfterSeconds: result.retryAfterSeconds });
+      return;
+    }
+    next();
+  }
+
+  function rateLimitMcpToolCalls(req: Request, res: Response, next: NextFunction): void {
+    const toolCallCount = countToolCalls(req.body);
+    if (toolCallCount === 0) {
+      next();
+      return;
+    }
+    const result = mcpToolCallRateLimiter.consume(req.ip ?? req.socket.remoteAddress ?? "unknown", toolCallCount);
+    res.setHeader("x-ratelimit-limit", mcpToolCallRateLimit);
+    res.setHeader("x-ratelimit-remaining", result.remaining);
+    if (!result.allowed) {
+      res.setHeader("retry-after", result.retryAfterSeconds);
+      res.status(429).json(rateLimitJsonRpcResponse(req.body, result.retryAfterSeconds));
+      return;
+    }
+    next();
+  }
 
   function requireOrigin(req: Request, res: Response, next: NextFunction): void {
     const origin = req.header("origin");
@@ -142,9 +226,10 @@ export function createRagHttpServer(options: { allowedOrigins?: string[] } = {})
   }
 
   return {
-    listen(port = 4001, host = "0.0.0.0") {
+    async listen(port = 4001, host = "0.0.0.0") {
+      await analyticsReady;
       if (httpServer) throw new Error("HTTP server is already listening");
-      return new Promise((resolve, reject) => {
+      return new Promise<{ port: number; host: string }>((resolve, reject) => {
         const listening = app.listen(port, host);
         listening.once("error", reject);
         listening.once("listening", () => {
@@ -156,6 +241,7 @@ export function createRagHttpServer(options: { allowedOrigins?: string[] } = {})
     },
     async close() {
       await closeAllTransports();
+      await analytics.close();
       const listening = httpServer;
       httpServer = undefined;
       if (!listening) return;
@@ -170,6 +256,31 @@ export function createRagHttpServer(options: { allowedOrigins?: string[] } = {})
 function getSessionId(req: Request): string | undefined {
   const value = req.header("mcp-session-id");
   return value && value.trim().length > 0 ? value : undefined;
+}
+
+function rateLimitJsonRpcResponse(body: unknown, retryAfterSeconds: number): unknown {
+  const errorFor = (message: unknown) => ({
+    jsonrpc: "2.0",
+    error: {
+      code: -32029,
+      message: "MCP tool-call rate limit exceeded",
+      data: { retryAfterSeconds }
+    },
+    id: typeof message === "object" && message !== null && "id" in message
+      ? (message as { id?: unknown }).id ?? null
+      : null
+  });
+  return Array.isArray(body) ? body.map(errorFor) : errorFor(body);
+}
+
+function environmentLimit(name: string, fallback: number): number {
+  const raw = process.env[name];
+  if (raw === undefined) return fallback;
+  const parsed = Number.parseInt(raw, 10);
+  if (!Number.isSafeInteger(parsed) || parsed < 1 || String(parsed) !== raw.trim()) {
+    throw new Error(`${name} must be a positive integer.`);
+  }
+  return parsed;
 }
 
 function isMainModule(): boolean {

@@ -20,6 +20,7 @@ Check it's up:
 ```sh
 curl https://rag-mcp.cora-branch.com/healthz     # {"ok":true}
 curl https://rag-mcp.cora-branch.com/version     # app + knowledge version
+curl https://rag-mcp.cora-branch.com/analytics   # aggregate MCP tool-call counts
 ```
 
 Then add it to your preferred client:
@@ -64,6 +65,12 @@ Current sections:
 - `data/knowledge/decision-rules.json`: 30 deterministic recommendation rules with explicit `all`, `any`, and `none` conditions that connect workload traits—such as multimodal, conversational, SQL/structured, long-context, and multi-hop requirements—to RAG patterns and required extras.
 
 Runtime behavior is read-only and deterministic.
+
+The server keeps privacy-preserving aggregate usage counts. Each accepted JSON-RPC
+`tools/call` message counts as one use; tool discovery, health checks, session setup,
+and analytics reads do not count. Only UTC day buckets and an all-time total are
+persisted—never IP addresses, sessions, tool names, arguments, workload descriptions,
+queries, or documents.
 
 The v0.2 compositional selection thresholds, scoring weights, tie-breaking order, and confidence calculation are documented in [`docs/planner-policy-v0.2.md`](docs/planner-policy-v0.2.md).
 
@@ -133,6 +140,32 @@ The tools below are the v0.1 compatibility surface. They remain available during
 - `DELETE /mcp`: MCP session termination.
 - `GET /healthz`: unauthenticated health check.
 - `GET /version`: app version and knowledge version.
+- `GET /analytics`: current UTC-day, rolling seven-day, and all-time MCP tool-call counts.
+
+`/analytics` is limited to 5 requests per client per 60-second window. Responses include
+`X-RateLimit-Limit` and `X-RateLimit-Remaining`; excess requests receive `429` and a
+`Retry-After` header. nginx is the only public proxy, and the application trusts forwarded
+client addresses only when they arrive from loopback.
+
+MCP usage is independently limited to 10 `tools/call` invocations per client per
+60-second window. Each tool invocation in a JSON-RPC batch consumes one unit. Session
+initialization, tool discovery, health checks, version checks, and analytics reads do not
+consume this allowance. Excess tool calls receive HTTP `429`, `Retry-After`, and JSON-RPC
+error code `-32029`; rejected calls are not included in analytics.
+
+Example response:
+
+```json
+{
+  "schemaVersion": "0.1",
+  "metric": "mcp_tool_calls",
+  "timezone": "UTC",
+  "daily": { "date": "2026-07-12", "count": 18 },
+  "weekly": { "startDate": "2026-07-06", "endDate": "2026-07-12", "count": 91 },
+  "total": 427,
+  "lastUpdatedAt": "2026-07-12T17:00:00.000Z"
+}
+```
 
 `/mcp` is public and unauthenticated. Clients only need:
 
@@ -161,11 +194,22 @@ Optional:
 ALLOWED_ORIGINS=https://rag-mcp.cora-branch.com
 RAG_MCP_DATA_PATH=/app/data/knowledge.json
 BUILD_HASH=<git-sha-or-release-id>
+RAG_MCP_ANALYTICS_PATH=/app/state/usage.json
+RAG_MCP_ANALYTICS_RATE_LIMIT_PER_MINUTE=5
+RAG_MCP_TOOL_CALL_RATE_LIMIT_PER_MINUTE=10
 ```
 
 If `ALLOWED_ORIGINS` is empty, origin checks are disabled (the default). Set it to lock
 `/mcp` to specific browser origins as optional hardening; it does not affect
 non-browser MCP clients.
+
+`RAG_MCP_ANALYTICS_PATH` selects the aggregate counter file. Docker Compose configures
+this automatically on the named `usage-data` volume so totals survive image rebuilds and
+container replacement. Direct development runs default to `/tmp/rag-mcp-analytics.json`.
+
+The two rate-limit environment variables must be positive integers. Limits are enforced
+per forwarded client address in independent in-memory 60-second windows and reset when
+the process restarts.
 
 ## Run With Docker
 
@@ -229,8 +273,8 @@ Verify:
 curl https://rag-mcp.cora-branch.com/healthz     # {"ok":true}
 ```
 
-The app container runs as a non-root user with a read-only filesystem and a Docker
-healthcheck.
+The app container runs as a non-root user with a read-only root filesystem and a Docker
+healthcheck. Only `/app/state` is writable through the named analytics volume.
 
 ## Development
 
@@ -374,6 +418,11 @@ docker-compose.yml    VPS stack
 - `/mcp` is intentionally public and unauthenticated — the server is read-only, holds no
   secrets, and only returns curated guidance. Do not add secrets, user data, or write
   operations without also adding authentication.
+- `/analytics` exposes aggregate tool-call counts only, is rate limited, and never persists
+  client addresses or request content. Client addresses exist only in the in-memory one-minute
+  rate-limit window.
+- MCP `tools/call` requests are independently limited to 10 per client per minute;
+  initialization and discovery remain available.
 - Nothing binds `0.0.0.0`: the container publishes to `127.0.0.1:8083` only, and the host
   nginx reverse proxy is the single public entry.
 - Put the service behind HTTPS (certbot on the host nginx vhost).

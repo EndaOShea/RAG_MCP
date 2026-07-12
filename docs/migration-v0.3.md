@@ -11,7 +11,7 @@ The visual tool returns a short text summary and a strict `structuredContent` en
   "toolContractVersion": "0.3",
   "visualizationSchemaVersion": "0.1",
   "knowledgeVersion": "2026.07.11-corpus-7",
-  "applicationVersion": "0.3.0",
+  "applicationVersion": "0.3.1",
   "detailLevel": "compact",
   "guidance": {},
   "fallbacks": { "mermaid": [], "walkthroughs": [] },
