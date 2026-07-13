@@ -12,7 +12,7 @@ import { VisualizeRagImplementationOutputSchema } from "../src/tools/register-v0
 const VersionedOutputSchema = z.object({
   schemaVersion: z.literal("0.2"),
   knowledgeVersion: z.string().min(1),
-  applicationVersion: z.literal("0.3.4"),
+  applicationVersion: z.literal("0.4.0"),
   result: z.unknown()
 }).strict();
 
@@ -31,7 +31,7 @@ test("Streamable HTTP supports initialization, discovery, invocation, and cleanu
   assert.deepEqual(await health.json(), { ok: true });
   const version = await fetch(new URL("/version", endpoint));
   assert.deepEqual(await version.json(), {
-    appVersion: "0.3.4",
+    appVersion: "0.4.0",
     knowledgeVersion: "2026.07.11-corpus-7",
     knowledgeLastReviewed: "2026-07-11",
     buildHash: "dev"
@@ -45,7 +45,7 @@ test("Streamable HTTP supports initialization, discovery, invocation, and cleanu
     workloadFields: { corpusScale: string[] };
   };
   assert.equal(info.schemaVersion, "0.1");
-  assert.equal(info.server.applicationVersion, "0.3.4");
+  assert.equal(info.server.applicationVersion, "0.4.0");
   assert.ok(info.workloadFields.corpusScale.includes("totalPageCount"));
 
   await client.connect(transport);
@@ -89,12 +89,10 @@ test("Streamable HTTP supports initialization, discovery, invocation, and cleanu
     recommend_vector_store: { vectorCount: 100000, metadataFiltering: "required" },
     build_rag_evaluation_plan: { workload },
     visualize_rag_implementation: { workload, views: ["query"], scenarios: [], alternatives: { max: 1 } },
-    recommend_rag_architecture: { documentCount: 5000 },
     compare_rag_patterns: { ids: ["hybrid-rag"] }, get_rag_pattern: { id: "hybrid-rag" },
-    recommend_chunking: { formats: ["pdf"] }, document_processing_guide: { formats: ["pdf"] },
+    document_processing_guide: { formats: ["pdf"] },
     retrieval_improvement_plan: { symptoms: ["low recall"] }, compare_vector_databases: { ids: ["pgvector"] },
-    recommend_embedding_model_type: { modalities: ["text"] }, recommend_vector_database: { documentCount: 5000 },
-    rag_evaluation_plan: { concerns: ["latency"] }, ingestion_pipeline_guide: { formats: ["pdf"] },
+    ingestion_pipeline_guide: { formats: ["pdf"] },
     search_rag_knowledge: { query: "hybrid", limit: 3 },
     get_rag_section: { section: "retrievalMethods", ids: ["dense-vector"] },
     list_rag_categories: {}

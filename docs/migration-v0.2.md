@@ -21,6 +21,8 @@ The additive v0.3 visual tool uses its own strict envelope and does not mutate t
 
 ## Tool mapping
 
+> As of v0.4.0 the v0.1 tool names in this table are removed from the server; the table remains as the migration reference.
+
 | v0.1 tool | v0.2 replacement | Changed behavior |
 |---|---|---|
 | `recommend_rag_architecture` | `analyze_rag_specification`, then `design_rag_implementation` | Uses typed requirement strengths, reports missing and contradictory inputs, and composes controls separately from the retrieval foundation. |

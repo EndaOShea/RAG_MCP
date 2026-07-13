@@ -142,18 +142,13 @@ authorization/version fan-out, updates, failure isolation, and retrieval diversi
 - `recommend_chunking_configuration`, `recommend_embedding_configuration`, and `recommend_vector_store`: focused configuration selectors with typed inputs.
 - `build_rag_evaluation_plan`: return explicit gates, monitors, representative slices, experiments, and cadence.
 
-The tools below are the v0.1 compatibility surface. They remain available during the additive v0.3 work and are scheduled for removal in v1.0; see [`docs/migration-v0.2.md`](docs/migration-v0.2.md).
+The tools below are the v0.1 knowledge-exploration surface. The five superseded v0.1 recommenders (`recommend_rag_architecture`, `recommend_chunking`, `recommend_embedding_model_type`, `recommend_vector_database`, `rag_evaluation_plan`) were removed in v0.4.0; their replacements are the v0.2 tools above — see [`docs/migration-v0.2.md`](docs/migration-v0.2.md).
 
-- `recommend_rag_architecture`: fit-first advisory output with `primary`, `alternatives`, and `excluded` candidates, including pros/cons, scores, cost profiles, warnings, required extras, chunking, retrieval, embeddings, vector DBs, and evaluation guidance. Inputs include latency budget, cost sensitivity, query volume, multilingual, modalities, and update frequency. Hard exclusions are reserved for true incompatibilities such as above-maximum scale or local-only conflicts; below-minimum scale is a soft ranking penalty so required security, freshness, and governance patterns can still surface for small corpora.
 - `compare_rag_patterns`: compare selected RAG patterns or all known patterns, including strengths, weaknesses, and qualitative cost profiles.
 - `get_rag_pattern`: fetch one full RAG pattern entry.
-- `recommend_chunking`: return concrete child/parent sizes, overlap, metadata, boundary policy, tuning range, and a validation experiment based on content structure and model context limits.
 - `document_processing_guide`: parsing and metadata guidance by document format.
 - `retrieval_improvement_plan`: diagnose symptoms like hallucinations, poor retrieval, and table misses.
 - `compare_vector_databases`: compare vector DB deployment, filtering, hybrid search, indexing, and operations fit.
-- `recommend_embedding_model_type`: recommend provider-neutral embedding families with hard locality filtering, multidimensional scores, index versioning, and migration guidance.
-- `recommend_vector_database`: recommend vector stores from vector count, dimensions, traffic, concurrency, filters, tenancy, availability, backup, deployment, and required capabilities.
-- `rag_evaluation_plan`: build a tag-selected evaluation plan spanning answer and retrieval quality, abstention, latency, throughput, cost, freshness, permissions, and citations.
 - `ingestion_pipeline_guide`: combine processor, chunking, retrieval, and evaluation guidance for a source mix.
 - `search_rag_knowledge`: keyword/filter search across all curated sections.
 - `get_rag_section`: fetch entries from a top-level section.
@@ -407,7 +402,7 @@ Keep IDs lowercase and stable, using hyphenated IDs for ordinary entries and the
 
 Costed sections must include a qualitative `costProfile` with `indexing`, `query`, `infra`, and `notes`; use `low`, `medium`, or `high`, never dollar figures. RAG patterns, chunking strategies, retrieval methods, embedding options, and vector databases are costed. Retrieval methods also need `traitTags`, and evaluation metrics need `concernTags`, because advisory selectors use those tags instead of hardcoded ID lists.
 
-The `recommend_rag_architecture` tool advertises its `contentTraits` vocabulary from the active decision rules plus the baseline advisory traits. When adding or changing a rule, make sure the rule's `when.contentTraits` values are intentional because MCP clients will see them in the tool description.
+The `ingestion_pipeline_guide` tool advertises its `contentTraits` vocabulary from the active decision rules plus the baseline advisory traits. When adding or changing a rule, make sure the rule's `when.contentTraits` values are intentional because MCP clients will see them in the tool description.
 
 ```json
 {
@@ -439,11 +434,12 @@ Initialize first with an MCP client. Then call:
   "id": 1,
   "method": "tools/call",
   "params": {
-    "name": "recommend_rag_architecture",
+    "name": "design_rag_implementation",
     "arguments": {
-      "documentCount": 500,
-      "fileTypes": ["pdf"],
-      "businessCritical": true
+      "workload": {
+        "corpus": { "documentCount": { "strength": "context", "value": 500 } },
+        "security": { "aclStrategy": { "strength": "required", "value": "none" } }
+      }
     }
   }
 }

@@ -1,15 +1,10 @@
 import { z } from "zod";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import {
-  buildEvaluationPlan,
   buildIngestionPipelineGuide,
   compareVectorDatabases,
 } from "../core/advisory.js";
-import { recommendChunkingConfiguration } from "../core/chunking.js";
-import { recommendEmbeddingConfiguration } from "../core/embeddings.js";
-import { recommendVectorStore } from "../core/vector-databases.js";
 import { loadKnowledgeBase } from "../core/knowledge.js";
-import { recommendArchitecture } from "../core/rules.js";
 import { searchKnowledge } from "../core/search.js";
 import { jsonResult, structuredResult } from "./common.js";
 import { getRagMcpInfo, renderRagMcpInfoText } from "../core/info.js";
@@ -40,27 +35,6 @@ export function registerTools(server: McpServer): void {
   registerV03Tools(server);
   const kb = loadKnowledgeBase();
   const contentTraitsVocabulary = buildVocabularyDescription(kb, "contentTraits");
-  const constraintsVocabulary = buildVocabularyDescription(kb, "constraints");
-
-  server.tool(
-    "recommend_rag_architecture",
-    `Recommend an explainable RAG architecture for a workload. ${contentTraitsVocabulary} ${constraintsVocabulary} Output is advisory decision-support (primary + alternatives + excluded-with-reasons), not a verdict.`,
-    {
-      documentCount: z.number().int().nonnegative().optional(),
-      fileTypes: z.array(z.string()).optional(),
-      contentTraits: z.array(z.string()).optional(),
-      constraints: z.array(z.string()).optional(),
-      localOnly: z.boolean().optional(),
-      businessCritical: z.boolean().optional(),
-      latencyBudgetMs: z.number().int().positive().optional(),
-      costSensitivity: z.enum(["low", "medium", "high"]).optional(),
-      queryVolume: z.number().int().nonnegative().optional(),
-      multilingual: z.boolean().optional(),
-      modalities: z.array(z.string()).optional(),
-      updateFrequency: z.enum(["static", "periodic", "realtime"]).optional()
-    },
-    async (input) => jsonResult(recommendArchitecture(input, loadKnowledgeBase()))
-  );
 
   server.tool(
     "compare_rag_patterns",
@@ -107,27 +81,6 @@ export function registerTools(server: McpServer): void {
   );
 
   server.tool(
-    "recommend_chunking",
-    `Recommend chunking strategies for document and content characteristics. ${contentTraitsVocabulary}`,
-    {
-      fileTypes: z.array(z.string()).optional(),
-      formats: z.array(z.string()).optional(),
-      contentTraits: z.array(z.string()).optional(),
-      modalities: z.array(z.string()).optional(),
-      documentStructure: z.enum(["none", "weak", "headings", "pages", "hierarchical"]).optional(),
-      averageDocumentTokens: z.number().nonnegative().optional(),
-      maximumDocumentTokens: z.number().nonnegative().optional(),
-      embeddingContextTokens: z.number().int().positive().optional(),
-      generatorContextTokens: z.number().int().positive().optional(),
-      modelContextTokens: z.number().int().positive().optional(),
-      answerGranularity: z.enum(["fact", "paragraph", "section", "document"]).optional(),
-      retrievalStrategy: z.array(z.string()).optional()
-    },
-    async ({ fileTypes, formats, contentTraits: _contentTraits, ...input }) =>
-      jsonResult(recommendChunkingConfiguration({ ...input, formats: formats ?? fileTypes }, loadKnowledgeBase()))
-  );
-
-  server.tool(
     "document_processing_guide",
     "Return parsing and metadata guidance for document formats.",
     {
@@ -169,76 +122,6 @@ export function registerTools(server: McpServer): void {
       ids: z.array(z.string()).optional()
     },
     async ({ ids }) => jsonResult(compareVectorDatabases(loadKnowledgeBase(), ids))
-  );
-
-  server.tool(
-    "recommend_embedding_model_type",
-    `Recommend embedding model types for modality, locality, multilingual, and cost constraints. ${constraintsVocabulary}`,
-    {
-      modalities: z.array(z.string()).optional(),
-      localOnly: z.boolean().optional(),
-      multilingual: z.boolean().optional(),
-      constraints: z.array(z.string()).optional(),
-      costSensitivity: z.enum(["low", "medium", "high"]).optional()
-    },
-    async (input) => jsonResult(recommendEmbeddingConfiguration({
-      modalities: input.modalities,
-      localOnly: input.localOnly,
-      multilingualRequired: input.multilingual,
-      costSensitivity: input.costSensitivity
-    }, loadKnowledgeBase()))
-  );
-
-  server.tool(
-    "recommend_vector_database",
-    `Recommend a vector database for scale, deployment, metadata filtering, hybrid search, quantization, and cost sensitivity. ${constraintsVocabulary}`,
-    {
-      documentCount: z.number().int().nonnegative().optional(),
-      vectorCount: z.number().int().nonnegative().optional(),
-      dimensions: z.number().int().positive().optional(),
-      averageQps: z.number().nonnegative().optional(),
-      peakQps: z.number().nonnegative().optional(),
-      peakConcurrency: z.number().int().nonnegative().optional(),
-      filterSelectivityPercent: z.number().min(0).max(100).optional(),
-      tenantCount: z.number().int().nonnegative().optional(),
-      replicationFactor: z.number().int().positive().optional(),
-      availabilityTargetPercent: z.number().min(0).max(100).optional(),
-      backupRequired: z.boolean().optional(),
-      migrationRequired: z.boolean().optional(),
-      needsMetadataFiltering: z.boolean().optional(),
-      needsHybridSearch: z.boolean().optional(),
-      needsQuantization: z.boolean().optional(),
-      deploymentPreference: z.enum(["local", "embedded", "server", "managed", "distributed"]).optional(),
-      costSensitivity: z.enum(["low", "medium", "high"]).optional()
-    },
-    async (input) => jsonResult(recommendVectorStore({
-      vectorCount: input.vectorCount ?? (input.documentCount !== undefined ? input.documentCount * 20 : undefined),
-      dimensions: input.dimensions,
-      averageQps: input.averageQps,
-      peakQps: input.peakQps,
-      peakConcurrency: input.peakConcurrency,
-      filterSelectivityPercent: input.filterSelectivityPercent,
-      tenantCount: input.tenantCount,
-      replicationFactor: input.replicationFactor,
-      availabilityTargetPercent: input.availabilityTargetPercent,
-      backupRequired: input.backupRequired,
-      migrationRequired: input.migrationRequired,
-      metadataFiltering: input.needsMetadataFiltering ? "required" : "not-needed",
-      hybridSearch: input.needsHybridSearch ? "required" : "not-needed",
-      quantization: input.needsQuantization ? "required" : "not-needed",
-      deploymentRequired: input.deploymentPreference ? [input.deploymentPreference] : undefined,
-      costSensitivity: input.costSensitivity
-    }, loadKnowledgeBase()))
-  );
-
-  server.tool(
-    "rag_evaluation_plan",
-    "Build a RAG evaluation plan with answer quality, retrieval, latency, cost, freshness, and permission metrics.",
-    {
-      businessCritical: z.boolean().optional(),
-      concerns: z.array(z.string()).optional()
-    },
-    async (input) => jsonResult(buildEvaluationPlan(input, loadKnowledgeBase()))
   );
 
   server.tool(
