@@ -41,6 +41,9 @@ const canonicalTerms: Record<string, string> = {
   hallucinated: "hallucination",
   hallucinating: "hallucination",
   hallucinations: "hallucination",
+  made: "make",
+  makes: "make",
+  making: "make",
   missed: "miss",
   misses: "miss",
   missing: "miss",
@@ -50,11 +53,13 @@ const canonicalTerms: Record<string, string> = {
   retrieves: "retrieve",
   retrieval: "retrieve",
   sources: "source",
+  spreadsheets: "spreadsheet",
   tables: "table",
   tenants: "tenant",
   units: "unit",
   updated: "update",
-  updates: "update"
+  updates: "update",
+  values: "value"
 };
 
 type SearchDocument = {

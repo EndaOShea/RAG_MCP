@@ -142,6 +142,17 @@ test("unknown legacy inputs are diagnosed and cannot silently affect recommendat
   ]);
 });
 
+test("Office spreadsheet MIME types normalize to the spreadsheet format", () => {
+  const kb = loadKnowledgeBase();
+  const result = normalizeVocabularyValues(kb, "fileTypes", [
+    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    "application/vnd.ms-excel"
+  ]);
+
+  assert.deepEqual(result.values, ["spreadsheet"]);
+  assert.ok(result.diagnostics.every(({ status }) => status === "alias"));
+});
+
 test("close-value suggestions are conservative and deterministic", () => {
   const kb = loadKnowledgeBase();
   const result = normalizeVocabularyValues(kb, "constraints", ["low_latenxy", "completely-unrelated"]);

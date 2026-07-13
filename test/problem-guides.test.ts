@@ -26,6 +26,21 @@ test("common shorthand and canonical ids remain deterministic", () => {
   assert.deepEqual(selectProblemGuides(problemGuides, ["the interface color is wrong"]), []);
 });
 
+test("plural and tense variants of alias phrasings match without spurious guides", () => {
+  const problemGuides = loadKnowledgeBase().problemGuides;
+  const guides = selectProblemGuides(problemGuides, [
+    "the assistant makes up answers that are not in the documents",
+    "values from spreadsheets are missing from responses",
+    "answers cite outdated documents even though we uploaded new versions"
+  ]);
+
+  assert.deepEqual(guides.map(({ id }) => id), [
+    "hallucinations",
+    "tables-not-retrieved",
+    "stale-answers"
+  ]);
+});
+
 test("omitting symptoms still returns the complete diagnostic catalog", () => {
   const problemGuides = loadKnowledgeBase().problemGuides;
   assert.deepEqual(selectProblemGuides(problemGuides, []), problemGuides);

@@ -21,11 +21,11 @@
       { "id": "pdf", "aliases": ["application/pdf", ".pdf"] },
       { "id": "scanned_pdf", "aliases": ["scanned-pdf", "ocr-pdf"] },
       { "id": "slide_deck", "aliases": ["slides", "ppt", "pptx", ".ppt", ".pptx"] },
-      { "id": "spreadsheet", "aliases": ["xls", "xlsx", ".xls", ".xlsx"] },
+      { "id": "spreadsheet", "aliases": ["xls", "xlsx", ".xls", ".xlsx", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "application/vnd.ms-excel"] },
       { "id": "video", "aliases": ["video-file"] },
       { "id": "xml", "aliases": ["application/xml", "text/xml", ".xml"] }
     ],
-    "lastReviewed": "2026-07-10"
+    "lastReviewed": "2026-07-13"
   },
   {
     "id": "modalities",
