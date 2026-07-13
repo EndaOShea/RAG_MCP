@@ -50,7 +50,10 @@ export function summarizeImplementationDesign(
   const retrievalTarget = knownValue(specification.quality?.retrieval);
   const groundednessTarget = knownValue(specification.quality?.groundedness);
   const permissionLeakageTarget = knownValue(specification.quality?.permissionLeakageRate);
-  const chunking = recommendChunkingConfiguration({
+  // The handler's selections are the single source of truth for the recommended
+  // configuration; a selection is re-derived here only when it was omitted (the
+  // selector threw) or when no selections were supplied at all.
+  const chunking = selections?.chunking ?? recommendChunkingConfiguration({
     formats,
     modalities: embeddingModalities(providedModalities),
     documentStructure: formats.some((format) => format === "pdf" || format === "scanned_pdf") ? "pages" : undefined,
@@ -58,7 +61,7 @@ export function summarizeImplementationDesign(
     maximumDocumentTokens: knownValue(specification.corpus?.maximumDocumentTokens),
     retrievalStrategy: architecture.retrievalPlan.map(({ id }) => id)
   }, knowledgeBase);
-  const embedding = recommendEmbeddingConfiguration({
+  const embedding = selections?.embedding ?? recommendEmbeddingConfiguration({
     modalities,
     languages,
     multilingualRequired: languages.length > 1,
@@ -109,7 +112,7 @@ export function summarizeImplementationDesign(
         : undefined;
   const deployment = (knownValue(specification.operational?.deploymentPreference) ?? [])
     .filter((target) => target !== "hybrid");
-  const vectorStores = recommendVectorStore({
+  const vectorStores = selections?.vectorStore ?? recommendVectorStore({
     vectorCount,
     averageQps: knownValue(specification.traffic?.averageQps),
     peakQps: knownValue(specification.traffic?.peakQps),
@@ -122,7 +125,7 @@ export function summarizeImplementationDesign(
     deploymentRequired: deployment.length > 0 ? deployment : undefined,
     costSensitivity: knownValue(specification.operational?.costSensitivity)
   }, knowledgeBase);
-  const evaluation = buildRagEvaluationPlanFromAnalysis(analysis, architecture);
+  const evaluation = selections?.evaluation ?? buildRagEvaluationPlanFromAnalysis(analysis, architecture);
   const processors = knowledgeBase.documentProcessors.filter(({ format }) => formats.includes(format));
   const modalityGuideIds = relevantModalityGuideIds(formats, modalities, processors);
   const modalityGuides = knowledgeBase.modalityGuides.filter(({ id }) => modalityGuideIds.has(id));
@@ -238,17 +241,7 @@ export function summarizeImplementationDesign(
   for (const alternative of chunking.alternatives.slice(0, 4)) {
     lines.push(`- **${alternative.name}** — ${alternative.childSizeTokens} tokens, ${alternative.overlapTokens} overlap. ${alternative.boundaryPolicy}`);
   }
-  lines.push(
-    "Why parent-child won: the selected retrieval plan expands child hits into parent context and the PDFs have stable page/section structure. " +
-      (p95Pages !== undefined || maximumPages !== undefined
-        ? `The supplied long-document tail reaches p95 ${p95Pages ?? "unknown"} and maximum ${maximumPages ?? "unknown"} pages. `
-        : "Page-distribution evidence was not supplied, so its long-document benefit remains provisional. ") +
-      "Small children improve passage-level recall and citation precision; bounded parents restore the surrounding section without indexing every large section as one imprecise vector.",
-    "How 350/1,400/42 is derived: the design workload does not currently declare answer granularity, so the chunking policy explicitly defaults to paragraph-level and produces a 350-token target; query types do not silently override that assumption. " +
-      `No embedding or generator context limit was supplied, so neither cap reduced it. The parent is 4 × 350 = 1,400 tokens. Overlap is 12% × 350 = 42 tokens. ` +
-      `The experiment range is ±25%, rounded to ${chunking.primary.tuningRange.min}–${chunking.primary.tuningRange.max}. These are policy-derived starting values, not measured optima.`,
-    "Why the alternatives ranked lower: document-aware and layout-aware chunking preserve PDF boundaries but do not provide the same small-to-large retrieval path; page-based chunking makes page boundaries primary even when a paragraph or table crosses a page; recursive chunking is the robust fallback but uses less document structure. Table and image records remain modality-specific side paths rather than forcing every text chunk through one modality strategy."
-  );
+  lines.push(...chunkingRationale(chunking.primary, { p95Pages, maximumPages }));
 
   lines.push("", "## Paragraph, table, image, and page representation", "");
   for (const guide of modalityGuides) {
@@ -530,6 +523,40 @@ function vectorStoreScoreReason(scoreBreakdown: {
 } | undefined): string {
   if (!scoreBreakdown) return "No comparative score breakdown is available.";
   return `Score evidence: workload ${scoreBreakdown.workloadFit} × 35%, capability ${scoreBreakdown.capabilityFit} × 30%, operations ${scoreBreakdown.operationalFit} × 25%, cost ${scoreBreakdown.costFit} × 10%.`;
+}
+
+function chunkingRationale(
+  primary: ReturnType<typeof recommendChunkingConfiguration>["primary"],
+  pages: { p95Pages?: number; maximumPages?: number }
+): string[] {
+  const child = primary.childSizeTokens;
+  const parent = primary.parentSizeTokens;
+  const overlapPercent = Math.round((primary.overlapTokens / Math.max(1, child)) * 100);
+  const sizeLabel = parent !== undefined
+    ? `${child}/${parent.toLocaleString("en-US")}/${primary.overlapTokens}`
+    : `${child}/${primary.overlapTokens}`;
+  const isParentChild = primary.id === "parent-child";
+  const longDocumentEvidence = pages.p95Pages !== undefined || pages.maximumPages !== undefined
+    ? `The supplied long-document tail reaches p95 ${pages.p95Pages ?? "unknown"} and maximum ${pages.maximumPages ?? "unknown"} pages. `
+    : "Page-distribution evidence was not supplied, so its long-document benefit remains provisional. ";
+  return [
+    (isParentChild
+      ? "Why parent-child won: the selected retrieval plan expands child hits into parent context and the corpus has stable page/section structure. "
+      : `Why ${primary.name} won: it ranked first against the supplied formats, modalities, document structure, retrieval plan, and answer granularity. `) +
+      longDocumentEvidence +
+      (isParentChild
+        ? "Small children improve passage-level recall and citation precision; bounded parents restore the surrounding section without indexing every large section as one imprecise vector."
+        : `Its boundary policy matches how this corpus must be split: ${primary.boundaryPolicy}`),
+    `How ${sizeLabel} is derived: ${primary.reasons.join(" ")} ` +
+      (parent !== undefined ? `The parent is ${Math.round(parent / Math.max(1, child))} × ${child} = ${parent.toLocaleString("en-US")} tokens. ` : "") +
+      `Overlap is ${overlapPercent}% × ${child} = ${primary.overlapTokens} tokens. ` +
+      `The experiment range is ±25%, rounded to ${primary.tuningRange.min}–${primary.tuningRange.max}. These are policy-derived starting values, not measured optima.`,
+    "Why the alternatives ranked lower: " +
+      (isParentChild
+        ? "document-aware and layout-aware chunking preserve document boundaries but do not provide the same small-to-large retrieval path; page-based chunking makes page boundaries primary even when a paragraph or table crosses a page; recursive chunking is the robust fallback but uses less document structure. "
+        : "they preserve different boundaries but scored lower against the supplied formats, document structure, retrieval plan, and answer granularity. ") +
+      "Table and image records remain modality-specific side paths rather than forcing every text chunk through one modality strategy."
+  ];
 }
 
 function renderSelectedConfiguration(selections: SystemSelections | undefined): string[] {

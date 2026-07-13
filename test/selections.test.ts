@@ -43,7 +43,7 @@ test("deriveSelectorInputs derives structure, granularity, counts, and capabilit
   assert.equal(derived.embedding.ingestionDocumentsPerHour, 200);
   assert.equal(derived.embedding.costSensitivity, "high");
 
-  assert.equal(derived.vectorStore.vectorCount, 120_000 * 12 * 2);
+  assert.equal(derived.vectorStore.vectorCount, 120_000 * 12);
   assert.equal(derived.vectorStore.dimensions, 1024);
   assert.equal(derived.vectorStore.metadataFiltering, "required");
   assert.equal(derived.vectorStore.hybridSearch, "required");
@@ -73,10 +73,89 @@ test("deriveSelectorInputs omits what it cannot derive and stays quiet about it"
   const derived = deriveSelectorInputs(minimal, []);
   assert.equal(derived.chunking.averageDocumentTokens, undefined);
   assert.equal(derived.embedding.privacy, undefined);
-  assert.equal(derived.vectorStore.vectorCount, 5000 * 20);
+  assert.equal(derived.vectorStore.vectorCount, 5000);
   assert.equal(derived.vectorStore.hybridSearch, "preferred");
   assert.equal(derived.vectorStore.metadataFiltering, "preferred");
   assert.equal(derived.vectorStore.deploymentRequired, undefined);
+});
+
+test("canonical vocabulary spellings derive the same inputs as their aliases", () => {
+  const canonical = {
+    corpus: {
+      formats: { strength: "required" as const, value: ["html_markdown"] },
+      queryTypes: { strength: "context" as const, value: ["synthesis"] }
+    }
+  };
+  const derived = deriveSelectorInputs(canonical, []);
+  assert.equal(derived.chunking.documentStructure, "headings");
+  assert.equal(derived.chunking.answerGranularity, "section");
+
+  const aliased = {
+    corpus: {
+      formats: { strength: "required" as const, value: ["html"] },
+      queryTypes: { strength: "context" as const, value: ["summarization"] }
+    }
+  };
+  const derivedFromAliases = deriveSelectorInputs(aliased, []);
+  assert.equal(derivedFromAliases.chunking.documentStructure, "headings");
+  assert.equal(derivedFromAliases.chunking.answerGranularity, "section");
+});
+
+test("the composed retrieval plan is passed to the chunking selector and recorded", () => {
+  const derived = deriveSelectorInputs(fintechWorkload, ["hybrid-rag"], ["bm25", "auto-merging"]);
+  assert.deepEqual(derived.chunking.retrievalStrategy, ["bm25", "auto-merging"]);
+  assert.ok(derived.derivedInputs.some(({ selector, field }) => selector === "chunking" && field === "retrievalStrategy"));
+});
+
+test("a hybrid deployment preference never empties the vector-store shortlist", () => {
+  const workload = {
+    ...fintechWorkload,
+    operational: {
+      ...fintechWorkload.operational,
+      deploymentPreference: { strength: "preferred" as const, value: ["hybrid"] }
+    }
+  };
+  const derived = deriveSelectorInputs(workload, []);
+  assert.equal(derived.vectorStore.deploymentRequired, undefined, "hybrid alone must not become a deployment requirement");
+
+  const selections = buildSystemSelections(workload, ["hybrid-rag"], loadKnowledgeBase());
+  assert.ok(selections.vectorStore, "vector store selection missing");
+  assert.ok(selections.vectorStore.recommendations.length > 0, "hybrid preference emptied the shortlist");
+});
+
+test("concrete deployment preferences are strengthened to requirements and recorded", () => {
+  const workload = {
+    ...fintechWorkload,
+    operational: {
+      ...fintechWorkload.operational,
+      deploymentPreference: { strength: "preferred" as const, value: ["managed", "hybrid"] }
+    }
+  };
+  const derived = deriveSelectorInputs(workload, []);
+  assert.deepEqual(derived.vectorStore.deploymentRequired, ["managed"]);
+  const entry = derived.derivedInputs.find(({ selector, field }) => selector === "vectorStore" && field === "deploymentRequired");
+  assert.ok(entry, "deployment strengthening must be recorded as a derived input");
+  assert.deepEqual(entry.value, ["managed"]);
+  assert.equal(entry.derivedFrom, "operational.deploymentPreference");
+});
+
+test("buildSystemSelections normalizes alias spellings before deriving", () => {
+  const aliased = {
+    corpus: {
+      documentCount: { strength: "required" as const, value: 5000 },
+      formats: { strength: "required" as const, value: ["markdown"] },
+      queryTypes: { strength: "context" as const, value: ["cross-document-synthesis"] }
+    },
+    operational: {
+      deploymentPreference: { strength: "preferred" as const, value: ["saas"] }
+    }
+  };
+  const selections = buildSystemSelections(aliased, [], loadKnowledgeBase());
+  const granularity = selections.derivedInputs.find(({ selector, field }) => selector === "chunking" && field === "answerGranularity");
+  assert.equal(granularity?.value, "section");
+  const deployment = selections.derivedInputs.find(({ selector, field }) => selector === "vectorStore" && field === "deploymentRequired");
+  assert.deepEqual(deployment?.value, ["managed"], "alias deployment target must normalize to its canonical id");
+  assert.ok(selections.vectorStore && selections.vectorStore.recommendations.length > 0);
 });
 
 test("buildSystemSelections returns all four selections with reasoning for a complete workload", () => {

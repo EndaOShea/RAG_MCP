@@ -324,6 +324,71 @@ test("design tool returns complete system selections with recorded derivations",
   assert.ok(selections.derivedInputs.every(({ rationale }) => rationale.length > 0));
 });
 
+test("design tool summary presents one configuration: selections and detail sections agree", async () => {
+  const tool = captureTools().get("design_rag_implementation");
+  assert.ok(tool);
+  const response = await tool.handler({
+    workload: {
+      corpus: {
+        documentCount: { strength: "required", value: 120000 },
+        averagePagesPerDocument: { strength: "context", value: 12 },
+        formats: { strength: "required", value: ["pdf", "html"] },
+        modalities: { strength: "context", value: ["text", "table"] },
+        languages: { strength: "required", value: ["en", "de"] },
+        queryTypes: { strength: "context", value: ["fact-lookup", "cross-document-synthesis"] }
+      },
+      ingestion: { updatesPerHour: { strength: "context", value: 200 } },
+      security: {
+        aclStrategy: { strength: "required", value: "document-filter" },
+        piiClassification: { strength: "required", value: "confirmed" }
+      },
+      traffic: { averageQps: { strength: "context", value: 20 }, peakQps: { strength: "context", value: 60 } },
+      operational: {
+        costSensitivity: { strength: "context", value: "high" },
+        businessCritical: { strength: "context", value: true }
+      }
+    }
+  });
+  const text = response.content[0]?.type === "text" ? response.content[0].text : "";
+
+  const selectedChunking = text.match(/- Chunking: (.+?) at (\d+) tokens \(overlap (\d+)\)/);
+  assert.ok(selectedChunking, "Selected configuration must name the chunking choice");
+  const [, chunkingName, childTokens, overlapTokens] = selectedChunking;
+  assert.match(
+    text,
+    new RegExp(`Primary chunking: \\*\\*${chunkingName}\\*\\* at \\*\\*${childTokens} child tokens\\*\\*`),
+    "document-processing section must present the same chunking strategy and size as Selected configuration"
+  );
+  assert.match(text, new RegExp(`${overlapTokens} overlap tokens`));
+
+  const selectedEmbedding = text.match(/- Embedding family: (.+?)\./);
+  assert.ok(selectedEmbedding, "Selected configuration must name the embedding family");
+  assert.match(
+    text,
+    new RegExp(`- \\*\\*Primary\\*\\*: \\*\\*${selectedEmbedding[1]}\\*\\*`),
+    "embedding section must rank the same family first as Selected configuration"
+  );
+
+  const shortlist = text.match(/- Vector store shortlist: (.+?)\. Capability filtering/);
+  assert.ok(shortlist, "Selected configuration must name the vector-store shortlist");
+  const firstStore = shortlist[1].split(", ")[0];
+  assert.match(
+    text,
+    new RegExp(`- \\*\\*Provisional (?:co-)?leader\\*\\*: \\*\\*${firstStore}\\*\\*`),
+    "vector-store section must list the same first candidate as Selected configuration"
+  );
+
+  const capacity = text.match(/Capacity input: ([\d,]+) vectors/);
+  assert.ok(capacity, "capacity input must be stated");
+  assert.equal(capacity[1], (120000 * 12).toLocaleString("en-US"), "displayed capacity must match the selections-derived vector count");
+  const structured = structuredResult(response) as {
+    result: { selections: { derivedInputs: Array<{ selector: string; field: string; value: unknown }> } };
+  };
+  const recordedCount = structured.result.selections.derivedInputs
+    .find(({ selector, field }) => selector === "vectorStore" && field === "vectorCount");
+  assert.equal(recordedCount?.value, 120000 * 12, "recorded derivation must match the displayed capacity");
+});
+
 test("design tool text names the selected chunking size and vector stores", async () => {
   const tool = captureTools().get("design_rag_implementation");
   assert.ok(tool);

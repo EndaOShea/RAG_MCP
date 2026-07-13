@@ -4,13 +4,23 @@ import { recommendChunkingConfiguration, type ChunkingRecommendationInput } from
 import { recommendEmbeddingConfiguration, type EmbeddingConfigurationInput } from "./embeddings.js";
 import { recommendVectorStore, type VectorStoreRecommendationInput } from "./vector-databases.js";
 import { buildRagEvaluationPlan } from "./evaluation.js";
+import { normalizeWorkloadSpecification } from "./specification.js";
 
 const TOKENS_PER_PAGE = 500;
-const CHUNKS_PER_PAGE = 2;
-const CHUNKS_PER_DOCUMENT_FALLBACK = 20;
 const DEFAULT_DIMENSIONS = 1024;
-const STRUCTURED_FORMATS = new Set(["pdf", "html", "docx", "markdown", "md"]);
-const SYNTHESIS_QUERY_TYPES = new Set(["cross-document-synthesis", "summarization", "multi-hop"]);
+// Canonical vocabulary ids first; the trailing spellings are accepted aliases so direct
+// (un-normalized) callers of deriveSelectorInputs still derive the same inputs.
+const STRUCTURED_FORMATS = new Set([
+  "pdf", "docx", "html_markdown",
+  "html", "markdown", "md"
+]);
+const SYNTHESIS_QUERY_TYPES = new Set([
+  "synthesis", "multi-hop",
+  "cross-document-synthesis", "summarization", "multi_hop"
+]);
+// "hybrid" expresses a mixed deployment strategy, not a single store deployment target;
+// no database advertises it, so passing it verbatim would empty the shortlist.
+const NON_STORE_DEPLOYMENT_TARGETS = new Set(["hybrid"]);
 
 export type DerivedInput = {
   selector: "chunking" | "embedding" | "vectorStore";
@@ -31,7 +41,8 @@ export type SystemSelections = {
 
 export function deriveSelectorInputs(
   workload: WorkloadSpecificationInput,
-  selectedComponentIds: readonly string[]
+  selectedComponentIds: readonly string[],
+  retrievalPlanIds: readonly string[] = []
 ): {
   chunking: ChunkingRecommendationInput;
   embedding: EmbeddingConfigurationInput;
@@ -49,6 +60,8 @@ export function deriveSelectorInputs(
   const queryTypes = known<string[]>(workload.corpus?.queryTypes) ?? [];
   const documentCount = known<number>(workload.corpus?.documentCount);
   const averagePages = known<number>(workload.corpus?.averagePagesPerDocument);
+  const totalPageCount = known<number>(workload.corpus?.totalPageCount);
+  const p95Pages = known<number>(workload.corpus?.p95PagesPerDocument);
   const estimatedChunkCount = known<number>(workload.corpus?.estimatedChunkCount);
   const averageDocumentTokens = known<number>(workload.corpus?.averageDocumentTokens);
   const maximumDocumentTokens = known<number>(workload.corpus?.maximumDocumentTokens);
@@ -67,6 +80,10 @@ export function deriveSelectorInputs(
   const chunking: ChunkingRecommendationInput = {};
   if (formats.length > 0) chunking.formats = formats;
   if (modalities) chunking.modalities = modalities;
+  if (retrievalPlanIds.length > 0) {
+    chunking.retrievalStrategy = [...retrievalPlanIds];
+    record("chunking", "retrievalStrategy", chunking.retrievalStrategy, "composed architecture", "The composed retrieval plan constrains which chunking strategies fit the request-time path.");
+  }
   if (formats.some((format) => STRUCTURED_FORMATS.has(format.toLowerCase()))) {
     chunking.documentStructure = "headings";
     record("chunking", "documentStructure", "headings", "corpus.formats", "Structured document formats carry heading or section boundaries.");
@@ -113,16 +130,32 @@ export function deriveSelectorInputs(
   }
   if (costSensitivity) embedding.costSensitivity = costSensitivity;
 
-  // Vector store
+  // Vector store. The capacity estimate mirrors the design summary's conservative floor
+  // exactly so one design response never carries two different vector counts.
   const vectorStore: VectorStoreRecommendationInput = {};
+  const totalPages = totalPageCount ?? (
+    documentCount !== undefined && averagePages !== undefined
+      ? Math.ceil(documentCount * averagePages)
+      : documentCount !== undefined && p95Pages !== undefined
+        ? Math.ceil(documentCount * p95Pages)
+        : documentCount !== undefined && maximumPages !== undefined
+          ? documentCount * maximumPages
+          : undefined
+  );
   if (estimatedChunkCount !== undefined) {
     vectorStore.vectorCount = estimatedChunkCount;
-  } else if (documentCount !== undefined && averagePages !== undefined) {
-    vectorStore.vectorCount = documentCount * averagePages * CHUNKS_PER_PAGE;
-    record("vectorStore", "vectorCount", vectorStore.vectorCount, "corpus.documentCount × corpus.averagePagesPerDocument", `Estimated at ${CHUNKS_PER_PAGE} chunks per page.`);
-  } else if (documentCount !== undefined) {
-    vectorStore.vectorCount = documentCount * CHUNKS_PER_DOCUMENT_FALLBACK;
-    record("vectorStore", "vectorCount", vectorStore.vectorCount, "corpus.documentCount", `Estimated at ${CHUNKS_PER_DOCUMENT_FALLBACK} chunks per document (no page statistics supplied).`);
+  } else if (documentCount !== undefined || totalPages !== undefined) {
+    vectorStore.vectorCount = Math.max(documentCount ?? 0, totalPages ?? 0);
+    const [derivedFrom, basis] = totalPageCount !== undefined
+      ? ["corpus.documentCount / corpus.totalPageCount", "a conservative floor of one vector per document or supplied page, whichever is larger"]
+      : averagePages !== undefined
+        ? ["corpus.documentCount × corpus.averagePagesPerDocument", "average pages per document multiplied by document count"]
+        : p95Pages !== undefined
+          ? ["corpus.documentCount × corpus.p95PagesPerDocument", "p95 pages per document multiplied by document count as a conservative planning estimate"]
+          : maximumPages !== undefined
+            ? ["corpus.documentCount × corpus.maximumPagesPerDocument", "maximum pages per document multiplied by document count as a worst-case planning bound"]
+            : ["corpus.documentCount", "a conservative floor of one vector per document"];
+    record("vectorStore", "vectorCount", vectorStore.vectorCount, derivedFrom, `Estimated as ${basis}.`);
   }
   vectorStore.dimensions = DEFAULT_DIMENSIONS;
   record("vectorStore", "dimensions", DEFAULT_DIMENSIONS, "assumption", "Typical mid-size embedding dimension; refine after embedding selection.");
@@ -138,7 +171,16 @@ export function deriveSelectorInputs(
     vectorStore.deploymentRequired = ["local", "embedded", "server"];
     record("vectorStore", "deploymentRequired", vectorStore.deploymentRequired, "reliability.localOnly", "Local-only workloads exclude managed deployment targets.");
   } else if (deploymentPreference && deploymentPreference.length > 0) {
-    vectorStore.deploymentRequired = deploymentPreference;
+    const storeTargets = deploymentPreference.filter((target) => !NON_STORE_DEPLOYMENT_TARGETS.has(target));
+    if (storeTargets.length > 0) {
+      vectorStore.deploymentRequired = storeTargets;
+      record(
+        "vectorStore", "deploymentRequired", storeTargets, "operational.deploymentPreference",
+        storeTargets.length < deploymentPreference.length
+          ? "Deployment preference strengthened to a hard store requirement; \"hybrid\" describes a mixed deployment strategy, not a store deployment target, so it does not exclude stores."
+          : "Deployment preference strengthened to a hard requirement so incompatible stores are excluded rather than merely down-ranked."
+      );
+    }
   }
   const averageQps = known<number>(workload.traffic?.averageQps);
   const peakQps = known<number>(workload.traffic?.peakQps);
@@ -158,9 +200,19 @@ export function deriveSelectorInputs(
 export function buildSystemSelections(
   workload: WorkloadSpecificationInput,
   selectedComponentIds: readonly string[],
-  kb: KnowledgeBase
+  kb: KnowledgeBase,
+  retrievalPlanIds: readonly string[] = []
 ): SystemSelections {
-  const { chunking, embedding, vectorStore, derivedInputs } = deriveSelectorInputs(workload, selectedComponentIds);
+  // Alias spellings ("summarization", "html", "saas") must derive the same inputs as
+  // canonical vocabulary ids, so normalize before deriving. Derivation never throws:
+  // if normalization fails, derive from the raw workload instead.
+  let specification = workload;
+  try {
+    specification = normalizeWorkloadSpecification(workload, kb);
+  } catch {
+    specification = workload;
+  }
+  const { chunking, embedding, vectorStore, derivedInputs } = deriveSelectorInputs(specification, selectedComponentIds, retrievalPlanIds);
   const omissions: string[] = [];
   const attempt = <T>(name: string, run: () => T): T | undefined => {
     try {
@@ -170,8 +222,23 @@ export function buildSystemSelections(
       return undefined;
     }
   };
+  const chunkingSelection = attempt("chunking", () => recommendChunkingConfiguration(chunking, kb));
+  // With a selected child chunk size the supplied token volume beats the page-based
+  // floor, matching the design summary's capacity chain exactly.
+  const totalTokens = known<number>(specification.corpus?.totalTokens);
+  const estimatedChunkCount = known<number>(specification.corpus?.estimatedChunkCount);
+  if (chunkingSelection && estimatedChunkCount === undefined && totalTokens !== undefined) {
+    vectorStore.vectorCount = Math.ceil(totalTokens / Math.max(1, chunkingSelection.primary.childSizeTokens));
+    const entry: DerivedInput = {
+      selector: "vectorStore", field: "vectorCount", value: vectorStore.vectorCount,
+      derivedFrom: "corpus.totalTokens ÷ chunking.primary.childSizeTokens",
+      rationale: "Estimated as total tokens divided by the proposed child chunk size."
+    };
+    const index = derivedInputs.findIndex(({ selector, field }) => selector === "vectorStore" && field === "vectorCount");
+    if (index >= 0) derivedInputs[index] = entry; else derivedInputs.push(entry);
+  }
   return {
-    chunking: attempt("chunking", () => recommendChunkingConfiguration(chunking, kb)),
+    chunking: chunkingSelection,
     embedding: attempt("embedding", () => recommendEmbeddingConfiguration(embedding, kb)),
     vectorStore: attempt("vectorStore", () => recommendVectorStore(vectorStore, kb)),
     evaluation: attempt("evaluation", () => buildRagEvaluationPlan(workload, kb)),

@@ -36,7 +36,7 @@ export function registerV02Tools(server: McpServer): void {
       return {
         architecture,
         blueprint: designImplementationBlueprint(workload, kb),
-        selections: buildSystemSelections(workload, architecture.selectedComponentIds, kb)
+        selections: buildSystemSelections(workload, architecture.selectedComponentIds, kb, architecture.retrievalPlan.map(({ id }) => id))
       };
     },
     (result, { workload }) => summarizeImplementationDesign(result, workload, loadKnowledgeBase()));
