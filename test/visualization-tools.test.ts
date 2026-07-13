@@ -170,3 +170,34 @@ test("omits viewerUrl entirely when no public base URL is configured", () => {
     if (previous !== undefined) process.env.RAG_MCP_PUBLIC_BASE_URL = previous;
   }
 });
+
+test("omits oversized viewer URLs, reports them in optionalDetail, and keeps the summary truthful", async () => {
+  const previous = process.env.RAG_MCP_PUBLIC_BASE_URL;
+  process.env.RAG_MCP_PUBLIC_BASE_URL = "https://viewer.test/" + "x".repeat(33_000);
+  try {
+    let handler: ((input: Record<string, unknown>) => Promise<CallToolResult>) | undefined;
+    const server = {
+      registerTool(name: string, _config: Record<string, unknown>, candidate: (input: Record<string, unknown>) => Promise<CallToolResult>) {
+        if (name === "visualize_rag_implementation") handler = candidate;
+      },
+      tool() {}
+    };
+    registerTools(server as never);
+    const response = await handler!({ workload });
+    const output = VisualizeRagImplementationOutputSchema.parse(response.structuredContent);
+    assert.ok(output.fallbacks.mermaid.length > 0);
+    for (const view of output.fallbacks.mermaid) {
+      assert.equal(view.viewerUrl, undefined, `unexpected viewerUrl on ${view.viewId}`);
+    }
+    const detail = output.omissions.optionalDetail.find((entry) => entry.startsWith("Viewer URLs were omitted for oversized view(s):"));
+    assert.ok(detail, "expected an optionalDetail entry for omitted viewer URLs");
+    for (const view of output.fallbacks.mermaid) {
+      assert.ok(detail.includes(view.viewId), `optionalDetail does not name ${view.viewId}`);
+    }
+    const summary = response.content[0]?.type === "text" ? response.content[0].text : "";
+    assert.doesNotMatch(summary, /Each visual view includes a viewerUrl/);
+  } finally {
+    if (previous === undefined) delete process.env.RAG_MCP_PUBLIC_BASE_URL;
+    else process.env.RAG_MCP_PUBLIC_BASE_URL = previous;
+  }
+});

@@ -276,8 +276,13 @@ function graphSubjectIds(graph: VisualGraph, kind: "node" | "edge" | "group" | "
 
 function visualSummary(output: VisualizeRagImplementationOutput): string {
   const omitted = output.omissions.views.length + output.omissions.scenarios.length + output.omissions.alternativeRoles.length;
-  const hasViewerUrls = output.fallbacks.mermaid.some(({ viewerUrl }) => viewerUrl);
-  return `Generated ${output.guidance.alternatives.length} deployable option(s), ${output.fallbacks.mermaid.length} visual view(s), and ${output.guidance.walkthroughs.length} walkthrough(s) at ${output.detailLevel} detail.${omitted > 0 ? ` ${omitted} optional selection(s) were omitted and are reported in structuredContent.` : ""}${hasViewerUrls ? " Each visual view includes a viewerUrl that opens an interactive hosted diagram viewer; share these links with the user." : ""}`;
+  const viewerUrlCount = output.fallbacks.mermaid.filter(({ viewerUrl }) => viewerUrl).length;
+  const viewerUrlSentence = viewerUrlCount === 0
+    ? ""
+    : viewerUrlCount === output.fallbacks.mermaid.length
+      ? " Each visual view includes a viewerUrl that opens an interactive hosted diagram viewer; share these links with the user."
+      : " Some visual views include a viewerUrl that opens an interactive hosted diagram viewer; share these links with the user. Views without one exceeded the URL size limit — see omissions.optionalDetail.";
+  return `Generated ${output.guidance.alternatives.length} deployable option(s), ${output.fallbacks.mermaid.length} visual view(s), and ${output.guidance.walkthroughs.length} walkthrough(s) at ${output.detailLevel} detail.${omitted > 0 ? ` ${omitted} optional selection(s) were omitted and are reported in structuredContent.` : ""}${viewerUrlSentence}`;
 }
 
 function unique(values: readonly string[]): boolean { return new Set(values).size === values.length; }
