@@ -110,8 +110,6 @@ export const visualGuidanceBaselinesV02: VisualGuidanceBaselineV02[] = [
     expected: expected(["multimodal-rag", "reranking-enhancement", "citation-policy", "operations-baseline"], {
       retrievalPlanIds: ["dense-vector", "bm25", "reciprocal-rank-fusion", "reranker"],
       eligibleFoundationIds: ["multimodal-rag"],
-      indexIds: denseIndexes,
-      retrievalStageIds: ["authorize-query", "normalize-query", "retrieve-candidates", "rerank", "deduplicate", "pack-context"],
       testSliceIds: [...baseSlices, "modality"],
       experimentDecisionIds: ["image-aware", "reranking-enhancement"]
     })

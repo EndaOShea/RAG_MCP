@@ -51,6 +51,7 @@ test("ingestion DAG defines traceable records, deterministic ordering, quality g
 test("retrieval and generation form an authorized request path with concrete defaults and fallbacks", () => {
   const blueprint = designImplementationBlueprint(businessWorkload(), loadKnowledgeBase());
   assert.equal(blueprint.retrieval.stages[0].id, "authorize-query");
+  assert.deepEqual(blueprint.retrieval.stages.map(({ order }) => order), blueprint.retrieval.stages.map((_, index) => index + 1));
   assert.ok(blueprint.retrieval.stages.some(({ id, candidateCount }) => id === "retrieve-candidates" && candidateCount !== undefined));
   assert.ok(blueprint.retrieval.stages.every(({ timeoutMs }) => timeoutMs !== undefined));
   assert.ok(blueprint.authorization.enforcementPoints.some(({ id, policy }) => id === "retriever-filter" && policy.includes("before top-k")));
@@ -59,6 +60,20 @@ test("retrieval and generation form an authorized request path with concrete def
     const contract = blueprint.generation.policies.find((candidate) => candidate.id === id);
     assert.ok(contract?.fallback.length);
   }
+});
+
+test("multimodal foundations expose their lexical and dense fusion path", () => {
+  const blueprint = designImplementationBlueprint({
+    corpus: {
+      documentCount: context(5000),
+      formats: required(["pdf"]),
+      modalities: required(["text", "image"])
+    },
+    security: { aclStrategy: required("none" as const) }
+  }, loadKnowledgeBase());
+
+  assert.ok(blueprint.retrieval.stages.some(({ id }) => id === "fuse-candidates"));
+  assert.deepEqual(blueprint.retrieval.stages.map(({ order }) => order), blueprint.retrieval.stages.map((_, index) => index + 1));
 });
 
 test("operations cover topology, telemetry, backup, reindex, migration, and rollback", () => {

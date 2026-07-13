@@ -304,6 +304,44 @@ test("ingestion_pipeline_guide tool returns processor and retrieval guidance", a
   assert.ok(result.evaluation.some((item) => item.id === "source-freshness"));
 });
 
+test("legacy format guides normalize reviewed file-type aliases", async () => {
+  const tools = captureTools();
+  const processingTool = tools.get("document_processing_guide");
+  const pipelineTool = tools.get("ingestion_pipeline_guide");
+  assert.ok(processingTool);
+  assert.ok(pipelineTool);
+
+  const processing = parseResult(await processingTool.handler({ formats: ["pdf", "xlsx", ".md"] })) as {
+    processors: Array<{ format: string }>;
+  };
+  assert.deepEqual(processing.processors.map(({ format }) => format), ["pdf", "html_markdown", "spreadsheet"]);
+
+  const pipeline = parseResult(await pipelineTool.handler({ formats: ["xlsx"] })) as {
+    processors: Array<{ format: string }>;
+  };
+  assert.deepEqual(pipeline.processors.map(({ format }) => format), ["spreadsheet"]);
+});
+
+test("retrieval improvement tool accepts natural-language symptom descriptions", async () => {
+  const tool = captureTools().get("retrieval_improvement_plan");
+  assert.ok(tool);
+  const result = parseResult(await tool.handler({
+    symptoms: [
+      "answers hallucinate despite relevant sources",
+      "table cells and units are missed",
+      "stale documents are cited after updates",
+      "results occasionally cross tenant boundaries"
+    ]
+  })) as { guides: Array<{ id: string }> };
+
+  assert.deepEqual(result.guides.map(({ id }) => id), [
+    "hallucinations",
+    "tables-not-retrieved",
+    "stale-answers",
+    "permission-leakage"
+  ]);
+});
+
 test("design tool returns complete system selections with recorded derivations", async () => {
   const tool = captureTools().get("design_rag_implementation");
   assert.ok(tool);

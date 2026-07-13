@@ -8,6 +8,7 @@ import type {
   RetrievalMethod,
   VectorDatabase
 } from "../../schemas/knowledge.js";
+import { normalizeVocabularyValues } from "./vocabulary.js";
 
 type Scored<T> = T & {
   score: number;
@@ -206,9 +207,12 @@ export function buildEvaluationPlan(input: EvaluationPlanInput, kb: KnowledgeBas
 }
 
 export function buildIngestionPipelineGuide(input: IngestionPipelineInput, kb: KnowledgeBase) {
-  const formats = normalize(input.formats);
+  const suppliedFormats = normalize(input.formats);
+  const formats = normalizeFileTypes(suppliedFormats, kb);
   const traits = normalize(input.contentTraits);
-  const processors = selectProcessors(kb.documentProcessors, formats);
+  const processors = suppliedFormats.length === 0
+    ? kb.documentProcessors.slice(0, 5)
+    : selectProcessors(kb.documentProcessors, formats);
   const chunking = selectChunking(kb.chunkingStrategies, [...formats, ...traits]);
   const retrieval = selectRetrieval(kb.retrievalMethods, traits);
   const evaluation = buildEvaluationPlan(
@@ -237,9 +241,18 @@ export function buildIngestionPipelineGuide(input: IngestionPipelineInput, kb: K
   };
 }
 
+export function selectDocumentProcessors(kb: KnowledgeBase, formats?: string[]): DocumentProcessor[] {
+  const suppliedFormats = normalize(formats);
+  if (suppliedFormats.length === 0) return kb.documentProcessors;
+  return selectProcessors(kb.documentProcessors, normalizeFileTypes(suppliedFormats, kb));
+}
+
 function selectProcessors(processors: DocumentProcessor[], formats: string[]): DocumentProcessor[] {
-  if (formats.length === 0) return processors.slice(0, 5);
   return processors.filter((processor) => formats.includes(processor.format.toLowerCase()));
+}
+
+function normalizeFileTypes(formats: string[], kb: KnowledgeBase): string[] {
+  return normalizeVocabularyValues(kb, "fileTypes", formats).values;
 }
 
 function selectChunking(strategies: ChunkingStrategy[], terms: string[]): ChunkingStrategy[] {

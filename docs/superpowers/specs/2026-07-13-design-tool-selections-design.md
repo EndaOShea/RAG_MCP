@@ -48,9 +48,11 @@ demand multimodal families.
 
 Two pure exported functions plus supporting types.
 
-`deriveSelectorInputs(workload, composition)` — maps the typed workload (and
-the already-composed architecture, for signals like "hybrid-rag selected") to
-the four selector inputs. Derivation rules, each recorded when applied:
+`deriveSelectorInputs(workload, selectedComponentIds, retrievalPlanIds)` — maps
+the typed workload and already-composed architecture to the four selector
+inputs. Component IDs carry architectural signals, while retrieval-plan IDs
+carry the concrete methods selected by that composition. Derivation rules,
+each recorded when applied:
 
 - **Chunking** (`recommendChunkingConfiguration` input):
   - `formats`, `modalities`: pass-through from corpus (unwrap `{strength,value}`).
@@ -83,7 +85,10 @@ the four selector inputs. Derivation rules, each recorded when applied:
   - `metadataFiltering`: `"required"` when aclStrategy ≠ none or tenancy is
     declared; else `"preferred"`.
   - `hybridSearch`: `"required"` when the composed architecture selected
-    `hybrid-rag`; else `"preferred"`.
+    `hybrid-rag`, or when its retrieval plan combines `bm25`, `dense-vector`,
+    and `reciprocal-rank-fusion`; else `"preferred"`. This keeps multimodal
+    foundations with an explicitly hybrid retrieval plan from receiving a
+    non-hybrid vector-store shortlist.
   - `deploymentRequired`: from operational.deploymentPreference /
     reliability.localOnly (`["local","embedded","server"]` when localOnly);
     omitted when unknown.
@@ -92,8 +97,9 @@ the four selector inputs. Derivation rules, each recorded when applied:
 - **Evaluation** (`buildRagEvaluationPlan` input): the workload itself
   (that selector already accepts the typed workload).
 
-`buildSystemSelections(workload, composition, knowledgeBase)` — calls
-`deriveSelectorInputs`, invokes the four core selectors, and returns:
+`buildSystemSelections(workload, selectedComponentIds, knowledgeBase,
+retrievalPlanIds)` — calls `deriveSelectorInputs`, invokes the four core
+selectors, and returns:
 
 ```
 {
@@ -148,6 +154,9 @@ recommendation: "table content is embedded as serialized text." The focused
   the modality fix — Dedicated Multilingual eligible for en/de + table);
   vectorStore recommendations are non-empty with `hybridSearch: "required"`
   derivation recorded.
+- Regression test: a multimodal composition whose retrieval plan contains
+  BM25, dense vectors, and reciprocal-rank fusion also derives
+  `hybridSearch: "required"`, even without a `hybrid-rag` component ID.
 - Degradation test: a stubbed selector throw yields the design result with
   that selection omitted and named, not an error.
 - Summary test: the design tool's text mentions the selected chunk size and

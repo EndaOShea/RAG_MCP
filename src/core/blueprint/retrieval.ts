@@ -12,13 +12,18 @@ export interface RetrievalBlueprint {
 
 export function generateRetrievalBlueprint(specification: WorkloadSpecification, architecture: CompositionalArchitecturePlan): RetrievalBlueprint {
   const ids = new Set(architecture.selectedComponentIds);
-  const hybrid = ids.has("hybrid-rag");
+  const retrievalIds = new Set(architecture.retrievalPlan.map(({ id }) => id));
+  const hybrid = ids.has("hybrid-rag") ||
+    (retrievalIds.has("bm25") && retrievalIds.has("dense-vector") && retrievalIds.has("reciprocal-rank-fusion"));
   const rerank = ids.has("reranking-enhancement");
   const parentChild = ids.has("parent-child-rag");
   const permissioned = ids.has("permissioned-rag");
   const timeout = knownValue(specification.latency?.timeoutMs);
   const contextTokens = Math.max(2048, Math.min(16000, Math.floor((knownValue(specification.corpus?.maximumDocumentTokens) ?? 12000) / 2)));
-  const provenance = componentProvenance(hybrid ? "hybrid-rag" : selectedFoundation(architecture), "The selected retrieval foundation determines the request path.");
+  const foundationId = selectedFoundation(architecture);
+  const fusionSourceIds = architecture.retrievalPlan.find(({ id }) => id === "reciprocal-rank-fusion")?.sourceComponentIds ?? [];
+  const retrievalSourceId = fusionSourceIds.includes(foundationId) ? foundationId : fusionSourceIds[0] ?? foundationId;
+  const provenance = componentProvenance(retrievalSourceId, "The selected retrieval foundation determines the request path.");
   const stages: RetrievalStage[] = [
     stage("authorize-query", 1, "Resolve tenant, principal groups, policy version, and permitted source scope.", undefined, provenance),
     stage("normalize-query", 2, "Normalize and classify the query without removing security scope.", undefined, policyProvenance("query-normalization", "Stable normalization makes retrieval behavior reproducible.")),
@@ -29,6 +34,9 @@ export function generateRetrievalBlueprint(specification: WorkloadSpecification,
     ...(parentChild ? [stage("expand-context", rerank ? 7 : hybrid ? 6 : 5, "Replace selected child hits with bounded parent sections while preserving child citations.", 8, componentProvenance("parent-child-rag", "The selected context component expands evidence after ranking."))] : []),
     stage("pack-context", parentChild ? (rerank ? 8 : hybrid ? 7 : 6) : (rerank ? 7 : hybrid ? 6 : 5), `Pack evidence up to ${contextTokens} tokens, preserving rank, source diversity, and citation anchors.`, 8, policyProvenance("context-budget-v0.2", "A bounded default leaves room for instructions, query, and answer."))
   ];
+  stages.forEach((item, index) => {
+    item.order = index + 1;
+  });
   if (timeout !== undefined) for (const item of stages) item.timeoutMs = Math.max(25, Math.floor(timeout * 0.7 / stages.length));
 
   const indexes: IndexContract[] = [index("dense-chunks", "Semantic chunk retrieval", ["embedding", "tenantId", "aclSnapshotId", "sourceId", "version"], permissioned), index("source-manifest", "Active source versions, lineage, freshness, and tombstones", ["sourceId", "activeVersion", "contentHash", "deletedAt"], permissioned)];

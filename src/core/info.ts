@@ -40,6 +40,9 @@ export function getRagMcpInfo() {
       { tool: "recommend_ingestion_pipeline", useWhen: "You need ingestion DAG, record contracts, versioned indexes, quality gates, and failure behavior." },
       { tool: "recommend_retrieval_stack", useWhen: "You need a compact selected retrieval-method list with traceable source components." },
       { tool: "build_rag_evaluation_plan", useWhen: "You need explicit release gates, monitors, test slices, experiments, and evaluation cadence." },
+      { tool: "document_processing_guide", useWhen: "You need format-specific parsing and metadata guidance; canonical file-type IDs and reviewed aliases such as xlsx and .md are accepted." },
+      { tool: "retrieval_improvement_plan", useWhen: "You need diagnostics and fixes for canonical symptom IDs or natural-language problem descriptions such as low recall, stale answers, table misses, or permission leakage." },
+      { tool: "ingestion_pipeline_guide", useWhen: "You need the legacy combined processor, chunking, retrieval, and evaluation guide for formats supplied as canonical IDs or reviewed aliases." },
       { tool: "search_rag_knowledge", useWhen: "You need to explore curated concepts before supplying a complete workload." }
     ],
     workloadFields: {

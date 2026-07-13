@@ -4,7 +4,7 @@
 
 **Goal:** `design_rag_implementation` returns a complete system — concrete chunking configuration, embedding-family ranking, vector-store shortlist, and evaluation plan — in a new `result.selections` section, with every workload-derived selector input recorded as an explicit assumption.
 
-**Architecture:** A new pure module `src/core/selections.ts` derives the four selectors' inputs from the typed workload plus the composed architecture (recording each derivation), invokes the existing core selector functions, and returns their results verbatim. The design tool attaches this as `result.selections`; its text summary gains an at-a-glance selections section. A one-line fix in `src/core/embeddings.ts` makes `table` count as text for modality coverage so the inlined embedding ranking is correct for text+table corpora.
+**Architecture:** A new pure module `src/core/selections.ts` derives the four selectors' inputs from the typed workload plus the composed component and retrieval-plan IDs (recording each derivation), invokes the existing core selector functions, and returns their results verbatim. The design tool attaches this as `result.selections`; its text summary gains an at-a-glance selections section. A one-line fix in `src/core/embeddings.ts` makes `table` count as text for modality coverage so the inlined embedding ranking is correct for text+table corpora.
 
 **Tech Stack:** Node 22 (`node:test`), TypeScript ESM, zod 3 (types only — the new module does no schema validation; `result` is not schema-validated at the envelope level).
 
@@ -16,8 +16,15 @@
 - Derivation never throws: absent workload fields produce omitted selector inputs, not errors. Selector exceptions degrade to omitting that selection, named in `result.selections.omissions` — never to failing the design call.
 - Every derived (not passed-through) selector input is recorded as `{ selector, field, value, derivedFrom, rationale }` in `result.selections.derivedInputs`.
 - The four focused selector MCP tools remain registered and unchanged.
-- The internal guidance builder (`src/core/planner/`, `src/core/blueprint/`) must NOT be modified.
+- The original selections work does not feed selector output back into `src/core/planner/` or `src/core/blueprint/`. The later smoke-test correction to retrieval-path construction is a scoped exception: it makes an already-composed BM25 + dense + RRF plan explicit and contiguous without consuming selector output.
 - Commit with the repo-configured git identity; end messages with `Co-Authored-By: Claude Fable 5 <noreply@anthropic.com>`.
+
+## Post-implementation smoke-test correction (2026-07-13)
+
+- Pass `architecture.retrievalPlan.map(({ id }) => id)` into selections in addition to `selectedComponentIds`.
+- Derive `vectorStore.hybridSearch: "required"` from either a `hybrid-rag` component or the concrete combination of `bm25`, `dense-vector`, and `reciprocal-rank-fusion` retrieval IDs. A multimodal foundation can therefore still require a hybrid-capable store.
+- Generate the matching request-time blueprint with lexical and dense retrieval branches plus explicit fusion, then renumber the final stage list to contiguous positive integers.
+- Preserve the defaulted retrieval-ID argument for direct core callers and cover both the selector derivation and request-path ordering with regression tests.
 
 ---
 
@@ -124,9 +131,9 @@ Co-Authored-By: Claude Fable 5 <noreply@anthropic.com>"
 - Consumes: `recommendChunkingConfiguration(input, kb)` from `./chunking.js` (input type `ChunkingRecommendationInput`); `recommendEmbeddingConfiguration(input, kb)` from `./embeddings.js` (input type `EmbeddingConfigurationInput`); `recommendVectorStore(input, kb)` from `./vector-databases.js` (input type `VectorStoreRecommendationInput`); `buildRagEvaluationPlan(workload, kb)` from `./evaluation.js`; types `WorkloadField`, `WorkloadSpecificationInput` from `../../schemas/workload.js`; `KnowledgeBase` from `../../schemas/knowledge.js`.
 - Produces (used by Task 3):
   - `export type DerivedInput = { selector: "chunking" | "embedding" | "vectorStore"; field: string; value: unknown; derivedFrom: string; rationale: string }`
-  - `export function buildSystemSelections(workload: WorkloadSpecificationInput, selectedComponentIds: readonly string[], kb: KnowledgeBase): SystemSelections`
+  - `export function buildSystemSelections(workload: WorkloadSpecificationInput, selectedComponentIds: readonly string[], kb: KnowledgeBase, retrievalPlanIds?: readonly string[]): SystemSelections`
   - `export type SystemSelections = { chunking?: ReturnType<typeof recommendChunkingConfiguration>; embedding?: ReturnType<typeof recommendEmbeddingConfiguration>; vectorStore?: ReturnType<typeof recommendVectorStore>; evaluation?: ReturnType<typeof buildRagEvaluationPlan>; derivedInputs: DerivedInput[]; omissions: string[] }`
-  - Also exported for unit testing: `deriveSelectorInputs(workload, selectedComponentIds): { chunking: ChunkingRecommendationInput; embedding: EmbeddingConfigurationInput; vectorStore: VectorStoreRecommendationInput; derivedInputs: DerivedInput[] }`
+  - Also exported for unit testing: `deriveSelectorInputs(workload, selectedComponentIds, retrievalPlanIds?): { chunking: ChunkingRecommendationInput; embedding: EmbeddingConfigurationInput; vectorStore: VectorStoreRecommendationInput; derivedInputs: DerivedInput[] }`
 
 - [ ] **Step 1: Write the failing tests**
 
@@ -280,7 +287,8 @@ export type SystemSelections = {
 
 export function deriveSelectorInputs(
   workload: WorkloadSpecificationInput,
-  selectedComponentIds: readonly string[]
+  selectedComponentIds: readonly string[],
+  retrievalPlanIds: readonly string[] = []
 ): {
   chunking: ChunkingRecommendationInput;
   embedding: EmbeddingConfigurationInput;
@@ -377,8 +385,11 @@ export function deriveSelectorInputs(
   record("vectorStore", "dimensions", DEFAULT_DIMENSIONS, "assumption", "Typical mid-size embedding dimension; refine after embedding selection.");
   vectorStore.metadataFiltering = (aclStrategy && aclStrategy !== "none") || tenancyModel ? "required" : "preferred";
   record("vectorStore", "metadataFiltering", vectorStore.metadataFiltering, "security.aclStrategy / security.tenancyModel", vectorStore.metadataFiltering === "required" ? "Authorization or tenancy demands filterable metadata." : "No authorization requirement; filtering remains preferred for versioning.");
-  vectorStore.hybridSearch = selectedComponentIds.includes("hybrid-rag") ? "required" : "preferred";
-  record("vectorStore", "hybridSearch", vectorStore.hybridSearch, "composed architecture", vectorStore.hybridSearch === "required" ? "The composed architecture selected the hybrid retrieval foundation." : "Hybrid retrieval was not selected; capability remains preferred.");
+  const retrievalMethods = new Set(retrievalPlanIds);
+  const hybridRetrievalSelected = selectedComponentIds.includes("hybrid-rag") ||
+    (retrievalMethods.has("bm25") && retrievalMethods.has("dense-vector") && retrievalMethods.has("reciprocal-rank-fusion"));
+  vectorStore.hybridSearch = hybridRetrievalSelected ? "required" : "preferred";
+  record("vectorStore", "hybridSearch", vectorStore.hybridSearch, "composed architecture", vectorStore.hybridSearch === "required" ? "The composed retrieval plan combines lexical and dense retrieval, so hybrid-search support is required." : "The retrieval plan does not require combined lexical and dense search; capability remains preferred.");
   if (businessCritical) {
     vectorStore.backupRequired = true;
     record("vectorStore", "backupRequired", true, "operational.businessCritical", "Business-critical workloads require restorable backups.");
@@ -407,9 +418,10 @@ export function deriveSelectorInputs(
 export function buildSystemSelections(
   workload: WorkloadSpecificationInput,
   selectedComponentIds: readonly string[],
-  kb: KnowledgeBase
+  kb: KnowledgeBase,
+  retrievalPlanIds: readonly string[] = []
 ): SystemSelections {
-  const { chunking, embedding, vectorStore, derivedInputs } = deriveSelectorInputs(workload, selectedComponentIds);
+  const { chunking, embedding, vectorStore, derivedInputs } = deriveSelectorInputs(workload, selectedComponentIds, retrievalPlanIds);
   const omissions: string[] = [];
   const attempt = <T>(name: string, run: () => T): T | undefined => {
     try {
@@ -462,7 +474,7 @@ Co-Authored-By: Claude Fable 5 <noreply@anthropic.com>"
 - Test: `test/tools.test.ts` (extend the design-tool tests)
 
 **Interfaces:**
-- Consumes (from Task 2): `buildSystemSelections(workload, selectedComponentIds, kb): SystemSelections` from `../core/selections.js`; `SystemSelections` has optional `chunking.primary.{id,childSizeTokens,parentSizeTokens,overlapTokens}`, `embedding.recommendations[0]?.{id,name,eligible,reasons}`, `vectorStore.recommendations[].{id,name,score}`, `evaluation`, plus `derivedInputs` and `omissions`.
+- Consumes (from Task 2): `buildSystemSelections(workload, selectedComponentIds, kb, retrievalPlanIds?): SystemSelections` from `../core/selections.js`; `SystemSelections` has optional `chunking.primary.{id,childSizeTokens,parentSizeTokens,overlapTokens}`, `embedding.recommendations[0]?.{id,name,eligible,reasons}`, `vectorStore.recommendations[].{id,name,score}`, `evaluation`, plus `derivedInputs` and `omissions`.
 - Produces: `result.selections` on the design tool output; a "## Selected configuration" section in the design summary text.
 
 - [ ] **Step 1: Write the failing tests**
@@ -532,7 +544,7 @@ import { buildSystemSelections } from "../core/selections.js";
       return {
         architecture,
         blueprint: designImplementationBlueprint(workload, kb),
-        selections: buildSystemSelections(workload, architecture.selectedComponentIds, kb)
+        selections: buildSystemSelections(workload, architecture.selectedComponentIds, kb, architecture.retrievalPlan.map(({ id }) => id))
       };
     },
 ```

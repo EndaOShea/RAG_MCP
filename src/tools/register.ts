@@ -3,6 +3,7 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import {
   buildIngestionPipelineGuide,
   compareVectorDatabases,
+  selectDocumentProcessors,
 } from "../core/advisory.js";
 import { loadKnowledgeBase } from "../core/knowledge.js";
 import { searchKnowledge } from "../core/search.js";
@@ -10,6 +11,7 @@ import { jsonResult, structuredResult } from "./common.js";
 import { getRagMcpInfo, renderRagMcpInfoText } from "../core/info.js";
 import { registerV02Tools } from "./register-v02.js";
 import { registerV03Tools } from "./register-v03.js";
+import { selectProblemGuides } from "../core/problem-guides.js";
 
 export function registerTools(server: McpServer): void {
   server.registerTool("rag_mcp_info", {
@@ -82,36 +84,25 @@ export function registerTools(server: McpServer): void {
 
   server.tool(
     "document_processing_guide",
-    "Return parsing and metadata guidance for document formats.",
+    "Return parsing and metadata guidance for canonical document formats or reviewed aliases such as xlsx and .md.",
     {
       formats: z.array(z.string()).optional()
     },
     async ({ formats }) => {
       const kb = loadKnowledgeBase();
-      const wanted = formats?.map((format) => format.toLowerCase());
-      const processors = wanted?.length
-        ? kb.documentProcessors.filter((processor) => wanted.includes(processor.format.toLowerCase()))
-        : kb.documentProcessors;
-      return jsonResult({ processors });
+      return jsonResult({ processors: selectDocumentProcessors(kb, formats) });
     }
   );
 
   server.tool(
     "retrieval_improvement_plan",
-    "Map retrieval symptoms to diagnostics, fixes, tradeoffs, and metrics.",
+    "Map canonical symptom IDs or natural-language problem descriptions to diagnostics, fixes, tradeoffs, and metrics.",
     {
       symptoms: z.array(z.string()).optional()
     },
     async ({ symptoms = [] }) => {
       const kb = loadKnowledgeBase();
-      const terms = symptoms.map((symptom) => symptom.toLowerCase());
-      const guides = terms.length
-        ? kb.problemGuides.filter((guide) => {
-            const haystack = `${guide.id} ${guide.symptom} ${guide.likelyCauses.join(" ")} ${guide.fixes.join(" ")}`.toLowerCase();
-            return terms.some((term) => haystack.includes(term));
-          })
-        : kb.problemGuides;
-      return jsonResult({ guides });
+      return jsonResult({ guides: selectProblemGuides(kb.problemGuides, symptoms) });
     }
   );
 
@@ -126,7 +117,7 @@ export function registerTools(server: McpServer): void {
 
   server.tool(
     "ingestion_pipeline_guide",
-    `Build an ingestion pipeline guide for formats, metadata propagation, chunking, retrieval, and evaluation. ${contentTraitsVocabulary}`,
+    `Build an ingestion pipeline guide for canonical formats or reviewed aliases, metadata propagation, chunking, retrieval, and evaluation. ${contentTraitsVocabulary}`,
     {
       formats: z.array(z.string()).optional(),
       contentTraits: z.array(z.string()).optional()

@@ -216,8 +216,16 @@ export function deriveSelectorInputs(
   record("vectorStore", "dimensions", DEFAULT_DIMENSIONS, "assumption", "Typical mid-size embedding dimension; refine after embedding selection.");
   vectorStore.metadataFiltering = (aclStrategy && aclStrategy !== "none") || (tenancyModel && tenancyModel !== "single-tenant") ? "required" : "preferred";
   record("vectorStore", "metadataFiltering", vectorStore.metadataFiltering, "security.aclStrategy / security.tenancyModel", vectorStore.metadataFiltering === "required" ? "Authorization or tenancy demands filterable metadata." : "No authorization requirement; filtering remains preferred for versioning.");
-  vectorStore.hybridSearch = selectedComponentIds.includes("hybrid-rag") ? "required" : "preferred";
-  record("vectorStore", "hybridSearch", vectorStore.hybridSearch, "composed architecture", vectorStore.hybridSearch === "required" ? "The composed architecture selected the hybrid retrieval foundation." : "Hybrid retrieval was not selected; capability remains preferred.");
+  const retrievalMethods = new Set(retrievalPlanIds);
+  const hybridRetrievalSelected = selectedComponentIds.includes("hybrid-rag") ||
+    (retrievalMethods.has("bm25") && retrievalMethods.has("dense-vector") && retrievalMethods.has("reciprocal-rank-fusion"));
+  vectorStore.hybridSearch = hybridRetrievalSelected ? "required" : "preferred";
+  record(
+    "vectorStore", "hybridSearch", vectorStore.hybridSearch, "composed architecture",
+    vectorStore.hybridSearch === "required"
+      ? "The composed retrieval plan combines lexical and dense retrieval, so hybrid-search support is required."
+      : "The retrieval plan does not require combined lexical and dense search; capability remains preferred."
+  );
   if (businessCritical) {
     vectorStore.backupRequired = true;
     record("vectorStore", "backupRequired", true, "operational.businessCritical", "Business-critical workloads require restorable backups.");

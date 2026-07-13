@@ -389,6 +389,7 @@
               "artifact:search-index-version",
               "artifact:validated-document",
               "index:dense-chunks",
+              "index:lexical-chunks",
               "index:source-manifest",
               "ingestion:receive-source",
               "ingestion:parse-source",
@@ -407,6 +408,7 @@
               "retrieval:normalize-query",
               "component:multimodal-rag",
               "retrieval:retrieve-candidates",
+              "retrieval:fuse-candidates",
               "component:reranking-enhancement",
               "retrieval:rerank",
               "retrieval:deduplicate",
@@ -468,6 +470,8 @@
               "edge:feeds:artifact:validated-document:ingestion:derive-content",
               "edge:feeds:index:dense-chunks:ingestion:publish-version",
               "edge:feeds:index:dense-chunks:retrieval:retrieve-candidates",
+              "edge:feeds:index:lexical-chunks:ingestion:publish-version",
+              "edge:feeds:index:lexical-chunks:retrieval:retrieve-candidates",
               "edge:feeds:index:source-manifest:ingestion:publish-version",
               "edge:feeds:ingestion:receive-source:record:source-record",
               "edge:requires:ingestion:receive-source:ingestion:extract-document",
@@ -479,6 +483,7 @@
               "edge:requires:ingestion:quality-gate:ingestion:derive-content",
               "edge:feeds:ingestion:publish-version:artifact:active-index-version",
               "edge:invalidates:policy:ingestion:deletion-tombstones:index:dense-chunks",
+              "edge:invalidates:policy:ingestion:deletion-tombstones:index:lexical-chunks",
               "edge:invalidates:policy:ingestion:deletion-tombstones:index:source-manifest",
               "edge:enforces:policy:ingestion:deletion-tombstones:ingestion:publish-version",
               "edge:invalidates:policy:ingestion:deletion-tombstones:service:response-cache",
@@ -494,15 +499,18 @@
               "edge:requires:ingestion:extract-document:ingestion:quality-gate",
               "edge:feeds:ingestion:write-indexes:artifact:search-index-version",
               "edge:publishes-to:ingestion:write-indexes:index:dense-chunks",
+              "edge:publishes-to:ingestion:write-indexes:index:lexical-chunks",
               "edge:publishes-to:ingestion:write-indexes:index:source-manifest",
               "edge:requires:ingestion:write-indexes:ingestion:publish-version",
               "edge:feeds:retrieval:normalize-query:retrieval:retrieve-candidates",
               "edge:requires:component:multimodal-rag:index:dense-chunks",
+              "edge:requires:component:multimodal-rag:index:lexical-chunks",
               "edge:requires:component:multimodal-rag:index:source-manifest",
               "edge:requires:component:multimodal-rag:retrieval:retrieve-candidates",
-              "edge:feeds:retrieval:retrieve-candidates:retrieval:rerank",
+              "edge:feeds:retrieval:retrieve-candidates:retrieval:fuse-candidates",
               "edge:fallback-to:retrieval:retrieve-candidates:outcome:abstention",
               "edge:fallback-to:retrieval:retrieve-candidates:outcome:approved-fallback",
+              "edge:feeds:retrieval:fuse-candidates:retrieval:rerank",
               "edge:requires:component:reranking-enhancement:retrieval:rerank",
               "edge:feeds:retrieval:rerank:retrieval:deduplicate",
               "edge:fallback-to:retrieval:rerank:outcome:approved-fallback",
@@ -520,7 +528,7 @@
               "edge:enforces:policy:generation:structured-tools:policy:generation:grounded-answer",
               "edge:enforces:policy:retrieval:context-budget:retrieval:pack-context",
               "edge:enforces:policy:retrieval:deduplication:retrieval:deduplicate",
-              "edge:enforces:policy:retrieval:fusion:retrieval:retrieve-candidates",
+              "edge:enforces:policy:retrieval:fusion:retrieval:fuse-candidates",
               "edge:enforces:policy:generation:abstention:outcome:abstention",
               "edge:enforces:policy:generation:source-conflict:policy:generation:grounded-answer",
               "edge:feeds:outcome:request-received:retrieval:authorize-query",
@@ -530,11 +538,13 @@
               "edge:enforces:policy:authorization:query-scope:service:response-cache",
               "edge:enforces:policy:authorization:query-scope:observability:request-path",
               "edge:filters:policy:authorization:retriever-filter:retrieval:retrieve-candidates",
+              "edge:enforces:policy:authorization:retriever-filter:retrieval:fuse-candidates",
               "edge:enforces:policy:authorization:retriever-filter:retrieval:rerank",
               "edge:enforces:policy:authorization:retriever-filter:retrieval:deduplicate",
               "edge:enforces:policy:authorization:retriever-filter:retrieval:pack-context",
               "edge:invalidates:policy:freshness:cache-invalidation:service:response-cache",
               "edge:enforces:policy:freshness:version-publication:index:dense-chunks",
+              "edge:enforces:policy:freshness:version-publication:index:lexical-chunks",
               "edge:enforces:policy:freshness:version-publication:index:source-manifest",
               "edge:invalidates:policy:freshness:version-publication:artifact:superseded-index-version",
               "edge:feeds:service:source-store:service:ingestion-queue",
@@ -545,6 +555,7 @@
               "edge:enforces:policy:caching:cache-key:service:response-cache",
               "edge:feeds:service:ingestion-queue:service:ingestion-workers",
               "edge:publishes-to:service:ingestion-workers:index:dense-chunks",
+              "edge:publishes-to:service:ingestion-workers:index:lexical-chunks",
               "edge:publishes-to:service:ingestion-workers:index:source-manifest",
               "edge:requires:component:operations-baseline:observability:request-path",
               "edge:requires:component:operations-baseline:lifecycle:backup-restore",
@@ -567,6 +578,7 @@
               "edge:invalidates:lifecycle:configuration-rollback:service:response-cache",
               "edge:observes:lifecycle:migration:service:query-api",
               "edge:publishes-to:lifecycle:reindex:index:dense-chunks",
+              "edge:publishes-to:lifecycle:reindex:index:lexical-chunks",
               "edge:publishes-to:lifecycle:reindex:index:source-manifest"
             ],
             "groupIds": [
@@ -609,6 +621,7 @@
               "artifact:search-index-version",
               "artifact:validated-document",
               "index:dense-chunks",
+              "index:lexical-chunks",
               "index:source-manifest",
               "ingestion:receive-source",
               "ingestion:parse-source",
@@ -642,6 +655,7 @@
               "edge:feeds:artifact:validated-document:ingestion:chunk-content",
               "edge:feeds:artifact:validated-document:ingestion:derive-content",
               "edge:feeds:index:dense-chunks:ingestion:publish-version",
+              "edge:feeds:index:lexical-chunks:ingestion:publish-version",
               "edge:feeds:index:source-manifest:ingestion:publish-version",
               "edge:feeds:ingestion:receive-source:record:source-record",
               "edge:requires:ingestion:receive-source:ingestion:extract-document",
@@ -653,6 +667,7 @@
               "edge:requires:ingestion:quality-gate:ingestion:derive-content",
               "edge:feeds:ingestion:publish-version:artifact:active-index-version",
               "edge:invalidates:policy:ingestion:deletion-tombstones:index:dense-chunks",
+              "edge:invalidates:policy:ingestion:deletion-tombstones:index:lexical-chunks",
               "edge:invalidates:policy:ingestion:deletion-tombstones:index:source-manifest",
               "edge:enforces:policy:ingestion:deletion-tombstones:ingestion:publish-version",
               "edge:enforces:policy:ingestion:failed-documents:ingestion:quality-gate",
@@ -666,12 +681,15 @@
               "edge:requires:ingestion:extract-document:ingestion:quality-gate",
               "edge:feeds:ingestion:write-indexes:artifact:search-index-version",
               "edge:publishes-to:ingestion:write-indexes:index:dense-chunks",
+              "edge:publishes-to:ingestion:write-indexes:index:lexical-chunks",
               "edge:publishes-to:ingestion:write-indexes:index:source-manifest",
               "edge:requires:ingestion:write-indexes:ingestion:publish-version",
               "edge:enforces:policy:freshness:version-publication:index:dense-chunks",
+              "edge:enforces:policy:freshness:version-publication:index:lexical-chunks",
               "edge:enforces:policy:freshness:version-publication:index:source-manifest",
               "edge:feeds:service:ingestion-queue:service:ingestion-workers",
               "edge:publishes-to:service:ingestion-workers:index:dense-chunks",
+              "edge:publishes-to:service:ingestion-workers:index:lexical-chunks",
               "edge:publishes-to:service:ingestion-workers:index:source-manifest",
               "edge:observes:observability:ingestion-freshness:ingestion:publish-version",
               "edge:observes:observability:ingestion-freshness:service:ingestion-workers"
@@ -687,7 +705,7 @@
               {
                 "sourceType": "policy-default",
                 "sourceId": "ingestion-view-v0.1",
-                "rationale": "The blueprint declares 7 ordered ingestion stages and 2 indexes."
+                "rationale": "The blueprint declares 7 ordered ingestion stages and 3 indexes."
               }
             ]
           },
@@ -705,10 +723,12 @@
             ],
             "nodeIds": [
               "index:dense-chunks",
+              "index:lexical-chunks",
               "policy:ingestion:failed-documents",
               "retrieval:normalize-query",
               "component:multimodal-rag",
               "retrieval:retrieve-candidates",
+              "retrieval:fuse-candidates",
               "component:reranking-enhancement",
               "retrieval:rerank",
               "retrieval:deduplicate",
@@ -744,13 +764,16 @@
             ],
             "edgeIds": [
               "edge:feeds:index:dense-chunks:retrieval:retrieve-candidates",
+              "edge:feeds:index:lexical-chunks:retrieval:retrieve-candidates",
               "edge:fallback-to:policy:ingestion:failed-documents:outcome:typed-failure",
               "edge:feeds:retrieval:normalize-query:retrieval:retrieve-candidates",
               "edge:requires:component:multimodal-rag:index:dense-chunks",
+              "edge:requires:component:multimodal-rag:index:lexical-chunks",
               "edge:requires:component:multimodal-rag:retrieval:retrieve-candidates",
-              "edge:feeds:retrieval:retrieve-candidates:retrieval:rerank",
+              "edge:feeds:retrieval:retrieve-candidates:retrieval:fuse-candidates",
               "edge:fallback-to:retrieval:retrieve-candidates:outcome:abstention",
               "edge:fallback-to:retrieval:retrieve-candidates:outcome:approved-fallback",
+              "edge:feeds:retrieval:fuse-candidates:retrieval:rerank",
               "edge:requires:component:reranking-enhancement:retrieval:rerank",
               "edge:feeds:retrieval:rerank:retrieval:deduplicate",
               "edge:fallback-to:retrieval:rerank:outcome:approved-fallback",
@@ -768,7 +791,7 @@
               "edge:enforces:policy:generation:structured-tools:policy:generation:grounded-answer",
               "edge:enforces:policy:retrieval:context-budget:retrieval:pack-context",
               "edge:enforces:policy:retrieval:deduplication:retrieval:deduplicate",
-              "edge:enforces:policy:retrieval:fusion:retrieval:retrieve-candidates",
+              "edge:enforces:policy:retrieval:fusion:retrieval:fuse-candidates",
               "edge:enforces:policy:generation:abstention:outcome:abstention",
               "edge:enforces:policy:generation:source-conflict:policy:generation:grounded-answer",
               "edge:feeds:outcome:request-received:retrieval:authorize-query",
@@ -778,6 +801,7 @@
               "edge:enforces:policy:authorization:query-scope:service:response-cache",
               "edge:enforces:policy:authorization:query-scope:observability:request-path",
               "edge:filters:policy:authorization:retriever-filter:retrieval:retrieve-candidates",
+              "edge:enforces:policy:authorization:retriever-filter:retrieval:fuse-candidates",
               "edge:enforces:policy:authorization:retriever-filter:retrieval:rerank",
               "edge:enforces:policy:authorization:retriever-filter:retrieval:deduplicate",
               "edge:enforces:policy:authorization:retriever-filter:retrieval:pack-context",
@@ -803,7 +827,7 @@
               {
                 "sourceType": "policy-default",
                 "sourceId": "query-view-v0.1",
-                "rationale": "The request path contains 6 ordered retrieval stages."
+                "rationale": "The request path contains 7 ordered retrieval stages."
               }
             ]
           },
@@ -821,6 +845,7 @@
             ],
             "nodeIds": [
               "index:dense-chunks",
+              "index:lexical-chunks",
               "index:source-manifest",
               "ingestion:receive-source",
               "ingestion:quality-gate",
@@ -857,10 +882,12 @@
             ],
             "edgeIds": [
               "edge:feeds:index:dense-chunks:ingestion:publish-version",
+              "edge:feeds:index:lexical-chunks:ingestion:publish-version",
               "edge:feeds:index:source-manifest:ingestion:publish-version",
               "edge:requires:ingestion:receive-source:ingestion:extract-document",
               "edge:requires:ingestion:quality-gate:ingestion:derive-content",
               "edge:invalidates:policy:ingestion:deletion-tombstones:index:dense-chunks",
+              "edge:invalidates:policy:ingestion:deletion-tombstones:index:lexical-chunks",
               "edge:invalidates:policy:ingestion:deletion-tombstones:index:source-manifest",
               "edge:enforces:policy:ingestion:deletion-tombstones:ingestion:publish-version",
               "edge:invalidates:policy:ingestion:deletion-tombstones:service:response-cache",
@@ -869,14 +896,17 @@
               "edge:requires:ingestion:derive-content:ingestion:attach-acl",
               "edge:requires:ingestion:extract-document:ingestion:quality-gate",
               "edge:publishes-to:ingestion:write-indexes:index:dense-chunks",
+              "edge:publishes-to:ingestion:write-indexes:index:lexical-chunks",
               "edge:publishes-to:ingestion:write-indexes:index:source-manifest",
               "edge:requires:ingestion:write-indexes:ingestion:publish-version",
               "edge:requires:component:multimodal-rag:index:dense-chunks",
+              "edge:requires:component:multimodal-rag:index:lexical-chunks",
               "edge:requires:component:multimodal-rag:index:source-manifest",
               "edge:enforces:policy:authorization:query-scope:service:response-cache",
               "edge:enforces:policy:authorization:query-scope:observability:request-path",
               "edge:invalidates:policy:freshness:cache-invalidation:service:response-cache",
               "edge:enforces:policy:freshness:version-publication:index:dense-chunks",
+              "edge:enforces:policy:freshness:version-publication:index:lexical-chunks",
               "edge:enforces:policy:freshness:version-publication:index:source-manifest",
               "edge:feeds:service:source-store:service:ingestion-queue",
               "edge:requires:service:query-api:service:retrieval-indexes",
@@ -886,6 +916,7 @@
               "edge:enforces:policy:caching:cache-key:service:response-cache",
               "edge:feeds:service:ingestion-queue:service:ingestion-workers",
               "edge:publishes-to:service:ingestion-workers:index:dense-chunks",
+              "edge:publishes-to:service:ingestion-workers:index:lexical-chunks",
               "edge:publishes-to:service:ingestion-workers:index:source-manifest",
               "edge:observes:observability:authorization:service:policy-enforcer",
               "edge:observes:observability:availability:service:retrieval-indexes",
@@ -900,6 +931,7 @@
               "edge:invalidates:lifecycle:configuration-rollback:service:response-cache",
               "edge:observes:lifecycle:migration:service:query-api",
               "edge:publishes-to:lifecycle:reindex:index:dense-chunks",
+              "edge:publishes-to:lifecycle:reindex:index:lexical-chunks",
               "edge:publishes-to:lifecycle:reindex:index:source-manifest"
             ],
             "groupIds": [
@@ -932,6 +964,7 @@
             ],
             "nodeIds": [
               "index:dense-chunks",
+              "index:lexical-chunks",
               "index:source-manifest",
               "ingestion:publish-version",
               "policy:ingestion:deletion-tombstones",
@@ -951,20 +984,25 @@
             ],
             "edgeIds": [
               "edge:feeds:index:dense-chunks:ingestion:publish-version",
+              "edge:feeds:index:lexical-chunks:ingestion:publish-version",
               "edge:feeds:index:source-manifest:ingestion:publish-version",
               "edge:invalidates:policy:ingestion:deletion-tombstones:index:dense-chunks",
+              "edge:invalidates:policy:ingestion:deletion-tombstones:index:lexical-chunks",
               "edge:invalidates:policy:ingestion:deletion-tombstones:index:source-manifest",
               "edge:enforces:policy:ingestion:deletion-tombstones:ingestion:publish-version",
               "edge:invalidates:policy:ingestion:deletion-tombstones:service:response-cache",
               "edge:publishes-to:ingestion:write-indexes:index:dense-chunks",
+              "edge:publishes-to:ingestion:write-indexes:index:lexical-chunks",
               "edge:publishes-to:ingestion:write-indexes:index:source-manifest",
               "edge:requires:ingestion:write-indexes:ingestion:publish-version",
               "edge:invalidates:policy:freshness:cache-invalidation:service:response-cache",
               "edge:enforces:policy:freshness:version-publication:index:dense-chunks",
+              "edge:enforces:policy:freshness:version-publication:index:lexical-chunks",
               "edge:enforces:policy:freshness:version-publication:index:source-manifest",
               "edge:invalidates:policy:freshness:version-publication:artifact:superseded-index-version",
               "edge:requires:service:query-api:service:response-cache",
               "edge:publishes-to:service:ingestion-workers:index:dense-chunks",
+              "edge:publishes-to:service:ingestion-workers:index:lexical-chunks",
               "edge:publishes-to:service:ingestion-workers:index:source-manifest",
               "edge:requires:component:operations-baseline:lifecycle:backup-restore",
               "edge:requires:component:operations-baseline:lifecycle:configuration-rollback",
@@ -974,6 +1012,7 @@
               "edge:invalidates:lifecycle:configuration-rollback:service:response-cache",
               "edge:observes:lifecycle:migration:service:query-api",
               "edge:publishes-to:lifecycle:reindex:index:dense-chunks",
+              "edge:publishes-to:lifecycle:reindex:index:lexical-chunks",
               "edge:publishes-to:lifecycle:reindex:index:source-manifest"
             ],
             "groupIds": [
@@ -1288,6 +1327,42 @@
               "recordType": "chunk-record",
               "fields": [
                 "embedding",
+                "tenantId",
+                "aclSnapshotId",
+                "sourceId",
+                "version"
+              ],
+              "partitioning": "Shard by stable source hash and isolate environments.",
+              "filteringOrder": [
+                "tenant boundary",
+                "ACL policy/version",
+                "active source version",
+                "content filters",
+                "similarity/rank"
+              ]
+            },
+            "properties": [],
+            "provenance": [
+              {
+                "sourceType": "policy-default",
+                "sourceId": "index-layout-v0.2",
+                "rationale": "The layout supports authorization, versioning, and deterministic retrieval."
+              }
+            ]
+          },
+          {
+            "id": "index:lexical-chunks",
+            "sourceId": "lexical-chunks",
+            "label": "Exact term and identifier retrieval",
+            "kind": "index",
+            "lane": "ingestion",
+            "disposition": "required",
+            "summary": "Exact term and identifier retrieval",
+            "reason": "The layout supports authorization, versioning, and deterministic retrieval.",
+            "configuration": {
+              "recordType": "chunk-record",
+              "fields": [
+                "text",
                 "tenantId",
                 "aclSnapshotId",
                 "sourceId",
@@ -1762,14 +1837,36 @@
           {
             "id": "retrieval:retrieve-candidates",
             "sourceId": "retrieve-candidates",
-            "label": "Retrieve 80 candidates from the selected foundation with ACL filters.",
+            "label": "Retrieve 60 dense and 60 lexical candidates with identical ACL filters.",
             "kind": "retriever",
             "lane": "query",
             "disposition": "required",
-            "summary": "Retrieve 80 candidates from the selected foundation with ACL filters.",
+            "summary": "Retrieve 60 dense and 60 lexical candidates with identical ACL filters.",
             "reason": "The selected retrieval foundation determines the request path.",
             "configuration": {
               "order": 3,
+              "candidateCount": 120
+            },
+            "properties": [],
+            "provenance": [
+              {
+                "sourceType": "knowledge-entry",
+                "sourceId": "multimodal-rag",
+                "rationale": "The selected retrieval foundation determines the request path."
+              }
+            ]
+          },
+          {
+            "id": "retrieval:fuse-candidates",
+            "sourceId": "fuse-candidates",
+            "label": "Fuse dense and lexical ranks with reciprocal rank fusion (RRF k=60).",
+            "kind": "fusion",
+            "lane": "query",
+            "disposition": "required",
+            "summary": "Fuse dense and lexical ranks with reciprocal rank fusion (RRF k=60).",
+            "reason": "The selected retrieval foundation determines the request path.",
+            "configuration": {
+              "order": 4,
               "candidateCount": 80
             },
             "properties": [],
@@ -1816,7 +1913,7 @@
             "summary": "Rerank the best 50 fused candidates and retain 12.",
             "reason": "The selected reranking component requires a bounded precision stage.",
             "configuration": {
-              "order": 4,
+              "order": 5,
               "candidateCount": 50
             },
             "properties": [],
@@ -2053,14 +2150,14 @@
           {
             "id": "policy:retrieval:fusion",
             "sourceId": "fusion",
-            "label": "No cross-retriever fusion; retain calibrated foundation scores.",
+            "label": "Reciprocal rank fusion with k=60 over independently ranked dense and lexical lists.",
             "kind": "policy-enforcer",
             "lane": "query",
-            "disposition": "recommended-default",
-            "summary": "No cross-retriever fusion; retain calibrated foundation scores.",
+            "disposition": "required",
+            "summary": "Reciprocal rank fusion with k=60 over independently ranked dense and lexical lists.",
             "reason": "The selected retrieval foundation determines the request path.",
             "configuration": {
-              "policy": "No cross-retriever fusion; retain calibrated foundation scores.",
+              "policy": "Reciprocal rank fusion with k=60 over independently ranked dense and lexical lists.",
               "fallback": "If one retriever fails, continue only when authorization filters were applied and label the response degraded."
             },
             "properties": [],
@@ -3753,7 +3850,45 @@
             "relationship": "feeds",
             "label": "Feeds",
             "disposition": "required",
-            "summary": "Semantic chunk retrieval feeds Retrieve 80 candidates from the selected foundation with ACL filters..",
+            "summary": "Semantic chunk retrieval feeds Retrieve 60 dense and 60 lexical candidates with identical ACL filters..",
+            "reason": "The layout supports authorization, versioning, and deterministic retrieval.",
+            "configuration": {},
+            "properties": [],
+            "provenance": [
+              {
+                "sourceType": "policy-default",
+                "sourceId": "index-layout-v0.2",
+                "rationale": "The layout supports authorization, versioning, and deterministic retrieval."
+              }
+            ]
+          },
+          {
+            "id": "edge:feeds:index:lexical-chunks:ingestion:publish-version",
+            "from": "index:lexical-chunks",
+            "to": "ingestion:publish-version",
+            "relationship": "feeds",
+            "label": "Feeds",
+            "disposition": "required",
+            "summary": "Exact term and identifier retrieval feeds Atomically publish index version.",
+            "reason": "The layout supports authorization, versioning, and deterministic retrieval.",
+            "configuration": {},
+            "properties": [],
+            "provenance": [
+              {
+                "sourceType": "policy-default",
+                "sourceId": "index-layout-v0.2",
+                "rationale": "The layout supports authorization, versioning, and deterministic retrieval."
+              }
+            ]
+          },
+          {
+            "id": "edge:feeds:index:lexical-chunks:retrieval:retrieve-candidates",
+            "from": "index:lexical-chunks",
+            "to": "retrieval:retrieve-candidates",
+            "relationship": "feeds",
+            "label": "Feeds",
+            "disposition": "required",
+            "summary": "Exact term and identifier retrieval feeds Retrieve 60 dense and 60 lexical candidates with identical ACL filters..",
             "reason": "The layout supports authorization, versioning, and deterministic retrieval.",
             "configuration": {},
             "properties": [],
@@ -3963,6 +4098,25 @@
             "label": "Invalidates",
             "disposition": "required",
             "summary": "Deletion Tombstones invalidates Semantic chunk retrieval.",
+            "reason": "Canonical records preserve stable identity, versions, and source lineage.",
+            "configuration": {},
+            "properties": [],
+            "provenance": [
+              {
+                "sourceType": "policy-default",
+                "sourceId": "blueprint-record-contract-v0.2",
+                "rationale": "Canonical records preserve stable identity, versions, and source lineage."
+              }
+            ]
+          },
+          {
+            "id": "edge:invalidates:policy:ingestion:deletion-tombstones:index:lexical-chunks",
+            "from": "policy:ingestion:deletion-tombstones",
+            "to": "index:lexical-chunks",
+            "relationship": "invalidates",
+            "label": "Invalidates",
+            "disposition": "required",
+            "summary": "Deletion Tombstones invalidates Exact term and identifier retrieval.",
             "reason": "Canonical records preserve stable identity, versions, and source lineage.",
             "configuration": {},
             "properties": [],
@@ -4263,6 +4417,25 @@
             ]
           },
           {
+            "id": "edge:publishes-to:ingestion:write-indexes:index:lexical-chunks",
+            "from": "ingestion:write-indexes",
+            "to": "index:lexical-chunks",
+            "relationship": "publishes-to",
+            "label": "Publishes To",
+            "disposition": "required",
+            "summary": "Write versioned indexes publishes to Exact term and identifier retrieval.",
+            "reason": "The layout supports authorization, versioning, and deterministic retrieval.",
+            "configuration": {},
+            "properties": [],
+            "provenance": [
+              {
+                "sourceType": "policy-default",
+                "sourceId": "index-layout-v0.2",
+                "rationale": "The layout supports authorization, versioning, and deterministic retrieval."
+              }
+            ]
+          },
+          {
             "id": "edge:publishes-to:ingestion:write-indexes:index:source-manifest",
             "from": "ingestion:write-indexes",
             "to": "index:source-manifest",
@@ -4307,7 +4480,7 @@
             "relationship": "feeds",
             "label": "Feeds",
             "disposition": "required",
-            "summary": "Normalize and classify the query without removing security scope. feeds Retrieve 80 candidates from the selected foundation with ACL filters..",
+            "summary": "Normalize and classify the query without removing security scope. feeds Retrieve 60 dense and 60 lexical candidates with identical ACL filters..",
             "reason": "The selected retrieval foundation determines the request path.",
             "configuration": {},
             "properties": [],
@@ -4339,6 +4512,25 @@
             ]
           },
           {
+            "id": "edge:requires:component:multimodal-rag:index:lexical-chunks",
+            "from": "component:multimodal-rag",
+            "to": "index:lexical-chunks",
+            "relationship": "requires",
+            "label": "Requires",
+            "disposition": "recommended-default",
+            "summary": "Multimodal Retrieval Foundation requires Exact term and identifier retrieval.",
+            "reason": "The multimodal-rag recommendation is implemented at index:lexical-chunks.",
+            "configuration": {},
+            "properties": [],
+            "provenance": [
+              {
+                "sourceType": "knowledge-entry",
+                "sourceId": "multimodal-rag",
+                "rationale": "The multimodal-rag recommendation is implemented at index:lexical-chunks."
+              }
+            ]
+          },
+          {
             "id": "edge:requires:component:multimodal-rag:index:source-manifest",
             "from": "component:multimodal-rag",
             "to": "index:source-manifest",
@@ -4364,7 +4556,7 @@
             "relationship": "requires",
             "label": "Requires",
             "disposition": "recommended-default",
-            "summary": "Multimodal Retrieval Foundation requires Retrieve 80 candidates from the selected foundation with ACL filters..",
+            "summary": "Multimodal Retrieval Foundation requires Retrieve 60 dense and 60 lexical candidates with identical ACL filters..",
             "reason": "The multimodal-rag recommendation is implemented at retrieval:retrieve-candidates.",
             "configuration": {},
             "properties": [],
@@ -4377,21 +4569,21 @@
             ]
           },
           {
-            "id": "edge:feeds:retrieval:retrieve-candidates:retrieval:rerank",
+            "id": "edge:feeds:retrieval:retrieve-candidates:retrieval:fuse-candidates",
             "from": "retrieval:retrieve-candidates",
-            "to": "retrieval:rerank",
+            "to": "retrieval:fuse-candidates",
             "relationship": "feeds",
             "label": "Feeds",
             "disposition": "required",
-            "summary": "Retrieve 80 candidates from the selected foundation with ACL filters. feeds Rerank the best 50 fused candidates and retain 12..",
-            "reason": "The selected reranking component requires a bounded precision stage.",
+            "summary": "Retrieve 60 dense and 60 lexical candidates with identical ACL filters. feeds Fuse dense and lexical ranks with reciprocal rank fusion (RRF k=60)..",
+            "reason": "The selected retrieval foundation determines the request path.",
             "configuration": {},
             "properties": [],
             "provenance": [
               {
                 "sourceType": "knowledge-entry",
-                "sourceId": "reranking-enhancement",
-                "rationale": "The selected reranking component requires a bounded precision stage."
+                "sourceId": "multimodal-rag",
+                "rationale": "The selected retrieval foundation determines the request path."
               }
             ]
           },
@@ -4402,7 +4594,7 @@
             "relationship": "fallback-to",
             "label": "Fallback To",
             "disposition": "required",
-            "summary": "Retrieve 80 candidates from the selected foundation with ACL filters. fallback to Explicit abstention.",
+            "summary": "Retrieve 60 dense and 60 lexical candidates with identical ACL filters. fallback to Explicit abstention.",
             "reason": "Explicit empty and low-confidence handling reduces unsupported answers.",
             "configuration": {
               "condition": "Authorized retrieval is empty"
@@ -4424,7 +4616,7 @@
             "relationship": "fallback-to",
             "label": "Fallback To",
             "disposition": "recommended-default",
-            "summary": "Retrieve 80 candidates from the selected foundation with ACL filters. fallback to Approved degraded fallback.",
+            "summary": "Retrieve 60 dense and 60 lexical candidates with identical ACL filters. fallback to Approved degraded fallback.",
             "reason": "The selected retrieval foundation determines the request path.",
             "configuration": {
               "condition": "One authorized retriever times out and the remaining path is explicitly approved"
@@ -4436,6 +4628,25 @@
                 "sourceType": "knowledge-entry",
                 "sourceId": "multimodal-rag",
                 "rationale": "The selected retrieval foundation determines the request path."
+              }
+            ]
+          },
+          {
+            "id": "edge:feeds:retrieval:fuse-candidates:retrieval:rerank",
+            "from": "retrieval:fuse-candidates",
+            "to": "retrieval:rerank",
+            "relationship": "feeds",
+            "label": "Feeds",
+            "disposition": "required",
+            "summary": "Fuse dense and lexical ranks with reciprocal rank fusion (RRF k=60). feeds Rerank the best 50 fused candidates and retain 12..",
+            "reason": "The selected reranking component requires a bounded precision stage.",
+            "configuration": {},
+            "properties": [],
+            "provenance": [
+              {
+                "sourceType": "knowledge-entry",
+                "sourceId": "reranking-enhancement",
+                "rationale": "The selected reranking component requires a bounded precision stage."
               }
             ]
           },
@@ -4775,13 +4986,13 @@
             ]
           },
           {
-            "id": "edge:enforces:policy:retrieval:fusion:retrieval:retrieve-candidates",
+            "id": "edge:enforces:policy:retrieval:fusion:retrieval:fuse-candidates",
             "from": "policy:retrieval:fusion",
-            "to": "retrieval:retrieve-candidates",
+            "to": "retrieval:fuse-candidates",
             "relationship": "enforces",
             "label": "Enforces",
-            "disposition": "recommended-default",
-            "summary": "No cross-retriever fusion; retain calibrated foundation scores. enforces Retrieve 80 candidates from the selected foundation with ACL filters..",
+            "disposition": "required",
+            "summary": "Reciprocal rank fusion with k=60 over independently ranked dense and lexical lists. enforces Fuse dense and lexical ranks with reciprocal rank fusion (RRF k=60)..",
             "reason": "The selected retrieval foundation determines the request path.",
             "configuration": {},
             "properties": [],
@@ -4955,7 +5166,26 @@
             "relationship": "filters",
             "label": "Filters",
             "disposition": "required",
-            "summary": "Apply tenant and ACL predicates inside every retriever before top-k selection. filters Retrieve 80 candidates from the selected foundation with ACL filters..",
+            "summary": "Apply tenant and ACL predicates inside every retriever before top-k selection. filters Retrieve 60 dense and 60 lexical candidates with identical ACL filters..",
+            "reason": "Post-filtering can leak rankings and reduce recall.",
+            "configuration": {},
+            "properties": [],
+            "provenance": [
+              {
+                "sourceType": "policy-default",
+                "sourceId": "retrieval-authorization",
+                "rationale": "Post-filtering can leak rankings and reduce recall."
+              }
+            ]
+          },
+          {
+            "id": "edge:enforces:policy:authorization:retriever-filter:retrieval:fuse-candidates",
+            "from": "policy:authorization:retriever-filter",
+            "to": "retrieval:fuse-candidates",
+            "relationship": "enforces",
+            "label": "Enforces",
+            "disposition": "required",
+            "summary": "Apply tenant and ACL predicates inside every retriever before top-k selection. enforces Fuse dense and lexical ranks with reciprocal rank fusion (RRF k=60)..",
             "reason": "Post-filtering can leak rankings and reduce recall.",
             "configuration": {},
             "properties": [],
@@ -5051,6 +5281,25 @@
             "label": "Enforces",
             "disposition": "required",
             "summary": "Query only the active immutable index manifest and publish new versions atomically. enforces Semantic chunk retrieval.",
+            "reason": "Atomic manifests prevent mixed source versions.",
+            "configuration": {},
+            "properties": [],
+            "provenance": [
+              {
+                "sourceType": "policy-default",
+                "sourceId": "atomic-index-publication",
+                "rationale": "Atomic manifests prevent mixed source versions."
+              }
+            ]
+          },
+          {
+            "id": "edge:enforces:policy:freshness:version-publication:index:lexical-chunks",
+            "from": "policy:freshness:version-publication",
+            "to": "index:lexical-chunks",
+            "relationship": "enforces",
+            "label": "Enforces",
+            "disposition": "required",
+            "summary": "Query only the active immutable index manifest and publish new versions atomically. enforces Exact term and identifier retrieval.",
             "reason": "Atomic manifests prevent mixed source versions.",
             "configuration": {},
             "properties": [],
@@ -5241,6 +5490,25 @@
             "label": "Publishes To",
             "disposition": "required",
             "summary": "Extract, validate, derive, embed, and publish records. publishes to Semantic chunk retrieval.",
+            "reason": "The service is part of the minimum operable lifecycle.",
+            "configuration": {},
+            "properties": [],
+            "provenance": [
+              {
+                "sourceType": "policy-default",
+                "sourceId": "deployment-topology-v0.2",
+                "rationale": "The service is part of the minimum operable lifecycle."
+              }
+            ]
+          },
+          {
+            "id": "edge:publishes-to:service:ingestion-workers:index:lexical-chunks",
+            "from": "service:ingestion-workers",
+            "to": "index:lexical-chunks",
+            "relationship": "publishes-to",
+            "label": "Publishes To",
+            "disposition": "required",
+            "summary": "Extract, validate, derive, embed, and publish records. publishes to Exact term and identifier retrieval.",
             "reason": "The service is part of the minimum operable lifecycle.",
             "configuration": {},
             "properties": [],
@@ -5525,7 +5793,7 @@
             "relationship": "observes",
             "label": "Observes",
             "disposition": "required",
-            "summary": "request count, stage latency, timeouts, fallbacks, candidate counts observes Retrieve 80 candidates from the selected foundation with ACL filters..",
+            "summary": "request count, stage latency, timeouts, fallbacks, candidate counts observes Retrieve 60 dense and 60 lexical candidates with identical ACL filters..",
             "reason": "Production behavior must be measurable across the request and ingestion paths.",
             "configuration": {},
             "properties": [],
@@ -5563,7 +5831,7 @@
             "relationship": "observes",
             "label": "Observes",
             "disposition": "required",
-            "summary": "empty retrieval rate, reranker lift, deduplication rate, citation coverage, abstention rate observes Retrieve 80 candidates from the selected foundation with ACL filters..",
+            "summary": "empty retrieval rate, reranker lift, deduplication rate, citation coverage, abstention rate observes Retrieve 60 dense and 60 lexical candidates with identical ACL filters..",
             "reason": "Production behavior must be measurable across the request and ingestion paths.",
             "configuration": {},
             "properties": [],
@@ -5659,6 +5927,25 @@
             "label": "Publishes To",
             "disposition": "required",
             "summary": "Reindex publishes to Semantic chunk retrieval.",
+            "reason": "The design must remain recoverable and migratable after launch.",
+            "configuration": {},
+            "properties": [],
+            "provenance": [
+              {
+                "sourceType": "policy-default",
+                "sourceId": "lifecycle-baseline-v0.2",
+                "rationale": "The design must remain recoverable and migratable after launch."
+              }
+            ]
+          },
+          {
+            "id": "edge:publishes-to:lifecycle:reindex:index:lexical-chunks",
+            "from": "lifecycle:reindex",
+            "to": "index:lexical-chunks",
+            "relationship": "publishes-to",
+            "label": "Publishes To",
+            "disposition": "required",
+            "summary": "Reindex publishes to Exact term and identifier retrieval.",
             "reason": "The design must remain recoverable and migratable after launch.",
             "configuration": {},
             "properties": [],
@@ -5913,6 +6200,7 @@
             "kind": "index-set",
             "memberNodeIds": [
               "index:dense-chunks",
+              "index:lexical-chunks",
               "index:source-manifest",
               "service:retrieval-indexes"
             ],
@@ -6100,7 +6388,7 @@
           "id": "step:normal-query:4",
           "order": 4,
           "label": "Retrieve Candidates",
-          "summary": "Retrieve 80 candidates from the selected foundation with ACL filters.",
+          "summary": "Retrieve 60 dense and 60 lexical candidates with identical ACL filters.",
           "reason": "Stable normalization makes retrieval behavior reproducible. The selected retrieval foundation determines the request path.",
           "explanation": "The shared retrieval contract fixes ordering, authorization scope, and bounded candidate flow.",
           "nodeIds": [
@@ -6117,9 +6405,9 @@
             "bounded authorized candidates"
           ],
           "configuration": {
-            "candidateCount": 80
+            "candidateCount": 120
           },
-          "expectedOutcome": "Retrieve 80 candidates from the selected foundation with ACL filters.",
+          "expectedOutcome": "Retrieve 60 dense and 60 lexical candidates with identical ACL filters.",
           "provenance": [
             {
               "sourceType": "policy-default",
@@ -6136,16 +6424,48 @@
         {
           "id": "step:normal-query:5",
           "order": 5,
+          "label": "Fuse Candidates",
+          "summary": "Fuse dense and lexical ranks with reciprocal rank fusion (RRF k=60).",
+          "reason": "The selected retrieval foundation determines the request path.",
+          "explanation": "The shared retrieval contract fixes ordering, authorization scope, and bounded candidate flow.",
+          "nodeIds": [
+            "retrieval:retrieve-candidates",
+            "retrieval:fuse-candidates"
+          ],
+          "edgeIds": [
+            "edge:feeds:retrieval:retrieve-candidates:retrieval:fuse-candidates"
+          ],
+          "inputs": [
+            "prior stage output"
+          ],
+          "outputs": [
+            "bounded authorized candidates"
+          ],
+          "configuration": {
+            "candidateCount": 80
+          },
+          "expectedOutcome": "Fuse dense and lexical ranks with reciprocal rank fusion (RRF k=60).",
+          "provenance": [
+            {
+              "sourceType": "knowledge-entry",
+              "sourceId": "multimodal-rag",
+              "rationale": "The selected retrieval foundation determines the request path."
+            }
+          ]
+        },
+        {
+          "id": "step:normal-query:6",
+          "order": 6,
           "label": "Rerank",
           "summary": "Rerank the best 50 fused candidates and retain 12.",
           "reason": "The selected retrieval foundation determines the request path. The selected reranking component requires a bounded precision stage.",
           "explanation": "The shared retrieval contract fixes ordering, authorization scope, and bounded candidate flow.",
           "nodeIds": [
-            "retrieval:retrieve-candidates",
+            "retrieval:fuse-candidates",
             "retrieval:rerank"
           ],
           "edgeIds": [
-            "edge:feeds:retrieval:retrieve-candidates:retrieval:rerank"
+            "edge:feeds:retrieval:fuse-candidates:retrieval:rerank"
           ],
           "inputs": [
             "prior stage output"
@@ -6171,17 +6491,19 @@
           ]
         },
         {
-          "id": "step:normal-query:6",
-          "order": 6,
+          "id": "step:normal-query:7",
+          "order": 7,
           "label": "Deduplicate",
           "summary": "Deduplicate by source version and overlapping normalized offsets; retain the highest score.",
-          "reason": "The selected retrieval foundation determines the request path. Duplicate evidence wastes context and can distort confidence.",
+          "reason": "The selected reranking component requires a bounded precision stage. Duplicate evidence wastes context and can distort confidence.",
           "explanation": "The shared retrieval contract fixes ordering, authorization scope, and bounded candidate flow.",
           "nodeIds": [
-            "retrieval:authorize-query",
+            "retrieval:rerank",
             "retrieval:deduplicate"
           ],
-          "edgeIds": [],
+          "edgeIds": [
+            "edge:feeds:retrieval:rerank:retrieval:deduplicate"
+          ],
           "inputs": [
             "prior stage output"
           ],
@@ -6195,8 +6517,8 @@
           "provenance": [
             {
               "sourceType": "knowledge-entry",
-              "sourceId": "multimodal-rag",
-              "rationale": "The selected retrieval foundation determines the request path."
+              "sourceId": "reranking-enhancement",
+              "rationale": "The selected reranking component requires a bounded precision stage."
             },
             {
               "sourceType": "policy-default",
@@ -6206,8 +6528,8 @@
           ]
         },
         {
-          "id": "step:normal-query:7",
-          "order": 7,
+          "id": "step:normal-query:8",
+          "order": 8,
           "label": "Construct bounded context",
           "summary": "Pack evidence up to 6000 tokens, preserving rank, source diversity, and citation anchors.",
           "reason": "Duplicate evidence wastes context and can distort confidence. A bounded default leaves room for instructions, query, and answer.",
@@ -6243,8 +6565,8 @@
           ]
         },
         {
-          "id": "step:normal-query:8",
-          "order": 8,
+          "id": "step:normal-query:9",
+          "order": 9,
           "label": "Generate from evidence",
           "summary": "Generate only from the packed evidence and route insufficient support to abstention.",
           "reason": "A bounded default leaves room for instructions, query, and answer. Grounding is the baseline generation contract. Every request path must end in an explicit result. Explicit empty and low-confidence handling reduces unsupported answers.",
@@ -6291,8 +6613,8 @@
           ]
         },
         {
-          "id": "step:normal-query:9",
-          "order": 9,
+          "id": "step:normal-query:10",
+          "order": 10,
           "label": "Attach and recheck citations",
           "summary": "Attach stable anchors, then revalidate access before returning any cited material.",
           "reason": "Grounding is the baseline generation contract. The selected citation policy requires claim-level provenance. Authorization can change after indexing or cache creation. Every request path must end in an explicit result.",
@@ -6341,8 +6663,8 @@
           ]
         },
         {
-          "id": "step:normal-query:10",
-          "order": 10,
+          "id": "step:normal-query:11",
+          "order": 11,
           "label": "Record telemetry and resolve",
           "summary": "Record bounded request-path telemetry and retain an explicit terminal outcome.",
           "reason": "Production behavior must be measurable across the request and ingestion paths. The selected retrieval foundation determines the request path. Every request path must end in an explicit result. Explicit empty and low-confidence handling reduces unsupported answers.",

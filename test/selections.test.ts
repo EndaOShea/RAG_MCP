@@ -107,6 +107,17 @@ test("the composed retrieval plan is passed to the chunking selector and recorde
   assert.ok(derived.derivedInputs.some(({ selector, field }) => selector === "chunking" && field === "retrievalStrategy"));
 });
 
+test("hybrid vector-store capability follows the retrieval plan, not only the foundation id", () => {
+  const derived = deriveSelectorInputs(
+    fintechWorkload,
+    ["multimodal-rag", "permissioned-rag"],
+    ["dense-vector", "bm25", "reciprocal-rank-fusion", "metadata-filtered-retrieval"]
+  );
+  assert.equal(derived.vectorStore.hybridSearch, "required");
+  const entry = derived.derivedInputs.find(({ selector, field }) => selector === "vectorStore" && field === "hybridSearch");
+  assert.match(entry?.rationale ?? "", /combines lexical and dense retrieval/);
+});
+
 test("a hybrid deployment preference never empties the vector-store shortlist", () => {
   const workload = {
     ...fintechWorkload,

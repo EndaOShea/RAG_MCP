@@ -142,14 +142,21 @@ authorization/version fan-out, updates, failure isolation, and retrieval diversi
 - `recommend_chunking_configuration`, `recommend_embedding_configuration`, and `recommend_vector_store`: focused configuration selectors with typed inputs.
 - `build_rag_evaluation_plan`: return explicit gates, monitors, representative slices, experiments, and cadence.
 
+Within the end-to-end design, vector-store hybrid-search support is derived from the
+actual composed retrieval plan. A plan that combines BM25, dense-vector retrieval,
+and reciprocal-rank fusion therefore requires hybrid-search support even when another
+component, such as multimodal retrieval, is the named foundation. The generated
+request-time blueprint exposes the lexical and dense branches plus their fusion stage
+in one contiguous ordered path.
+
 The tools below are the v0.1 knowledge-exploration surface. The five superseded v0.1 recommenders (`recommend_rag_architecture`, `recommend_chunking`, `recommend_embedding_model_type`, `recommend_vector_database`, `rag_evaluation_plan`) were removed in v0.4.0; their replacements are the v0.2 tools above — see [`docs/migration-v0.2.md`](docs/migration-v0.2.md).
 
 - `compare_rag_patterns`: compare selected RAG patterns or all known patterns, including strengths, weaknesses, and qualitative cost profiles.
 - `get_rag_pattern`: fetch one full RAG pattern entry.
-- `document_processing_guide`: parsing and metadata guidance by document format.
-- `retrieval_improvement_plan`: diagnose symptoms like hallucinations, poor retrieval, and table misses.
+- `document_processing_guide`: parsing and metadata guidance by document format; accepts canonical file-type IDs and reviewed aliases such as `xlsx` and `.md`.
+- `retrieval_improvement_plan`: diagnose symptoms like hallucinations, poor retrieval, and table misses from either canonical guide IDs or natural-language descriptions; unrelated descriptions return no guide instead of a weak match.
 - `compare_vector_databases`: compare vector DB deployment, filtering, hybrid search, indexing, and operations fit.
-- `ingestion_pipeline_guide`: combine processor, chunking, retrieval, and evaluation guidance for a source mix.
+- `ingestion_pipeline_guide`: combine processor, chunking, retrieval, and evaluation guidance for a source mix; format inputs use the same reviewed alias normalization as `document_processing_guide`.
 - `search_rag_knowledge`: keyword/filter search across all curated sections.
 - `get_rag_section`: fetch entries from a top-level section.
 - `list_rag_categories`: list section names, IDs, and knowledge version metadata.
