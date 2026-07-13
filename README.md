@@ -199,6 +199,19 @@ secrets, so `/mcp` is intentionally open — the same access model as the siblin
 topology (the container publishes to `127.0.0.1` only; the host nginx reverse proxy is
 the sole public entry), not from a bearer token.
 
+## Diagram viewer
+
+`visualize_rag_implementation` adds a `viewerUrl` to every Mermaid view when
+`RAG_MCP_PUBLIC_BASE_URL` is set. Each URL opens `GET /viewer`, a self-contained
+interactive diagram page (pan, zoom, minimap, lane color-coding, light/dark)
+that renders entirely in the browser using `GET /vendor/mermaid.min.js`.
+
+The diagram is carried in the URL fragment as `#z:<base64url(deflate-raw)>`.
+Fragments are never transmitted in HTTP requests, so the server never sees,
+logs, or stores diagram content — consistent with the analytics policy.
+Oversized diagrams (URL beyond 32 KB) omit `viewerUrl` and note it in
+`omissions.optionalDetail`.
+
 ## Configuration
 
 Required:

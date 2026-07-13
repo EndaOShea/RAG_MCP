@@ -10,6 +10,16 @@ Labels are normalized and escaped as inert text. Output excludes raw HTML, execu
 
 The default limit is 60,000 characters per view. If a view exceeds the configured limit, required nodes and explicit outcomes receive priority, edges are included only when both endpoints remain, and the result reports omitted node and edge counts. If even that representation does not fit, a compact summary directs the client to the complete structured model.
 
+### viewerUrl
+
+Each `fallbacks.mermaid[]` entry MAY include `viewerUrl`, present when the
+server is configured with `RAG_MCP_PUBLIC_BASE_URL`. The URL targets
+`{base}/viewer#z:<fragment>` where `<fragment>` is
+`base64url(deflateRaw(utf8(mermaid)))`. The viewer also accepts a `b64:` prefix
+for uncompressed base64url payloads. Decoding happens entirely client-side; the
+fragment never reaches the server. Adding this optional field does not change
+`toolContractVersion` (`0.3`).
+
 ## Plain-text walkthrough fallback
 
 `renderVisualGuidanceWalkthroughs` renders scenario steps in their declared order. It includes the selected option configuration and, for each step, the active path, reason, inputs, outputs, starting configuration, controlled failure behavior, expected outcome, and provenance summary. The default limit is 12,000 characters per walkthrough; truncation is explicit and complete detail remains available in structured content.
