@@ -14,6 +14,7 @@ import {
   type VisualWalkthroughScenario
 } from "../../schemas/visualization.js";
 import { getVersionInfo, loadKnowledgeBase } from "../core/knowledge.js";
+import { buildViewerUrl, resolvePublicBaseUrl } from "../core/viewer-url.js";
 import { designRagVisualGuidance } from "../core/visualization/index.js";
 import {
   renderVisualGuidanceMermaid,
@@ -49,6 +50,7 @@ const MermaidViewResultSchema = z.object({
   viewId: z.string().min(1),
   viewKind: VisualViewKindSchema,
   mermaid: z.string().min(1).max(60_000),
+  viewerUrl: z.string().url().optional(),
   compacted: z.boolean(),
   omittedNodeCount: z.number().int().nonnegative(),
   omittedEdgeCount: z.number().int().nonnegative()
@@ -125,6 +127,17 @@ export function visualizeRagImplementation(input: VisualizeInput): VisualizeRagI
   const walkthroughs = renderVisualGuidanceWalkthroughs(projected, scenarioSelection, {
     maxCharacters: detailLevel === "full" ? 12_000 : 4_000
   });
+  const publicBaseUrl = resolvePublicBaseUrl();
+  const oversizedViewIds: string[] = [];
+  const mermaidWithUrls = mermaid.map((view) => {
+    if (!publicBaseUrl) return view;
+    const viewerUrl = buildViewerUrl(publicBaseUrl, view.mermaid);
+    if (!viewerUrl) {
+      oversizedViewIds.push(view.viewId);
+      return view;
+    }
+    return { ...view, viewerUrl };
+  });
   const selectedRoles = new Set(projected.alternatives.map(({ role }) => role));
   const availableRoles = new Set(complete.alternatives.map(({ role }) => role));
   const availableScenarios = new Set(complete.walkthroughs.map(({ scenario }) => scenario));
@@ -137,7 +150,7 @@ export function visualizeRagImplementation(input: VisualizeInput): VisualizeRagI
     applicationVersion: version.appVersion,
     detailLevel,
     guidance: projected,
-    fallbacks: { mermaid, walkthroughs },
+    fallbacks: { mermaid: mermaidWithUrls, walkthroughs },
     omissions: {
       views: supportedViews.filter((view) => !viewSelection.includes(view)),
       scenarios: supportedScenarios.filter((scenario) => availableScenarios.has(scenario) && !selectedScenarioSet.has(scenario)),
@@ -146,9 +159,14 @@ export function visualizeRagImplementation(input: VisualizeInput): VisualizeRagI
       unavailableRequestedAlternativeRoles: (input.alternatives?.roles ?? []).filter((role) => !availableRoles.has(role)),
       compactedMermaidViewIds: mermaid.filter(({ compacted }) => compacted).map(({ viewId }) => viewId),
       truncatedWalkthroughIds: walkthroughs.filter(({ truncated }) => truncated).map(({ walkthroughId }) => walkthroughId),
-      optionalDetail: detailLevel === "compact"
-        ? ["Mermaid and plain-text fallbacks use compact character budgets; request detailLevel=full for larger fallbacks."]
-        : []
+      optionalDetail: [
+        ...(detailLevel === "compact"
+          ? ["Mermaid and plain-text fallbacks use compact character budgets; request detailLevel=full for larger fallbacks."]
+          : []),
+        ...(oversizedViewIds.length > 0
+          ? [`Viewer URLs were omitted for oversized view(s): ${oversizedViewIds.join(", ")}.`]
+          : [])
+      ]
     }
   });
 }
@@ -258,7 +276,8 @@ function graphSubjectIds(graph: VisualGraph, kind: "node" | "edge" | "group" | "
 
 function visualSummary(output: VisualizeRagImplementationOutput): string {
   const omitted = output.omissions.views.length + output.omissions.scenarios.length + output.omissions.alternativeRoles.length;
-  return `Generated ${output.guidance.alternatives.length} deployable option(s), ${output.fallbacks.mermaid.length} visual view(s), and ${output.guidance.walkthroughs.length} walkthrough(s) at ${output.detailLevel} detail.${omitted > 0 ? ` ${omitted} optional selection(s) were omitted and are reported in structuredContent.` : ""}`;
+  const hasViewerUrls = output.fallbacks.mermaid.some(({ viewerUrl }) => viewerUrl);
+  return `Generated ${output.guidance.alternatives.length} deployable option(s), ${output.fallbacks.mermaid.length} visual view(s), and ${output.guidance.walkthroughs.length} walkthrough(s) at ${output.detailLevel} detail.${omitted > 0 ? ` ${omitted} optional selection(s) were omitted and are reported in structuredContent.` : ""}${hasViewerUrls ? " Each visual view includes a viewerUrl that opens an interactive hosted diagram viewer; share these links with the user." : ""}`;
 }
 
 function unique(values: readonly string[]): boolean { return new Set(values).size === values.length; }

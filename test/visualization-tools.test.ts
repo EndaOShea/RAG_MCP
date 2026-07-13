@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { inflateRawSync } from "node:zlib";
 import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
 import { RagVisualGuidanceSchema } from "../schemas/visualization.js";
 import { registerTools } from "../src/tools/register.js";
@@ -130,4 +131,42 @@ test("representative responses remain byte-bounded and fallback truncation is de
     first.omissions.truncatedWalkthroughIds,
     first.fallbacks.walkthroughs.filter(({ truncated }) => truncated).map(({ walkthroughId }) => walkthroughId)
   );
+});
+
+function decodeViewerFragment(url: string): string {
+  const hash = new URL(url).hash.slice(1);
+  assert.ok(hash.startsWith("z:"));
+  const b64 = hash.slice(2).replace(/-/g, "+").replace(/_/g, "/");
+  const padded = b64 + "=".repeat((4 - (b64.length % 4)) % 4);
+  return inflateRawSync(Buffer.from(padded, "base64")).toString("utf8");
+}
+
+test("adds a round-trippable viewerUrl to every mermaid view when the base URL is set", () => {
+  const previous = process.env.RAG_MCP_PUBLIC_BASE_URL;
+  process.env.RAG_MCP_PUBLIC_BASE_URL = "https://viewer.test/";
+  try {
+    const output = visualizeRagImplementation({ workload });
+    assert.ok(output.fallbacks.mermaid.length > 0);
+    for (const view of output.fallbacks.mermaid) {
+      assert.ok(view.viewerUrl, `missing viewerUrl on ${view.viewId}`);
+      assert.ok(view.viewerUrl.startsWith("https://viewer.test/viewer#z:"));
+      assert.equal(decodeViewerFragment(view.viewerUrl), view.mermaid);
+    }
+  } finally {
+    if (previous === undefined) delete process.env.RAG_MCP_PUBLIC_BASE_URL;
+    else process.env.RAG_MCP_PUBLIC_BASE_URL = previous;
+  }
+});
+
+test("omits viewerUrl entirely when no public base URL is configured", () => {
+  const previous = process.env.RAG_MCP_PUBLIC_BASE_URL;
+  delete process.env.RAG_MCP_PUBLIC_BASE_URL;
+  try {
+    const output = visualizeRagImplementation({ workload });
+    for (const view of output.fallbacks.mermaid) {
+      assert.equal(view.viewerUrl, undefined);
+    }
+  } finally {
+    if (previous !== undefined) process.env.RAG_MCP_PUBLIC_BASE_URL = previous;
+  }
 });
