@@ -371,6 +371,11 @@ export function summarizeImplementationDesign(
       `- **${target.concern}: ${target.metric}** ${target.operator} ${target.threshold} ${target.unit} (${target.gateType}).`
     );
   }
+  if (evaluation.advisoryGates.length > 0) {
+    lines.push(
+      `No target was supplied at required strength, so ${evaluation.advisoryGates.length} default advisory gates are provided as starting thresholds; promote or replace them through the thresholdEstablishment process before relying on them.`
+    );
+  }
   lines.push(
     `Representative slices: ${evaluation.testSlices.map(({ category, minimumCases }) => `${category}${minimumCases ? ` (${minimumCases}+)` : ""}`).join(", ")}.`,
     `Cadence: pre-merge — ${evaluation.cadence.preMerge} Pre-release — ${evaluation.cadence.preRelease}`
@@ -583,7 +588,12 @@ function renderSelectedConfiguration(selections: SystemSelections | undefined): 
     lines.push(`- Vector store shortlist: ${names}. Capability filtering preceded scoring; benchmark before committing.`);
   }
   if (selections.evaluation) {
-    lines.push(`- Evaluation: release gates and monitors generated; see structuredContent selections.evaluation.`);
+    const advisoryCount = selections.evaluation.advisoryGates.length;
+    lines.push(
+      advisoryCount > 0
+        ? `- Evaluation: ${advisoryCount} default advisory gates generated (no required targets supplied); see structuredContent selections.evaluation.`
+        : `- Evaluation: release gates and monitors generated; see structuredContent selections.evaluation.`
+    );
   }
   if (selections.omissions.length > 0) {
     lines.push(`- Omitted selections: ${selections.omissions.join(" | ")}`);

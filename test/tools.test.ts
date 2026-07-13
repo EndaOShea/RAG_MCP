@@ -437,3 +437,29 @@ test("displayed capacity matches the recorded vectorStore.vectorCount even when 
   // value must be the page/document floor (1000), not a totalTokens-derived count.
   assert.equal(recordedCount?.value, 1000);
 });
+
+test("design tool reports default advisory gates when no required targets are supplied", async () => {
+  const tool = captureTools().get("design_rag_implementation");
+  assert.ok(tool);
+  const envelope = structuredResult(await tool.handler({ workload: completeWorkload })) as {
+    result: { selections: { evaluation?: { releaseGates: unknown[]; advisoryGates: Array<{ provenance: Array<{ sourceId: string }> }> } } };
+  };
+  const evaluation = envelope.result.selections.evaluation;
+  assert.ok(evaluation, "missing selections.evaluation");
+  assert.equal(evaluation.releaseGates.length, 0);
+  assert.equal(evaluation.advisoryGates.length, 9);
+  assert.ok(evaluation.advisoryGates.every(({ provenance }) => provenance[0]?.sourceId === "default-advisory-gates-v0.2"));
+
+  const response = await tool.handler({ workload: completeWorkload });
+  const text = response.content[0]?.type === "text" ? response.content[0].text : "";
+  assert.match(text, /9 default advisory gates generated \(no required targets supplied\)/);
+  assert.match(text, /promote or replace them through the thresholdEstablishment process/i);
+});
+
+test("evaluation tool text names advisory gates when present", async () => {
+  const tool = captureTools().get("build_rag_evaluation_plan");
+  assert.ok(tool);
+  const response = await tool.handler({ workload: completeWorkload });
+  const text = response.content[0]?.type === "text" ? response.content[0].text : "";
+  assert.match(text, /9 default advisory gates supplied — no required targets/);
+});
