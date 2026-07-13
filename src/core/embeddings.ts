@@ -32,7 +32,9 @@ export type EmbeddingCandidate = {
 };
 
 export function recommendEmbeddingConfiguration(input: EmbeddingConfigurationInput, kb: KnowledgeBase) {
-  const modalities = normalize(input.modalities);
+  const rawModalities = normalize(input.modalities);
+  const tableAsText = rawModalities.includes("table");
+  const modalities = [...new Set(rawModalities.map((modality) => (modality === "table" ? "text" : modality)))];
   const languageRequired = input.multilingualRequired || (input.languages?.length ?? 0) > 1;
   const candidates = kb.embeddingOptions.map((option): EmbeddingCandidate => {
     const exclusionReasons: string[] = [];
@@ -59,6 +61,8 @@ export function recommendEmbeddingConfiguration(input: EmbeddingConfigurationInp
       dimensions.licensingFit * 0.05 +
       dimensions.storageFit * 0.15
     );
+    const reasons = candidateReasons(option, input, modalities, languageRequired);
+    if (tableAsText) reasons.push("Table content is embedded as serialized text.");
     return {
       id: option.id,
       name: option.name,
@@ -66,7 +70,7 @@ export function recommendEmbeddingConfiguration(input: EmbeddingConfigurationInp
       exclusionReasons: [],
       score,
       dimensions,
-      reasons: candidateReasons(option, input, modalities, languageRequired)
+      reasons
     };
   });
   const eligible = candidates
