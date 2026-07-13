@@ -11,12 +11,14 @@ import { recommendChunkingConfiguration } from "../core/chunking.js";
 import { recommendEmbeddingConfiguration } from "../core/embeddings.js";
 import { buildRagEvaluationPlanFromAnalysis } from "../core/evaluation.js";
 import { classifyWorkloadScale } from "../core/scale.js";
+import type { SystemSelections } from "../core/selections.js";
 import { analyzeWorkloadSpecification } from "../core/specification.js";
 import { recommendVectorStore } from "../core/vector-databases.js";
 
 type DesignResult = {
   architecture: CompositionalArchitecturePlan;
   blueprint: ImplementationBlueprint;
+  selections?: SystemSelections;
 };
 
 const dimensionLabels: Record<string, string> = {
@@ -34,7 +36,7 @@ export function summarizeImplementationDesign(
   workload: WorkloadSpecificationInput,
   knowledgeBase: KnowledgeBase
 ): string {
-  const { architecture, blueprint } = result;
+  const { architecture, blueprint, selections } = result;
   const analysis = analyzeWorkloadSpecification(workload, knowledgeBase);
   const specification = analysis.normalized;
   const formats = knownValue(specification.corpus?.formats) ?? [];
@@ -185,6 +187,8 @@ export function summarizeImplementationDesign(
       permissionLeakageTarget
     })
   );
+
+  lines.push(...renderSelectedConfiguration(selections));
 
   if (architecture.mandatory.length > 0) {
     lines.push("", "## Mandatory controls", "");
@@ -526,6 +530,33 @@ function vectorStoreScoreReason(scoreBreakdown: {
 } | undefined): string {
   if (!scoreBreakdown) return "No comparative score breakdown is available.";
   return `Score evidence: workload ${scoreBreakdown.workloadFit} × 35%, capability ${scoreBreakdown.capabilityFit} × 30%, operations ${scoreBreakdown.operationalFit} × 25%, cost ${scoreBreakdown.costFit} × 10%.`;
+}
+
+function renderSelectedConfiguration(selections: SystemSelections | undefined): string[] {
+  if (!selections) return [];
+  const lines: string[] = ["", "## Selected configuration", ""];
+  if (selections.chunking) {
+    const primary = selections.chunking.primary;
+    const parent = primary.parentSizeTokens ? ` with ${primary.parentSizeTokens}-token parents` : "";
+    lines.push(`- Chunking: ${primary.name} at ${primary.childSizeTokens} tokens (overlap ${primary.overlapTokens})${parent}. ${primary.reasons[0] ?? ""}`);
+  }
+  const topEmbedding = selections.embedding?.recommendations.find(({ eligible }) => eligible);
+  if (topEmbedding) {
+    lines.push(`- Embedding family: ${topEmbedding.name}. ${topEmbedding.reasons[0] ?? ""}`);
+  }
+  if (selections.vectorStore && selections.vectorStore.recommendations.length > 0) {
+    const names = selections.vectorStore.recommendations.slice(0, 3).map(({ name }) => name).join(", ");
+    lines.push(`- Vector store shortlist: ${names}. Capability filtering preceded scoring; benchmark before committing.`);
+  }
+  if (selections.evaluation) {
+    lines.push(`- Evaluation: release gates and monitors generated; see structuredContent selections.evaluation.`);
+  }
+  if (selections.omissions.length > 0) {
+    lines.push(`- Omitted selections: ${selections.omissions.join(" | ")}`);
+  }
+  lines.push(`- ${selections.derivedInputs.length} derived input(s) recorded in structuredContent selections.derivedInputs — review the assumptions before implementing.`);
+  lines.push("");
+  return lines;
 }
 
 function componentLine(component: PlannedComponent): string {

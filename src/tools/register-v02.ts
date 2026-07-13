@@ -11,6 +11,7 @@ import { recommendChunkingConfiguration } from "../core/chunking.js";
 import { recommendEmbeddingConfiguration } from "../core/embeddings.js";
 import { recommendVectorStore } from "../core/vector-databases.js";
 import { buildRagEvaluationPlan } from "../core/evaluation.js";
+import { buildSystemSelections } from "../core/selections.js";
 import { structuredResult } from "./common.js";
 import { summarizeImplementationDesign } from "./summarize-design.js";
 
@@ -31,7 +32,12 @@ export function registerV02Tools(server: McpServer): void {
   register(server, "design_rag_implementation", "Compose a constraint-safe architecture and return an extensive LLM-readable rationale with alternatives, processing, chunking, modality handling, retrieval, reranking, embeddings, vector stores, storage, scale, evaluation, and a structured implementation blueprint.", workloadInput,
     ({ workload }) => {
       const kb = loadKnowledgeBase();
-      return { architecture: composeArchitecture(workload, kb), blueprint: designImplementationBlueprint(workload, kb) };
+      const architecture = composeArchitecture(workload, kb);
+      return {
+        architecture,
+        blueprint: designImplementationBlueprint(workload, kb),
+        selections: buildSystemSelections(workload, architecture.selectedComponentIds, kb)
+      };
     },
     (result, { workload }) => summarizeImplementationDesign(result, workload, loadKnowledgeBase()));
 

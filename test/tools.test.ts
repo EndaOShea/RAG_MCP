@@ -298,3 +298,40 @@ test("ingestion_pipeline_guide tool returns processor and retrieval guidance", a
   assert.ok(result.retrieval.some((item) => item.id === "metadata-filtered-retrieval"));
   assert.ok(result.evaluation.some((item) => item.id === "source-freshness"));
 });
+
+test("design tool returns complete system selections with recorded derivations", async () => {
+  const tool = captureTools().get("design_rag_implementation");
+  assert.ok(tool);
+  const envelope = structuredResult(await tool.handler({ workload: completeWorkload })) as {
+    result: {
+      selections: {
+        chunking?: { primary: { childSizeTokens: number; overlapTokens: number } };
+        embedding?: { recommendations: Array<{ eligible: boolean }> };
+        vectorStore?: { recommendations: unknown[] };
+        evaluation?: unknown;
+        derivedInputs: Array<{ selector: string; field: string; derivedFrom: string; rationale: string }>;
+        omissions: string[];
+      };
+    };
+  };
+  const selections = envelope.result.selections;
+  assert.ok(selections, "missing result.selections");
+  assert.ok(selections.chunking && selections.chunking.primary.childSizeTokens > 0);
+  assert.ok(selections.embedding?.recommendations.some(({ eligible }) => eligible));
+  assert.ok(selections.vectorStore && selections.vectorStore.recommendations.length > 0);
+  assert.ok(selections.evaluation);
+  assert.deepEqual(selections.omissions, []);
+  assert.ok(selections.derivedInputs.every(({ rationale }) => rationale.length > 0));
+});
+
+test("design tool text names the selected chunking size and vector stores", async () => {
+  const tool = captureTools().get("design_rag_implementation");
+  assert.ok(tool);
+  const response = await tool.handler({ workload: completeWorkload });
+  const text = response.content[0]?.type === "text" ? response.content[0].text : "";
+  assert.match(text, /## Selected configuration/);
+  assert.match(text, /\d+ tokens? \(overlap \d+\)/);
+  assert.match(text, /Embedding family:/);
+  assert.match(text, /Vector store shortlist:/);
+  assert.match(text, /derived input\(s\) recorded in structuredContent/i);
+});

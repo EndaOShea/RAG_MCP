@@ -26,13 +26,13 @@ export function getRagMcpInfo() {
     recommendedWorkflow: [
       { step: 1, tool: "rag_mcp_info", purpose: "Learn tool selection and the workload format." },
       { step: 2, tool: "analyze_rag_specification", purpose: "Normalize aliases and identify contradictions, missing inputs, and the highest-value follow-up questions." },
-      { step: 3, tool: "design_rag_implementation", purpose: "Receive the extensive recommendation, alternatives, selection reasoning, processing, chunking, retrieval, reranking, embeddings, vector stores, storage, scale, and evaluation plan." },
+      { step: 3, tool: "design_rag_implementation", purpose: "Receive the complete recommendation: architecture, alternatives, selection reasoning, and concrete selections (chunking sizes, embedding family, vector-store shortlist, evaluation plan) with recorded derivation assumptions." },
       { step: 4, tool: "visualize_rag_implementation", purpose: "Request system/query/deployment views, walkthroughs, and complete constraint-safe alternative designs." },
       { step: 5, tool: "build_rag_evaluation_plan", purpose: "Turn caller-supplied quality and operational targets into release gates and representative test slices." }
     ],
     toolSelection: [
       { tool: "analyze_rag_specification", useWhen: "You need to discover missing or contradictory requirements before selecting an architecture." },
-      { tool: "design_rag_implementation", useWhen: "You want the primary end-to-end answer, alternatives, why the winner was selected, and concrete implementation guidance." },
+      { tool: "design_rag_implementation", useWhen: "You want the primary end-to-end answer with concrete selections inline; the focused recommend_* selectors are for direct control or overriding derived inputs." },
       { tool: "visualize_rag_implementation", useWhen: "You want renderer-neutral architecture views, scenarios, Mermaid, or structural comparisons between complete options." },
       { tool: "recommend_chunking_configuration", useWhen: "You need focused chunk sizes, overlaps, boundaries, alternatives, and a validation experiment." },
       { tool: "recommend_embedding_configuration", useWhen: "You need provider-neutral embedding-family ranking by modality, language, locality, context, throughput, privacy, licensing, and storage." },
