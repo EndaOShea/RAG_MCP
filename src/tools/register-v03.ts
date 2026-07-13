@@ -5,6 +5,10 @@ import { WorkloadSpecificationSchema } from "../../schemas/workload.js";
 import {
   RagVisualGuidanceSchema,
   VisualAlternativeRoleSchema,
+  VisualAlternativeSchema,
+  VisualComparisonChangeSchema,
+  VisualComparisonSchema,
+  VisualGraphSchema,
   VisualViewKindSchema,
   VisualWalkthroughScenarioSchema,
   type RagVisualGuidance,
@@ -42,8 +46,30 @@ export const VisualizeRagImplementationInputSchema = z.object({
     max: z.number().int().min(1).max(4).optional(),
     roles: UniqueRoleListSchema.optional()
   }).strict().optional(),
-  detailLevel: z.enum(["compact", "full"]).optional()
+  detailLevel: z.enum(["compact", "full"]).optional(),
+  includeGraphs: z.boolean().optional()
+    .describe("Include the full structural graph on every alternative (large). Default false."),
+  includeComparisons: z.boolean().optional()
+    .describe("Include differences-only structural comparisons with invariantCount (large). Default false.")
 }).strict();
+
+const ResponseAlternativeSchema = VisualAlternativeSchema.extend({
+  graph: VisualGraphSchema.optional()
+});
+
+const ResponseComparisonChangeSchema = VisualComparisonChangeSchema.extend({
+  change: z.enum(["added", "removed", "changed"])
+});
+
+const ResponseComparisonSchema = VisualComparisonSchema.innerType().extend({
+  changes: z.array(ResponseComparisonChangeSchema).max(500),
+  invariantCount: z.number().int().nonnegative()
+});
+
+const ResponseGuidanceSchema = RagVisualGuidanceSchema.innerType().extend({
+  alternatives: z.array(ResponseAlternativeSchema).min(1).max(4),
+  comparisons: z.array(ResponseComparisonSchema).max(12).optional()
+});
 
 const MermaidViewResultSchema = z.object({
   alternativeId: z.string().min(1),
@@ -75,12 +101,12 @@ const OmissionsSchema = z.object({
 }).strict();
 
 export const VisualizeRagImplementationOutputSchema = z.object({
-  toolContractVersion: z.literal("0.3"),
+  toolContractVersion: z.literal("0.4"),
   visualizationSchemaVersion: z.literal("0.1"),
   knowledgeVersion: z.string().min(1),
   applicationVersion: z.string().min(1),
   detailLevel: z.enum(["compact", "full"]),
-  guidance: RagVisualGuidanceSchema,
+  guidance: ResponseGuidanceSchema,
   fallbacks: z.object({
     mermaid: z.array(MermaidViewResultSchema).max(6),
     walkthroughs: z.array(PlainTextWalkthroughResultSchema).max(10)
@@ -111,6 +137,8 @@ export function registerV03Tools(server: McpServer): void {
 
 export function visualizeRagImplementation(input: VisualizeInput): VisualizeRagImplementationOutput {
   const detailLevel = input.detailLevel ?? "compact";
+  const includeGraphs = input.includeGraphs ?? false;
+  const includeComparisons = input.includeComparisons ?? false;
   const complete = designRagVisualGuidance(input.workload, loadKnowledgeBase());
   const viewSelection = input.views ?? (detailLevel === "full" ? [...supportedViews] : ["system", "query"]);
   const scenarioSelection = input.scenarios ?? (detailLevel === "full"
@@ -144,12 +172,12 @@ export function visualizeRagImplementation(input: VisualizeInput): VisualizeRagI
   const version = getVersionInfo();
 
   return VisualizeRagImplementationOutputSchema.parse({
-    toolContractVersion: "0.3",
+    toolContractVersion: "0.4",
     visualizationSchemaVersion: projected.visualizationSchemaVersion,
     knowledgeVersion: version.knowledgeVersion,
     applicationVersion: version.appVersion,
     detailLevel,
-    guidance: projected,
+    guidance: slimGuidance(projected, includeGraphs, includeComparisons),
     fallbacks: { mermaid: mermaidWithUrls, walkthroughs },
     omissions: {
       views: supportedViews.filter((view) => !viewSelection.includes(view)),
@@ -165,7 +193,9 @@ export function visualizeRagImplementation(input: VisualizeInput): VisualizeRagI
           : []),
         ...(oversizedViewIds.length > 0
           ? [`Viewer URLs were omitted for oversized view(s): ${oversizedViewIds.join(", ")}.`]
-          : [])
+          : []),
+        ...(includeGraphs ? [] : ["Structural graphs omitted; set includeGraphs=true to include them."]),
+        ...(includeComparisons ? [] : ["Structural comparisons omitted; set includeComparisons=true to include them."])
       ]
     }
   });
@@ -226,6 +256,33 @@ function projectGuidance(
     walkthroughs,
     comparisons
   });
+}
+
+type ResponseGuidance = z.infer<typeof ResponseGuidanceSchema>;
+
+export function slimGuidance(
+  guidance: RagVisualGuidance,
+  includeGraphs: boolean,
+  includeComparisons: boolean
+): ResponseGuidance {
+  const alternatives = guidance.alternatives.map((alternative) => {
+    if (includeGraphs) return alternative;
+    const { graph: _graph, ...withoutGraph } = alternative;
+    return withoutGraph;
+  });
+  const { comparisons: fullComparisons, ...base } = guidance;
+  if (!includeComparisons) return { ...base, alternatives };
+  return {
+    ...base,
+    alternatives,
+    comparisons: fullComparisons.map((comparison) => {
+      const changes = comparison.changes.filter(
+        (change): change is typeof change & { change: "added" | "removed" | "changed" } =>
+          change.change !== "unchanged"
+      );
+      return { ...comparison, changes, invariantCount: comparison.changes.length - changes.length };
+    })
+  };
 }
 
 function projectGraph(

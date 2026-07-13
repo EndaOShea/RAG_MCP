@@ -2,13 +2,14 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { inflateRawSync } from "node:zlib";
 import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
-import { RagVisualGuidanceSchema } from "../schemas/visualization.js";
 import { registerTools } from "../src/tools/register.js";
 import {
   VisualizeRagImplementationInputSchema,
   VisualizeRagImplementationOutputSchema,
+  slimGuidance,
   visualizeRagImplementation
 } from "../src/tools/register-v03.js";
+import type { RagVisualGuidance } from "../schemas/visualization.js";
 
 const workload = {
   corpus: { documentCount: { strength: "required" as const, value: 5_000 } },
@@ -41,13 +42,15 @@ test("v0.3 input rejects unsupported views, scenarios, duplicate selections, and
 test("compact output uses bounded defaults and reports every omission or truncation", () => {
   const output = visualizeRagImplementation({ workload });
   assert.equal(VisualizeRagImplementationOutputSchema.safeParse(output).success, true);
-  assert.equal(RagVisualGuidanceSchema.safeParse(output.guidance).success, true);
-  assert.equal(output.toolContractVersion, "0.3");
+  assert.equal(output.toolContractVersion, "0.4");
+  assert.ok(output.guidance.alternatives.every((alternative) => !("graph" in alternative)));
+  assert.equal(output.guidance.comparisons, undefined);
+  assert.ok(output.omissions.optionalDetail.includes("Structural graphs omitted; set includeGraphs=true to include them."));
+  assert.ok(output.omissions.optionalDetail.includes("Structural comparisons omitted; set includeComparisons=true to include them."));
   assert.equal(output.visualizationSchemaVersion, "0.1");
   assert.equal(output.applicationVersion, "0.3.4");
   assert.equal(output.knowledgeVersion, "2026.07.11-corpus-7");
   assert.equal(output.detailLevel, "compact");
-  assert.deepEqual(output.guidance.alternatives[0].graph.views.map(({ kind }) => kind), ["system", "query"]);
   assert.ok(output.guidance.alternatives.length <= 2);
   assert.deepEqual(output.guidance.walkthroughs.map(({ scenario }) => scenario), ["normal-query"]);
   assert.deepEqual(output.omissions.views, ["ingestion", "deployment", "lifecycle", "validation"]);
@@ -69,13 +72,16 @@ test("full and compact controls preserve recommendation semantics", () => {
   const full = visualizeRagImplementation({
     workload,
     alternatives: { max: 1 },
-    detailLevel: "full"
+    detailLevel: "full",
+    includeGraphs: true,
+    includeComparisons: true
   });
   const compactRecommended = compact.guidance.alternatives.find(({ role }) => role === "recommended")!;
   const fullRecommended = full.guidance.alternatives.find(({ role }) => role === "recommended")!;
   assert.deepEqual(compactRecommended.configuration, fullRecommended.configuration);
   assert.equal(compactRecommended.hardRequirements.status, "satisfied");
   assert.equal(fullRecommended.hardRequirements.status, "satisfied");
+  assert.ok(fullRecommended.graph);
   assert.deepEqual(fullRecommended.graph.views.map(({ kind }) => kind), [
     "system", "ingestion", "query", "deployment", "lifecycle", "validation"
   ]);
@@ -90,11 +96,12 @@ test("explicit selections are projected and inapplicable scenarios are reported"
     views: ["lifecycle"],
     scenarios: ["permission-deny", "parser-failure"],
     alternatives: { max: 3, roles: ["runner-up"] },
-    detailLevel: "full"
+    detailLevel: "full",
+    includeGraphs: true
   });
   assert.ok(output.guidance.alternatives.some(({ role }) => role === "recommended"));
   assert.ok(output.guidance.alternatives.some(({ role }) => role === "runner-up"));
-  assert.ok(output.guidance.alternatives.every(({ graph }) => graph.views.length === 1 && graph.views[0].kind === "lifecycle"));
+  assert.ok(output.guidance.alternatives.every(({ graph }) => graph && graph.views.length === 1 && graph.views[0].kind === "lifecycle"));
   assert.deepEqual(output.guidance.walkthroughs.map(({ scenario }) => scenario), ["parser-failure"]);
   assert.deepEqual(output.omissions.unavailableRequestedScenarios, ["permission-deny"]);
 });
@@ -200,4 +207,55 @@ test("omits oversized viewer URLs, reports them in optionalDetail, and keeps the
     if (previous === undefined) delete process.env.RAG_MCP_PUBLIC_BASE_URL;
     else process.env.RAG_MCP_PUBLIC_BASE_URL = previous;
   }
+});
+
+test("includeGraphs returns every alternative's projected graph and drops the graph omission note", () => {
+  const output = visualizeRagImplementation({ workload, includeGraphs: true });
+  assert.ok(output.guidance.alternatives.length > 0);
+  for (const alternative of output.guidance.alternatives) {
+    assert.ok(alternative.graph, `missing graph on ${alternative.id}`);
+    assert.deepEqual(alternative.graph.views.map(({ kind }) => kind), ["system", "query"]);
+  }
+  assert.ok(!output.omissions.optionalDetail.some((entry) => entry.includes("includeGraphs")));
+  assert.ok(output.omissions.optionalDetail.includes("Structural comparisons omitted; set includeComparisons=true to include them."));
+});
+
+test("includeComparisons returns differences-only comparisons with invariant counts", () => {
+  const output = visualizeRagImplementation({ workload, detailLevel: "full", includeComparisons: true });
+  assert.ok(output.guidance.comparisons, "expected comparisons when opted in");
+  assert.ok(output.guidance.comparisons.length > 0);
+  for (const comparison of output.guidance.comparisons) {
+    assert.ok(comparison.changes.every(({ change }) => (change as string) !== "unchanged"));
+    assert.ok(Number.isInteger(comparison.invariantCount) && comparison.invariantCount >= 0);
+  }
+  assert.ok(output.guidance.comparisons.some(({ invariantCount }) => invariantCount > 0));
+  assert.ok(!output.omissions.optionalDetail.some((entry) => entry.includes("includeComparisons")));
+});
+
+test("slimGuidance elides unchanged records and conserves the record total", () => {
+  const fake = {
+    alternatives: [
+      { id: "alternative:a", graph: { nodes: [], edges: [], groups: [], views: [] } }
+    ],
+    comparisons: [
+      {
+        id: "comparison:x",
+        changes: [
+          { id: "change:1", change: "added" },
+          { id: "change:2", change: "unchanged" },
+          { id: "change:3", change: "unchanged" },
+          { id: "change:4", change: "changed" }
+        ]
+      }
+    ]
+  } as unknown as RagVisualGuidance;
+  const slimmed = slimGuidance(fake, false, true);
+  assert.ok(!("graph" in slimmed.alternatives[0]));
+  assert.ok(slimmed.comparisons);
+  assert.deepEqual(slimmed.comparisons[0].changes.map(({ id }) => id), ["change:1", "change:4"]);
+  assert.equal(slimmed.comparisons[0].invariantCount, 2);
+  assert.equal(slimmed.comparisons[0].changes.length + slimmed.comparisons[0].invariantCount, 4);
+  const withoutComparisons = slimGuidance(fake, true, false);
+  assert.equal(withoutComparisons.comparisons, undefined);
+  assert.ok(withoutComparisons.alternatives[0].graph);
 });

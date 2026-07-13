@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { RagVisualGuidanceSchema, VisualNodeSchema } from "../schemas/visualization.js";
+import { VisualNodeSchema } from "../schemas/visualization.js";
 import { loadKnowledgeBase } from "../src/core/knowledge.js";
 import { designRagVisualGuidance } from "../src/core/visualization/index.js";
 import { DEFAULT_MERMAID_MAX_CHARACTERS, renderAlternativeMermaid } from "../src/core/visualization/mermaid.js";
-import { visualizeRagImplementation } from "../src/tools/register-v03.js";
+import { VisualizeRagImplementationOutputSchema, visualizeRagImplementation } from "../src/tools/register-v03.js";
 import { phase10Workloads } from "./fixtures/phase10-workloads.js";
 
 const knowledgeBase = loadKnowledgeBase();
@@ -57,7 +57,7 @@ test("visual guidance labels claims as unvalidated and exposes confidence and in
   assert.ok(sparse.claimStatus.confidenceScore >= 0 && sparse.claimStatus.confidenceScore <= 100);
   assert.ok(sparse.claimStatus.informationGainQuestions.length > 0);
   assert.match(sparse.claimStatus.disclaimer, /not (?:a )?measured workload result/i);
-  assert.equal(RagVisualGuidanceSchema.safeParse(sparse).success, true);
+  assert.equal(VisualizeRagImplementationOutputSchema.shape.guidance.safeParse(sparse).success, true);
 });
 
 test("every deployable option and comparison carries a removal-oriented validation experiment", () => {
