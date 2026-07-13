@@ -62,16 +62,18 @@ the four selector inputs. Derivation rules, each recorded when applied:
   - `averageDocumentTokens` / `maximumDocumentTokens`: pass-through when
     supplied; else derived from pages × 500 tokens/page when page stats exist;
     else omitted.
-- **Embedding** (`recommendEmbeddingConfiguration` input):
+- **Embedding** (`recommendEmbeddingConfiguration` input — note the core
+  `EmbeddingConfigurationInput` fields, not the MCP tool's advertised schema,
+  which carries dead fields the core ignores):
   - `modalities`, `languages`: pass-through.
   - `multilingualRequired`: derived true when more than one language is
     declared.
   - `localOnly`: pass-through from reliability.localOnly.
-  - `privacyRequired`: derived true when piiClassification is `confirmed` or
-    dataResidency is declared.
-  - `commercialUseRequired`: derived true when businessCritical is true.
-  - `costSensitivity`, `throughputPriority` (from traffic tier): pass-through /
-    derived.
+  - `privacy`: derived `"no-external-processing"` when piiClassification is
+    `confirmed` (confirmed PII should not leave the boundary by default).
+  - `ingestionDocumentsPerHour`: derived from ingestion creates+updates per
+    hour when declared.
+  - `costSensitivity`: pass-through.
 - **Vector store** (`recommendVectorStore` input):
   - `vectorCount`: `estimatedChunkCount` when supplied; else derived as
     documents × pages/doc × ~2 chunks/page (with the multiplier recorded);
