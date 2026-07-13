@@ -16,6 +16,10 @@ services:
       RAG_MCP_ANALYTICS_PATH: /app/state/usage.json
       RAG_MCP_ANALYTICS_RATE_LIMIT_PER_MINUTE: ${RAG_MCP_ANALYTICS_RATE_LIMIT_PER_MINUTE:-5}
       RAG_MCP_TOOL_CALL_RATE_LIMIT_PER_MINUTE: ${RAG_MCP_TOOL_CALL_RATE_LIMIT_PER_MINUTE:-30}
+      # Public origin used to mint viewer URLs in visualize_rag_implementation
+      # output. Diagram content travels in URL fragments and never reaches the
+      # server. Leave unset to omit viewerUrl fields.
+      RAG_MCP_PUBLIC_BASE_URL: ${RAG_MCP_PUBLIC_BASE_URL:-https://rag-mcp.cora-branch.com}
       # Optional hardening (leave unset to accept all origins):
       # ALLOWED_ORIGINS: https://rag-mcp.cora-branch.com
     read_only: true

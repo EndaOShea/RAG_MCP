@@ -1,0 +1,362 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RAG Architecture Viewer</title>
+<style>
+  :root{
+    --bg:#e8eef2; --sheet:#ffffff; --sheet-line:#c3d0d8; --ink:#132029;
+    --ink-soft:#51636d; --ink-faint:#7c8b93; --accent:#1c6b74; --accent-rgb:28,107,116;
+    --warn:#a85a30; --diagram-bg:#f3f6f8;
+    --node-required:#16222b; --node-recommended:#1c6b74; --node-optional:#7c8b93; --node-unresolved:#a85a30;
+    --lane-ingestion:#c9a24e; --lane-query:#7fa8bb; --lane-governance:#c191b1; --lane-operations:#96a687;
+    color-scheme:light;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#0a1116; --sheet:#101a20; --sheet-line:#233039; --ink:#dde6ea;
+      --ink-soft:#8fa2ab; --ink-faint:#5d6d75; --accent:#57c2cc; --accent-rgb:87,194,204;
+      --warn:#e4936a; --diagram-bg:#0d171d;
+      --node-required:#dde6ea; --node-recommended:#57c2cc; --node-optional:#5d6d75; --node-unresolved:#e4936a;
+      --lane-ingestion:#6b551f; --lane-query:#2f5568; --lane-governance:#5c3f55; --lane-operations:#445039;
+      color-scheme:dark;
+    }
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0;height:100%}
+  body{
+    background:var(--bg); color:var(--ink);
+    font-family:ui-sans-serif, system-ui, "Segoe UI", sans-serif;
+    font-size:14px; line-height:1.5; display:flex; flex-direction:column;
+  }
+  .mono{font-family:ui-monospace, "SF Mono", "Cascadia Code", Consolas, monospace}
+  header{
+    display:flex; flex-wrap:wrap; align-items:center; gap:10px 18px;
+    padding:10px 18px; border-bottom:1px solid var(--sheet-line); background:var(--sheet);
+  }
+  header h1{
+    font-family:ui-monospace, monospace; font-size:13px; font-weight:700;
+    letter-spacing:.1em; text-transform:uppercase; color:var(--accent); margin:0;
+  }
+  .legend{display:flex; flex-wrap:wrap; gap:4px 16px; font-size:12px; color:var(--ink-soft)}
+  .legend span{display:inline-flex; align-items:center; gap:6px}
+  .sw{width:18px; border-top:3px solid var(--ink-soft); display:inline-block}
+  .sw.req{border-color:var(--node-required)}
+  .sw.rec{border-color:var(--node-recommended); border-top-width:2px}
+  .sw.opt{border-color:var(--node-optional); border-top-style:dashed; border-top-width:1.5px}
+  .sw.unr{border-color:var(--node-unresolved); border-top-style:dashed; border-top-width:2px}
+  .dot{width:10px; height:10px; border-radius:2.5px; display:inline-block}
+  #lane-legend{display:none}
+  .toolbar{display:flex; align-items:center; gap:6px; margin-left:auto}
+  .toolbar button{
+    font-family:ui-monospace, monospace; font-size:12px; font-weight:700;
+    min-width:30px; height:28px; padding:0 8px; border:1px solid var(--sheet-line);
+    background:var(--bg); color:var(--ink); border-radius:3px; cursor:pointer;
+  }
+  .toolbar button:hover{border-color:var(--accent); color:var(--accent)}
+  .toolbar button:focus-visible{outline:2px solid var(--accent); outline-offset:1px}
+  .pct{font-family:ui-monospace, monospace; font-size:12px; min-width:44px; text-align:center; font-variant-numeric:tabular-nums}
+  .viewport{position:relative; flex:1; min-height:0}
+  .stage-wrap{overflow:auto; background:var(--diagram-bg); height:100%; cursor:grab}
+  .stage-wrap.grabbing{cursor:grabbing}
+  .stage-size{position:relative}
+  .stage{position:absolute; top:0; left:0; transform-origin:0 0; padding:36px}
+  .stage svg{display:block}
+  .minimap{
+    position:absolute; left:16px; bottom:16px; z-index:6; background:#ffffff;
+    border:1px solid #b7c3cb; border-radius:4px; box-shadow:0 4px 16px rgba(0,0,0,.35);
+    overflow:hidden; cursor:crosshair; display:none;
+  }
+  .minimap.visible{display:block}
+  .minimap-inner{position:absolute; top:0; left:0; transform-origin:0 0; pointer-events:none}
+  .minimap-inner svg{display:block}
+  .minimap-viewport{position:absolute; border:1.5px solid var(--accent); background:rgba(var(--accent-rgb),.16); pointer-events:none}
+  .notice{padding:40px; color:var(--ink-faint); font-family:ui-monospace, monospace; font-size:13px; max-width:70ch}
+  .notice.error{color:var(--warn)}
+</style>
+</head>
+<body>
+<header>
+  <h1>RAG Architecture Viewer</h1>
+  <div class="legend">
+    <span><span class="sw req"></span>required</span>
+    <span><span class="sw rec"></span>recommended</span>
+    <span><span class="sw opt"></span>optional</span>
+    <span><span class="sw unr"></span>unresolved</span>
+  </div>
+  <div class="legend" id="lane-legend"></div>
+  <div class="toolbar">
+    <button id="zoom-out" aria-label="Zoom out" type="button">&minus;</button>
+    <span class="pct" id="zoom-pct">100%</span>
+    <button id="zoom-in" aria-label="Zoom in" type="button">+</button>
+    <button id="zoom-fit" aria-label="Fit diagram to view" type="button">FIT</button>
+    <button id="zoom-reset" aria-label="Actual size" type="button">100%</button>
+  </div>
+</header>
+<div class="viewport">
+  <div class="stage-wrap" id="stage-wrap">
+    <div class="stage-size" id="stage-size">
+      <div class="stage" id="stage"><div class="notice">Loading&hellip;</div></div>
+    </div>
+  </div>
+  <div class="minimap" id="minimap">
+    <div class="minimap-inner" id="minimap-inner"></div>
+    <div class="minimap-viewport" id="minimap-viewport"></div>
+  </div>
+</div>
+<script src="/vendor/mermaid.min.js"></script>
+<script>
+(function(){
+  "use strict";
+  var MAX_INFLATED_BYTES = 1048576;
+  var LANES = {
+    lane_ingestion:  {title:"Ingestion",  light:{fill:"#fbf1de", stroke:"#c9a24e", text:"#7a5a17"}, dark:{fill:"#241d10", stroke:"#6b551f", text:"#d8c48a"}},
+    lane_query:      {title:"Query",      light:{fill:"#e7f1f6", stroke:"#7fa8bb", text:"#2a5b6e"}, dark:{fill:"#11202a", stroke:"#2f5568", text:"#a9d3e2"}},
+    lane_governance: {title:"Governance", light:{fill:"#f5e9f0", stroke:"#c191b1", text:"#7a3f61"}, dark:{fill:"#241522", stroke:"#5c3f55", text:"#dcaecb"}},
+    lane_operations: {title:"Operations", light:{fill:"#eef0e9", stroke:"#96a687", text:"#4c5940"}, dark:{fill:"#1a2018", stroke:"#445039", text:"#b9caa9"}}
+  };
+  var stage = document.getElementById("stage");
+  var stageSize = document.getElementById("stage-size");
+  var stageWrap = document.getElementById("stage-wrap");
+  var zoomPct = document.getElementById("zoom-pct");
+  var minimap = document.getElementById("minimap");
+  var minimapInner = document.getElementById("minimap-inner");
+  var minimapViewport = document.getElementById("minimap-viewport");
+  var laneLegend = document.getElementById("lane-legend");
+  var STAGE_PAD = 36, MM_MAX_W = 230, MM_MAX_H = 190;
+  var MIN_SCALE = 0.05, MAX_SCALE = 3, STEP = 0.05;
+  var scale = 1, naturalW = 0, naturalH = 0, diagramSource = null, renderCount = 0;
+  var reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  function fail(message){
+    stage.innerHTML = "";
+    var div = document.createElement("div");
+    div.className = "notice error";
+    div.textContent = message;
+    stage.appendChild(div);
+  }
+  function b64urlToBytes(s){
+    s = s.replace(/-/g, "+").replace(/_/g, "/");
+    while(s.length % 4) s += "=";
+    var bin = atob(s);
+    var bytes = new Uint8Array(bin.length);
+    for(var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return bytes;
+  }
+  async function decodeHash(){
+    var h = location.hash.slice(1);
+    if(!h) return null;
+    if(h.indexOf("b64:") === 0){
+      return new TextDecoder().decode(b64urlToBytes(h.slice(4)));
+    }
+    if(h.indexOf("z:") === 0){
+      var stream = new Blob([b64urlToBytes(h.slice(2))]).stream()
+        .pipeThrough(new DecompressionStream("deflate-raw"));
+      var buffer = await new Response(stream).arrayBuffer();
+      if(buffer.byteLength > MAX_INFLATED_BYTES) throw new Error("decoded diagram exceeds the 1 MB cap");
+      return new TextDecoder().decode(buffer);
+    }
+    throw new Error("unrecognized fragment prefix (expected z: or b64:)");
+  }
+  function isDark(){
+    return window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+  }
+  function themeColors(dark){
+    return dark ? {
+      required:"#dde6ea", recommended:"#57c2cc", optional:"#5d6d75", unresolved:"#e4936a",
+      bg:"#0d171d", cluster:"#132029", clusterBorder:"#233039", text:"#dde6ea", line:"#8fa2ab",
+      nodeFill:"#101a20", nodeBorder:"#233039", edgeLabelBg:"#0d171d"
+    } : {
+      required:"#16222b", recommended:"#1c6b74", optional:"#7c8b93", unresolved:"#a85a30",
+      bg:"#f3f6f8", cluster:"#e9eef1", clusterBorder:"#c3d0d8", text:"#132029", line:"#51636d",
+      nodeFill:"#ffffff", nodeBorder:"#c3d0d8", edgeLabelBg:"#f3f6f8"
+    };
+  }
+  function decoratedSource(dark){
+    var c = themeColors(dark);
+    var lines = [
+      "classDef required stroke:" + c.required + ",stroke-width:3px;",
+      "classDef recommended_default stroke:" + c.recommended + ",stroke-width:2.5px;",
+      "classDef optional stroke:" + c.optional + ",stroke-width:1.5px,stroke-dasharray:5 3;",
+      "classDef unresolved stroke:" + c.unresolved + ",stroke-width:2px,stroke-dasharray:2 3;"
+    ];
+    Object.keys(LANES).forEach(function(id){
+      if(diagramSource.indexOf(id + "[") === -1 && diagramSource.indexOf(id + '["') === -1) return;
+      var l = dark ? LANES[id].dark : LANES[id].light;
+      lines.push("style " + id + " fill:" + l.fill + ",stroke:" + l.stroke + ",stroke-width:1.5px,color:" + l.text + ";");
+    });
+    return diagramSource + "\n  " + lines.join("\n  ") + "\n";
+  }
+  function applyZoom(){
+    stage.style.transform = "scale(" + scale + ")";
+    zoomPct.textContent = Math.round(scale * 100) + "%";
+    if(naturalW && naturalH){
+      stageSize.style.width = Math.round((naturalW + STAGE_PAD * 2) * scale) + "px";
+      stageSize.style.height = Math.round((naturalH + STAGE_PAD * 2) * scale) + "px";
+    }
+    requestAnimationFrame(updateMinimapViewport);
+  }
+  function fitScale(){
+    if(!naturalW || !naturalH) return 1;
+    var s = Math.min((stageWrap.clientWidth - 64) / naturalW, (stageWrap.clientHeight - 64) / naturalH);
+    return Math.max(MIN_SCALE, Math.min(1, +s.toFixed(3)));
+  }
+  function buildMinimap(){
+    var svg = stage.querySelector("svg");
+    if(!svg || !naturalW || !naturalH) return;
+    var clone = svg.cloneNode(true);
+    clone.removeAttribute("id");
+    var mmScale = Math.min(MM_MAX_W / naturalW, MM_MAX_H / naturalH);
+    minimap.style.width = Math.round(naturalW * mmScale) + "px";
+    minimap.style.height = Math.round(naturalH * mmScale) + "px";
+    minimapInner.style.transform = "scale(" + mmScale + ")";
+    minimapInner.innerHTML = "";
+    minimapInner.appendChild(clone);
+    requestAnimationFrame(updateMinimapViewport);
+  }
+  function updateMinimapViewport(){
+    var sw = stageWrap.scrollWidth, sh = stageWrap.scrollHeight;
+    var cw = stageWrap.clientWidth, ch = stageWrap.clientHeight;
+    var overflowing = sw > cw + 2 || sh > ch + 2;
+    minimap.classList.toggle("visible", overflowing);
+    if(!overflowing) return;
+    var mmW = minimap.clientWidth, mmH = minimap.clientHeight;
+    if(!mmW || !mmH) return;
+    minimapViewport.style.left = ((stageWrap.scrollLeft / sw) * mmW) + "px";
+    minimapViewport.style.top = ((stageWrap.scrollTop / sh) * mmH) + "px";
+    minimapViewport.style.width = Math.min(mmW, (cw / sw) * mmW) + "px";
+    minimapViewport.style.height = Math.min(mmH, (ch / sh) * mmH) + "px";
+  }
+  function navigateFromMinimap(e){
+    var rect = minimap.getBoundingClientRect();
+    var fx = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+    var fy = Math.max(0, Math.min(1, (e.clientY - rect.top) / rect.height));
+    stageWrap.scrollLeft = fx * stageWrap.scrollWidth - stageWrap.clientWidth / 2;
+    stageWrap.scrollTop = fy * stageWrap.scrollHeight - stageWrap.clientHeight / 2;
+  }
+  function rebuildLaneLegend(){
+    var svg = stage.querySelector("svg");
+    laneLegend.innerHTML = "";
+    if(!svg) return;
+    var entries = [];
+    Object.keys(LANES).forEach(function(id){
+      var cluster = svg.querySelector("#" + id) || svg.querySelector('[id^="' + id + '"]');
+      if(cluster) entries.push({id: id, top: cluster.getBoundingClientRect().top});
+    });
+    if(entries.length === 0){ laneLegend.style.display = "none"; return; }
+    entries.sort(function(a, b){ return a.top - b.top; });
+    var dark = isDark();
+    entries.forEach(function(entry){
+      var l = dark ? LANES[entry.id].dark : LANES[entry.id].light;
+      var span = document.createElement("span");
+      var dot = document.createElement("span");
+      dot.className = "dot";
+      dot.style.background = l.stroke;
+      span.appendChild(dot);
+      span.appendChild(document.createTextNode(LANES[entry.id].title));
+      laneLegend.appendChild(span);
+    });
+    laneLegend.style.display = "flex";
+  }
+  function render(){
+    if(!diagramSource) return;
+    var dark = isDark();
+    var c = themeColors(dark);
+    mermaid.initialize({
+      startOnLoad:false, securityLevel:"strict", theme:"base",
+      themeVariables:{
+        background:c.bg, primaryColor:c.nodeFill, primaryTextColor:c.text,
+        primaryBorderColor:c.nodeBorder, lineColor:c.line, textColor:c.text,
+        clusterBkg:c.cluster, clusterBorder:c.clusterBorder, edgeLabelBackground:c.edgeLabelBg,
+        fontFamily:"ui-monospace, monospace", fontSize:"12.5px"
+      },
+      flowchart:{ htmlLabels:false, curve:"basis" }
+    });
+    renderCount++;
+    mermaid.render("viewer-" + renderCount, decoratedSource(dark)).then(function(res){
+      stage.innerHTML = res.svg;
+      var svg = stage.querySelector("svg");
+      if(svg){
+        var vb = svg.getAttribute("viewBox");
+        svg.removeAttribute("style");
+        if(vb){
+          var parts = vb.split(/\s+/).map(Number);
+          if(parts[2] && parts[3]){
+            naturalW = parts[2]; naturalH = parts[3];
+            svg.setAttribute("width", Math.round(parts[2]) + "px");
+            svg.setAttribute("height", Math.round(parts[3]) + "px");
+          }
+        }
+        svg.style.display = "block";
+        svg.style.maxWidth = "none";
+      }
+      scale = fitScale();
+      applyZoom();
+      buildMinimap();
+      rebuildLaneLegend();
+    }).catch(function(err){
+      fail("Diagram failed to render: " + String(err && err.message ? err.message : err));
+    });
+  }
+
+  document.getElementById("zoom-in").addEventListener("click", function(){
+    scale = Math.min(MAX_SCALE, +(scale + STEP).toFixed(2)); applyZoom();
+  });
+  document.getElementById("zoom-out").addEventListener("click", function(){
+    scale = Math.max(MIN_SCALE, +(scale - STEP).toFixed(2)); applyZoom();
+  });
+  document.getElementById("zoom-fit").addEventListener("click", function(){
+    scale = fitScale(); applyZoom();
+    stageWrap.scrollTo({left:0, top:0, behavior: reduceMotion ? "auto" : "smooth"});
+  });
+  document.getElementById("zoom-reset").addEventListener("click", function(){
+    scale = 1; applyZoom();
+    stageWrap.scrollTo({left:0, top:0, behavior: reduceMotion ? "auto" : "smooth"});
+  });
+  var isPanning = false, startX = 0, startY = 0, scrollLeft = 0, scrollTop = 0;
+  stageWrap.addEventListener("mousedown", function(e){
+    isPanning = true; stageWrap.classList.add("grabbing");
+    startX = e.pageX; startY = e.pageY;
+    scrollLeft = stageWrap.scrollLeft; scrollTop = stageWrap.scrollTop;
+  });
+  window.addEventListener("mouseup", function(){
+    isPanning = false; stageWrap.classList.remove("grabbing"); mmPanning = false;
+  });
+  stageWrap.addEventListener("mousemove", function(e){
+    if(!isPanning) return;
+    e.preventDefault();
+    stageWrap.scrollLeft = scrollLeft - (e.pageX - startX);
+    stageWrap.scrollTop = scrollTop - (e.pageY - startY);
+  });
+  var mmPanning = false;
+  minimap.addEventListener("mousedown", function(e){ mmPanning = true; navigateFromMinimap(e); });
+  window.addEventListener("mousemove", function(e){ if(mmPanning) navigateFromMinimap(e); });
+  stageWrap.addEventListener("scroll", updateMinimapViewport);
+  window.addEventListener("resize", function(){ requestAnimationFrame(updateMinimapViewport); });
+  if(window.matchMedia){
+    window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", render);
+  }
+  window.addEventListener("hashchange", function(){ boot(); });
+
+  function boot(){
+    decodeHash().then(function(source){
+      if(source === null){
+        stage.innerHTML = "";
+        var div = document.createElement("div");
+        div.className = "notice";
+        div.textContent = "No diagram in the URL. Open this page through a viewerUrl returned by the visualize_rag_implementation tool.";
+        stage.appendChild(div);
+        return;
+      }
+      diagramSource = source;
+      render();
+    }).catch(function(err){
+      fail("Could not decode the diagram fragment: " + String(err && err.message ? err.message : err));
+    });
+  }
+  boot();
+})();
+</script>
+</body>
+</html>

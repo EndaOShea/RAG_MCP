@@ -1,8 +1,10 @@
 import express, { type NextFunction, type Request, type Response } from "express";
 import { randomUUID } from "node:crypto";
+import { existsSync } from "node:fs";
 import type { AddressInfo } from "node:net";
 import type { Server as HttpServer } from "node:http";
-import { pathToFileURL } from "node:url";
+import { dirname, join } from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
 import { isInitializeRequest } from "@modelcontextprotocol/sdk/types.js";
 import { createMcpServer } from "./mcp.js";
@@ -81,6 +83,16 @@ export function createRagHttpServer(options: RagHttpServerOptions = {}): RagHttp
   app.get("/info", (_req, res) => {
     res.setHeader("cache-control", "public, max-age=300");
     res.status(200).json(getRagMcpInfo());
+  });
+
+  app.get("/viewer", (_req, res) => {
+    res.setHeader("cache-control", "public, max-age=3600");
+    res.type("html").sendFile(staticAssetPath("viewer.html"));
+  });
+
+  app.get("/vendor/mermaid.min.js", (_req, res) => {
+    res.setHeader("cache-control", "public, max-age=31536000, immutable");
+    res.type("application/javascript").sendFile(mermaidBundlePath());
   });
 
   app.get("/analytics", rateLimitAnalytics, async (_req, res, next) => {
@@ -277,6 +289,20 @@ function rateLimitJsonRpcResponse(body: unknown, retryAfterSeconds: number): unk
       : null
   });
   return Array.isArray(body) ? body.map(errorFor) : errorFor(body);
+}
+
+function staticAssetPath(name: string): string {
+  const cwdPath = join(process.cwd(), "assets", name);
+  if (existsSync(cwdPath)) return cwdPath;
+  const here = dirname(fileURLToPath(import.meta.url));
+  return join(here, "../../assets", name);
+}
+
+function mermaidBundlePath(): string {
+  const cwdPath = join(process.cwd(), "node_modules/mermaid/dist/mermaid.min.js");
+  if (existsSync(cwdPath)) return cwdPath;
+  const here = dirname(fileURLToPath(import.meta.url));
+  return join(here, "../../node_modules/mermaid/dist/mermaid.min.js");
 }
 
 function environmentLimit(name: string, fallback: number): number {
