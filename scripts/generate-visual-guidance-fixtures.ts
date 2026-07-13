@@ -23,7 +23,9 @@ export function generateVisualGuidanceFixture(workloadId: string, maxAlternative
   return visualizeRagImplementation({
     workload: workload.input,
     alternatives: { max: maxAlternatives },
-    detailLevel: "full"
+    detailLevel: "full",
+    includeGraphs: true,
+    includeComparisons: true
   }).guidance;
 }
 
