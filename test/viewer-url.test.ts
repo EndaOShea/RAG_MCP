@@ -51,3 +51,17 @@ test("resolvePublicBaseUrl normalizes and rejects blank values", () => {
   assert.equal(resolvePublicBaseUrl({ RAG_MCP_PUBLIC_BASE_URL: "   " }), undefined);
   assert.equal(resolvePublicBaseUrl({}), undefined);
 });
+
+test("resolvePublicBaseUrl rejects scheme-less values instead of throwing", () => {
+  assert.equal(
+    resolvePublicBaseUrl({ RAG_MCP_PUBLIC_BASE_URL: "rag-mcp.cora-branch.com" }),
+    undefined
+  );
+});
+
+test("resolvePublicBaseUrl still returns valid https values", () => {
+  assert.equal(
+    resolvePublicBaseUrl({ RAG_MCP_PUBLIC_BASE_URL: "https://rag-mcp.cora-branch.com" }),
+    "https://rag-mcp.cora-branch.com"
+  );
+});

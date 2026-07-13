@@ -1,6 +1,6 @@
 import express, { type NextFunction, type Request, type Response } from "express";
 import { randomUUID } from "node:crypto";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import type { AddressInfo } from "node:net";
 import type { Server as HttpServer } from "node:http";
 import { dirname, join } from "node:path";
@@ -34,6 +34,12 @@ export type RagHttpServerOptions = {
 
 export const DEFAULT_ANALYTICS_RATE_LIMIT_PER_MINUTE = 5;
 export const DEFAULT_MCP_TOOL_CALL_RATE_LIMIT_PER_MINUTE = 30;
+
+const MERMAID_VERSION = mermaidVersion();
+const MERMAID_VENDOR_PATH = `/vendor/mermaid-${MERMAID_VERSION}.min.js`;
+const VIEWER_CSP =
+  "default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'";
+let cachedViewerHtml: string | undefined;
 
 // /mcp is intentionally public and read-only. The deployment binds the container
 // to loopback and uses nginx as its only public entry point.
@@ -87,11 +93,14 @@ export function createRagHttpServer(options: RagHttpServerOptions = {}): RagHttp
 
   app.get("/viewer", (_req, res) => {
     res.setHeader("cache-control", "public, max-age=3600");
-    res.type("html").sendFile(staticAssetPath("viewer.html"));
+    res.setHeader("x-content-type-options", "nosniff");
+    res.setHeader("content-security-policy", VIEWER_CSP);
+    res.type("html").send(viewerHtml());
   });
 
-  app.get("/vendor/mermaid.min.js", (_req, res) => {
+  app.get(MERMAID_VENDOR_PATH, (_req, res) => {
     res.setHeader("cache-control", "public, max-age=31536000, immutable");
+    res.setHeader("x-content-type-options", "nosniff");
     res.type("application/javascript").sendFile(mermaidBundlePath());
   });
 
@@ -298,11 +307,29 @@ function staticAssetPath(name: string): string {
   return join(here, "../../assets", name);
 }
 
-function mermaidBundlePath(): string {
-  const cwdPath = join(process.cwd(), "node_modules/mermaid/dist/mermaid.min.js");
+function mermaidDir(): string {
+  const cwdPath = join(process.cwd(), "node_modules/mermaid");
   if (existsSync(cwdPath)) return cwdPath;
   const here = dirname(fileURLToPath(import.meta.url));
-  return join(here, "../../node_modules/mermaid/dist/mermaid.min.js");
+  return join(here, "../../node_modules/mermaid");
+}
+
+function mermaidBundlePath(): string {
+  return join(mermaidDir(), "dist/mermaid.min.js");
+}
+
+function mermaidVersion(): string {
+  const pkgPath = join(mermaidDir(), "package.json");
+  const pkg = JSON.parse(readFileSync(pkgPath, "utf8")) as { version: string };
+  return pkg.version;
+}
+
+function viewerHtml(): string {
+  if (cachedViewerHtml === undefined) {
+    const raw = readFileSync(staticAssetPath("viewer.html"), "utf8");
+    cachedViewerHtml = raw.replace("/vendor/mermaid.min.js", MERMAID_VENDOR_PATH);
+  }
+  return cachedViewerHtml;
 }
 
 function environmentLimit(name: string, fallback: number): number {

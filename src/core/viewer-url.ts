@@ -15,5 +15,11 @@ export function buildViewerUrl(publicBaseUrl: string, mermaid: string): string |
 export function resolvePublicBaseUrl(env: NodeJS.ProcessEnv = process.env): string | undefined {
   const raw = env.RAG_MCP_PUBLIC_BASE_URL?.trim();
   if (!raw) return undefined;
-  return raw.replace(/\/+$/, "");
+  const candidate = raw.replace(/\/+$/, "");
+  try {
+    new URL(candidate);
+  } catch {
+    return undefined;
+  }
+  return candidate;
 }

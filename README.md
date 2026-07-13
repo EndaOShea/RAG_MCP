@@ -204,7 +204,10 @@ the sole public entry), not from a bearer token.
 `visualize_rag_implementation` adds a `viewerUrl` to every Mermaid view when
 `RAG_MCP_PUBLIC_BASE_URL` is set. Each URL opens `GET /viewer`, a self-contained
 interactive diagram page (pan, zoom, minimap, lane color-coding, light/dark)
-that renders entirely in the browser using `GET /vendor/mermaid.min.js`.
+that renders entirely in the browser using the mermaid bundle served at the
+versioned path `GET /vendor/mermaid-<version>.min.js` (the version is read
+from the installed `mermaid` package at startup, so upgrades get a fresh,
+cache-safe URL).
 
 The diagram is carried in the URL fragment as `#z:<base64url(deflate-raw)>`.
 Fragments are never transmitted in HTTP requests, so the server never sees,
