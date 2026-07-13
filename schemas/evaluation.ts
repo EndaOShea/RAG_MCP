@@ -69,6 +69,7 @@ export const RagEvaluationPlanSchema = z.object({
   schemaVersion: z.literal("0.2"),
   targets: z.array(EvaluationTargetSchema).min(1),
   releaseGates: z.array(EvaluationTargetSchema),
+  advisoryGates: z.array(EvaluationTargetSchema),
   monitoringMetrics: z.array(EvaluationTargetSchema),
   thresholdEstablishment: z.array(ThresholdEstablishmentSchema),
   testSlices: z.array(EvaluationSliceSchema).min(1),

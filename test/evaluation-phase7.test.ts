@@ -91,3 +91,46 @@ test("explicit recall and precision targets require k", () => {
   assert.equal(EvaluationTargetsInputSchema.safeParse({ retrieval: { metric: "recall-at-k", minimum: 0.8 } }).success, false);
   assert.equal(EvaluationTargetsInputSchema.safeParse({ retrieval: { metric: "mrr", minimum: 0.8 } }).success, true);
 });
+
+test("default advisory gates cover all nine concerns when no required targets are supplied", () => {
+  const plan = buildRagEvaluationPlan(
+    { corpus: { documentCount: context(1000) }, security: { aclStrategy: required("none" as const) } },
+    loadKnowledgeBase()
+  );
+  assert.equal(plan.releaseGates.length, 0);
+  assert.equal(plan.advisoryGates.length, 9);
+  assert.deepEqual(
+    plan.advisoryGates.map(({ concern }) => concern).sort(),
+    ["abstention", "answer", "citation", "cost", "freshness", "latency", "leakage", "retrieval", "throughput"]
+  );
+  for (const gate of plan.advisoryGates) {
+    assert.equal(gate.gateType, "monitoring-only");
+    assert.equal(gate.provenance.length, 1);
+    assert.equal(gate.provenance[0]?.sourceType, "policy-default");
+    assert.equal(gate.provenance[0]?.sourceId, "default-advisory-gates-v0.2");
+  }
+  const groundedness = plan.advisoryGates.find(({ metric }) => metric === "groundedness");
+  assert.equal(groundedness?.threshold, 0.8);
+  const latency = plan.advisoryGates.find(({ metric }) => metric === "latency-p95");
+  assert.equal(latency?.threshold, 2000);
+  assert.equal(plan.monitoringMetrics.length, 9, "monitoringMetrics must be unchanged by advisory gates");
+});
+
+test("advisory gates are empty when the workload supplies a required target", () => {
+  const plan = buildRagEvaluationPlan(
+    { corpus: { documentCount: context(1000) }, quality: { groundedness: required(0.9) }, security: { aclStrategy: required("none" as const) } },
+    loadKnowledgeBase()
+  );
+  assert.ok(plan.releaseGates.length > 0);
+  assert.deepEqual(plan.advisoryGates, []);
+});
+
+test("advisory gates are empty when explicit targets include a release gate", () => {
+  const plan = buildRagEvaluationPlan(
+    { corpus: { documentCount: context(1000) }, security: { aclStrategy: required("none" as const) } },
+    loadKnowledgeBase(),
+    { answerGroundedness: { minimum: 0.85 } }
+  );
+  assert.ok(plan.releaseGates.length > 0, "explicit targets default to gateType release-gate");
+  assert.deepEqual(plan.advisoryGates, []);
+});

@@ -35,10 +35,21 @@ export function buildRagEvaluationPlanFromAnalysis(
   const targets = buildTargets(analysis.normalized, supplied);
   const missing = new Set<Concern>(allConcerns);
   for (const concern of explicitlySpecifiedConcerns(analysis.normalized, supplied)) missing.delete(concern);
+  const releaseGates = targets.filter(({ gateType }) => gateType === "release-gate");
+  const advisoryGates = releaseGates.length === 0
+    ? targets.map((entry) => ({
+        ...entry,
+        provenance: policySource(
+          "default-advisory-gates-v0.2",
+          "Default advisory threshold supplied because the workload declared no required targets; replace it through the thresholdEstablishment process before relying on it."
+        )
+      }))
+    : [];
   return RagEvaluationPlanSchema.parse({
     schemaVersion: "0.2",
     targets,
-    releaseGates: targets.filter(({ gateType }) => gateType === "release-gate"),
+    releaseGates,
+    advisoryGates,
     monitoringMetrics: targets.filter(({ gateType }) => gateType === "monitoring-only"),
     thresholdEstablishment: [...missing].map((concern) => ({
       concern,

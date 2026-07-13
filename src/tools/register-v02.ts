@@ -94,7 +94,7 @@ export function registerV02Tools(server: McpServer): void {
   register(server, "build_rag_evaluation_plan", "Build release gates, monitoring targets, representative slices, and removable design experiments.", {
     workload: WorkloadSpecificationSchema, targets: EvaluationTargetsInputSchema.optional()
   }, ({ workload, targets }) => buildRagEvaluationPlan(workload, loadKnowledgeBase(), targets),
-  (result) => `Built ${result.releaseGates.length} release gate(s), ${result.monitoringMetrics.length} monitor(s), and ${result.testSlices.length} test slices.`);
+  (result) => `Built ${result.releaseGates.length} release gate(s)${result.advisoryGates.length > 0 ? ` (${result.advisoryGates.length} default advisory gates supplied — no required targets)` : ""}, ${result.monitoringMetrics.length} monitor(s), and ${result.testSlices.length} test slices.`);
 }
 
 function register<I extends Record<string, z.ZodTypeAny>, R>(
