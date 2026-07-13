@@ -102,6 +102,14 @@ A compact representative call is:
 }
 ```
 
+By default the response omits the per-alternative structural graphs and the
+structural comparisons — the two largest sections, ~85% of a typical
+payload. Opt back in with `includeGraphs: true` and/or
+`includeComparisons: true`; opted-in comparisons are differences-only, with
+an `invariantCount` per comparison replacing the elided "unchanged"
+records. Omitted sections are named in `omissions.optionalDetail`. The tool
+contract version is `0.4`.
+
 The companion `RagArchitectureViewer` in the sibling `RL-Interactive-Labs` repository renders the published contract fixtures with focused SVG views, walkthrough playback, option switching, structural comparisons, accessible textual equivalents, keyboard controls, reduced-motion behavior, and responsive layouts. It consumes server-authored semantics and does not recreate planner decisions in the browser.
 
 Visual guidance remains stateless and read-only. It is explicitly labelled as unvalidated architectural guidance, exposes planner confidence and information-gain questions, and never claims that qualitative targets are measured results. Mermaid output uses fixed syntax, inert text escaping, safe machine IDs, and hard size limits. Because `/mcp` is public, minimize sensitive workload details before sending them; the server does not store workloads or provide server-side sharing/export URLs.

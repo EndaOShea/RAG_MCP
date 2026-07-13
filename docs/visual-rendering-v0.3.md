@@ -17,8 +17,8 @@ server is configured with `RAG_MCP_PUBLIC_BASE_URL`. The URL targets
 `{base}/viewer#z:<fragment>` where `<fragment>` is
 `base64url(deflateRaw(utf8(mermaid)))`. The viewer also accepts a `b64:` prefix
 for uncompressed base64url payloads. Decoding happens entirely client-side; the
-fragment never reaches the server. Adding this optional field does not change
-`toolContractVersion` (`0.3`).
+fragment never reaches the server. This field was added within contract `0.3`; the current contract is `0.4`
+(see "Contract 0.4" below).
 
 ## Plain-text walkthrough fallback
 
@@ -29,3 +29,22 @@ fragment never reaches the server. Adding this optional field does not change
 SVG and raster images are deliberately not MCP server contract fields. They depend on client layout, viewport, typography, theme, and export policy, while the semantic graph does not. A companion renderer may create SVG or raster snapshots locally from the same structured model or Mermaid fallback.
 
 Adding optional image content later does not require changing visualization schema `0.1`: images are derived representations, not authoritative nodes, edges, controls, alternatives, or walkthroughs. A future image envelope can therefore be additive and independently versioned.
+
+### Contract 0.4: opt-in graphs and comparisons
+
+`visualize_rag_implementation` accepts two optional boolean inputs, both
+defaulting to `false`:
+
+- `includeGraphs` — when false (default), `guidance.alternatives[n].graph`
+  is omitted from the response. When true, every selected alternative
+  carries its full projected graph.
+- `includeComparisons` — when false (default), `guidance.comparisons` is
+  omitted. When true, comparisons are differences-only: `changes` contains
+  no `unchanged` records, and each comparison carries `invariantCount` —
+  the number of elided structurally-identical subjects
+  (`changes.length + invariantCount` equals the pre-elision record total).
+
+When a section is omitted, `omissions.optionalDetail` names the flag that
+re-enables it. `toolContractVersion` is `"0.4"`. The internal pipeline
+still builds and validates full graphs and comparisons (Mermaid rendering
+depends on them); gating happens only at response projection.
