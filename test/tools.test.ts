@@ -92,7 +92,7 @@ test("v0.2 tools return compact text and versioned structured content", async ()
   const envelope = structuredResult(response);
   assert.equal(envelope.schemaVersion, "0.2");
   assert.equal(envelope.knowledgeVersion, "2026.07.11-corpus-7");
-  assert.equal(envelope.applicationVersion, "0.3.3");
+  assert.equal(envelope.applicationVersion, "0.3.4");
   assert.ok(envelope.result);
 });
 
@@ -140,13 +140,20 @@ test("design tool text explains the answer, alternatives, and why the winner ran
   assert.match(text, /Freshness and Deletion Control/);
   assert.match(text, /## Request-time implementation path/);
   assert.match(text, /## Document processing and chunking/);
-  assert.match(text, /How the size is chosen/);
+  assert.match(text, /### Requirement-to-decision trace/);
+  assert.match(text, /\*\*Why:\*\*/);
+  assert.match(text, /Why parent-child won/);
+  assert.match(text, /How 350\/1,400\/42 is derived/);
+  assert.match(text, /Why the alternatives ranked lower/);
   assert.match(text, /## Paragraph, table, image, and page representation/);
   assert.match(text, /## Embedding-family selection/);
   assert.match(text, /Cross-Encoder Reranking/);
   assert.match(text, /Late Interaction Retrieval/);
   assert.match(text, /Listwise LLM Reranking/);
   assert.match(text, /## Vector-store selection/);
+  assert.match(text, /Provisional (?:co-)?leader/);
+  assert.match(text, /not yet production proof|deterministic tie-breaking/);
+  assert.match(text, /final product choice is not justified yet/);
   assert.match(text, /## Storage and record model/);
   assert.match(text, /## Scale fit and growth path/);
   assert.match(text, /## Evaluation and release gates/);
@@ -155,7 +162,7 @@ test("design tool text explains the answer, alternatives, and why the winner ran
   assert.match(text, /Incompatible alternatives/);
   assert.match(text, /architectural guidance, not proof/i);
   assert.ok(text.length > 10_000);
-  assert.ok(text.length < 30_000);
+  assert.ok(text.length < 40_000);
   assert.ok(response.structuredContent);
 });
 

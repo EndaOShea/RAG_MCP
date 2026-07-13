@@ -10,7 +10,7 @@ New tools return LLM-readable text plus a machine-readable `structuredContent` e
 {
   "schemaVersion": "0.2",
   "knowledgeVersion": "2026.07.11-corpus-7",
-  "applicationVersion": "0.3.3",
+  "applicationVersion": "0.3.4",
   "result": {}
 }
 ```

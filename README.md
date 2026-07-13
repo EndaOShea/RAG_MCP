@@ -122,7 +122,7 @@ The additive v0.3 tool returns a compact text summary plus its separately versio
 The v0.2 tools return LLM-readable text plus MCP `structuredContent` in a common envelope containing `schemaVersion`, `knowledgeVersion`, `applicationVersion`, and `result`. Focused selectors keep the text compact; `design_rag_implementation` returns an extensive implementation rationale:
 
 - `analyze_rag_specification`: normalize the full typed workload and return unknowns, contradictions, assumptions, and prioritized clarification questions.
-- `design_rag_implementation`: compose mandatory controls and a retrieval foundation, then explain why it won, compare viable and incompatible alternatives, and provide concrete processing, chunking, paragraph/table/image handling, retrieval, reranking, embedding, vector-store, record/index storage, scale, evaluation, and open-decision guidance alongside the complete structured blueprint.
+- `design_rag_implementation`: compose mandatory controls and a retrieval foundation, then trace supplied requirements to each major decision, explain why it won, derive numerical defaults, compare viable and incompatible alternatives, distinguish provisional ties from justified selections, and provide concrete processing, chunking, paragraph/table/image handling, retrieval, reranking, embedding, vector-store, record/index storage, scale, evaluation, and open-decision guidance alongside the complete structured blueprint.
 
 Workload scale can be supplied as documents, total pages, estimated chunks, or tokens.
 For mixed document sizes, provide `minimumPagesPerDocument`, `averagePagesPerDocument`,

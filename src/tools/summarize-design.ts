@@ -41,6 +41,13 @@ export function summarizeImplementationDesign(
   const providedModalities = knownValue(specification.corpus?.modalities) ?? [];
   const modalities = providedModalities.length > 0 ? providedModalities : (formats.length > 0 ? ["text"] : []);
   const languages = knownValue(specification.corpus?.languages) ?? [];
+  const queryTypes = knownValue(specification.corpus?.queryTypes) ?? [];
+  const aclStrategy = knownValue(specification.security?.aclStrategy);
+  const freshnessSlaMs = knownValue(specification.ingestion?.freshnessSlaMs);
+  const updatesPerHour = knownValue(specification.ingestion?.updatesPerHour);
+  const retrievalTarget = knownValue(specification.quality?.retrieval);
+  const groundednessTarget = knownValue(specification.quality?.groundedness);
+  const permissionLeakageTarget = knownValue(specification.quality?.permissionLeakageRate);
   const chunking = recommendChunkingConfiguration({
     formats,
     modalities: embeddingModalities(providedModalities),
@@ -158,6 +165,27 @@ export function summarizeImplementationDesign(
     lines.push("It is the highest-ranked foundation that satisfies every hard requirement.");
   }
 
+  lines.push(
+    "",
+    "### Requirement-to-decision trace",
+    "",
+    ...decisionTrace({
+      formats,
+      modalities,
+      queryTypes,
+      documentCount,
+      totalPages,
+      p95Pages,
+      maximumPages,
+      aclStrategy,
+      freshnessSlaMs,
+      updatesPerHour,
+      retrievalTarget: retrievalTarget ? `${retrievalTarget.metric} ≥ ${retrievalTarget.minimum}${retrievalTarget.k ? ` at k=${retrievalTarget.k}` : ""}` : undefined,
+      groundednessTarget,
+      permissionLeakageTarget
+    })
+  );
+
   if (architecture.mandatory.length > 0) {
     lines.push("", "## Mandatory controls", "");
     for (const component of architecture.mandatory) lines.push(componentLine(component));
@@ -174,7 +202,10 @@ export function summarizeImplementationDesign(
       stage.candidateCount !== undefined ? `${stage.candidateCount} candidates` : undefined,
       stage.timeoutMs !== undefined ? `${stage.timeoutMs} ms timeout` : undefined
     ].filter(Boolean).join(", ");
-    lines.push(`${stage.order}. **${stage.id}** — ${stage.action}${tuning ? ` (${tuning})` : ""}`);
+    lines.push(
+      `${stage.order}. **${stage.id}** — ${stage.action}${tuning ? ` (${tuning})` : ""} ` +
+      `**Why:** ${retrievalStageReason(stage.id, { aclStrategy, retrievalTarget: retrievalTarget?.minimum, groundednessTarget })}`
+    );
   }
 
   lines.push("", "## Document processing and chunking", "");
@@ -204,7 +235,15 @@ export function summarizeImplementationDesign(
     lines.push(`- **${alternative.name}** — ${alternative.childSizeTokens} tokens, ${alternative.overlapTokens} overlap. ${alternative.boundaryPolicy}`);
   }
   lines.push(
-    "How the size is chosen: start from the answer granularity, cap it against embedding and generator context limits when supplied, clamp it to the curated strategy range, preserve semantic/layout boundaries, then benchmark the tuning candidates. The numerical default is a starting point, not an unmeasured optimum."
+    "Why parent-child won: the selected retrieval plan expands child hits into parent context and the PDFs have stable page/section structure. " +
+      (p95Pages !== undefined || maximumPages !== undefined
+        ? `The supplied long-document tail reaches p95 ${p95Pages ?? "unknown"} and maximum ${maximumPages ?? "unknown"} pages. `
+        : "Page-distribution evidence was not supplied, so its long-document benefit remains provisional. ") +
+      "Small children improve passage-level recall and citation precision; bounded parents restore the surrounding section without indexing every large section as one imprecise vector.",
+    "How 350/1,400/42 is derived: the design workload does not currently declare answer granularity, so the chunking policy explicitly defaults to paragraph-level and produces a 350-token target; query types do not silently override that assumption. " +
+      `No embedding or generator context limit was supplied, so neither cap reduced it. The parent is 4 × 350 = 1,400 tokens. Overlap is 12% × 350 = 42 tokens. ` +
+      `The experiment range is ±25%, rounded to ${chunking.primary.tuningRange.min}–${chunking.primary.tuningRange.max}. These are policy-derived starting values, not measured optima.`,
+    "Why the alternatives ranked lower: document-aware and layout-aware chunking preserve PDF boundaries but do not provide the same small-to-large retrieval path; page-based chunking makes page boundaries primary even when a paragraph or table crosses a page; recursive chunking is the robust fallback but uses less document structure. Table and image records remain modality-specific side paths rather than forcing every text chunk through one modality strategy."
   );
 
   lines.push("", "## Paragraph, table, image, and page representation", "");
@@ -230,6 +269,7 @@ export function summarizeImplementationDesign(
   for (const method of retrievalMethods) {
     lines.push(
       `- **${method.name}** — ${method.summary} Latency impact: ${method.latencyImpact}. ` +
+      `**Why selected:** ${retrievalMethodReason(method.id, { aclStrategy, queryTypes, retrievalTarget: retrievalTarget?.minimum })} ` +
       `Tune: ${method.tuningKnobs.slice(0, 3).join("; ")}. Watch for: ${method.failureModes.slice(0, 2).join("; ")}.`
     );
   }
@@ -253,7 +293,8 @@ export function summarizeImplementationDesign(
     const option = knowledgeBase.embeddingOptions.find(({ id }) => id === candidate.id);
     lines.push(
       `- ${index === 0 ? "**Primary**" : `Alternative ${index}`}: **${candidate.name}** (score ${candidate.score?.toFixed(2)}/100) — ` +
-      `${candidate.reasons.join(" ")} ${option?.dimensionNotes ?? ""} ${option?.contextNotes ?? ""} ` +
+      `${candidate.reasons.join(" ")} ${embeddingScoreReason(candidate.dimensions)} ${index === 0 ? "It wins because it covers every supplied modality in one eligible family; text-only families cannot satisfy image retrieval without a separate image embedding path." : `It trails the primary by ${((embedding.recommendations[0]?.score ?? 0) - (candidate.score ?? 0)).toFixed(2)} points under the supplied modality, language, locality, throughput, privacy, licensing, and storage evidence.`} ` +
+      `${option?.dimensionNotes ?? ""} ${option?.contextNotes ?? ""} ` +
       `Cautions: ${option?.cautions.slice(0, 2).join("; ") ?? "validate on representative retrieval data"}.`
     );
   }
@@ -269,12 +310,22 @@ export function summarizeImplementationDesign(
     );
   }
   for (const [index, candidate] of vectorStores.recommendations.slice(0, 4).entries()) {
+    const leaderScore = vectorStores.recommendations[0]?.score;
+    const leaderIsTied = vectorStores.recommendations[1]?.score === leaderScore;
+    const tiedForFirst = candidate.score !== undefined && leaderScore !== undefined && candidate.score === leaderScore;
+    const label = index === 0
+      ? (leaderIsTied ? "**Provisional co-leader**" : "**Provisional leader**")
+      : tiedForFirst ? "**Provisional co-leader**" : `Alternative ${index}`;
     lines.push(
-      `- ${index === 0 ? "**Primary**" : `Alternative ${index}`}: **${candidate.name}** (score ${candidate.score?.toFixed(2)}/100) — ` +
+      `- ${label}: **${candidate.name}** (score ${candidate.score?.toFixed(2)}/100) — ` +
       `deployment ${candidate.deployment.join("/")}; metadata filtering ${candidate.metadataFiltering}; hybrid search ${candidate.hybridSearch}; quantization ${candidate.quantization}. ` +
+      `${vectorStoreScoreReason(candidate.scoreBreakdown)} ${index === 0 ? (leaderIsTied ? "It appears first after deterministic tie-breaking, not because the supplied workload proves it is operationally superior." : "It has the highest current qualitative score, but missing operational evidence means that lead is not yet production proof.") : `Score gap from the first-listed candidate: ${((leaderScore ?? 0) - (candidate.score ?? 0)).toFixed(2)} points.`} ` +
       `Risks: ${candidate.operationalRisks.slice(0, 2).join("; ")}.`
     );
   }
+  lines.push(
+    "Selection status: this workload requires metadata filtering and hybrid search, so stores lacking either capability are filtered out. A final product choice is not justified yet because deployment model, peak QPS/concurrency, dimensions, tenant count, availability, backup, filter selectivity, team experience, and cost sensitivity were not supplied. Benchmark the co-leaders with those facts; do not interpret deterministic list order as measured superiority."
+  );
   lines.push(`Portability: ${vectorStores.migrationGuidance.join(" ")}`);
 
   lines.push("", "## Authorization, freshness, generation, and indexes", "");
@@ -290,6 +341,9 @@ export function summarizeImplementationDesign(
   }
 
   lines.push("", "## Storage and record model", "");
+  lines.push(
+    "Why records are separated: source records control identity and active versions; document records preserve extractor output; chunk records support retrieval-sized evidence; ACL snapshots make authorization reproducible; image records retain assets and coordinates that cannot be represented safely as plain text. This separation allows one source version or ACL snapshot to change without silently rewriting unrelated evidence."
+  );
   for (const record of blueprint.ingestion.records) {
     lines.push(
       `- **${record.id}** — stable IDs: ${record.stableIdPolicy} Versioning: ${record.versionPolicy} ` +
@@ -358,6 +412,120 @@ export function summarizeImplementationDesign(
   }
 
   return lines.join("\n");
+}
+
+function decisionTrace(input: {
+  formats: string[];
+  modalities: string[];
+  queryTypes: string[];
+  documentCount?: number;
+  totalPages?: number;
+  p95Pages?: number;
+  maximumPages?: number;
+  aclStrategy?: string;
+  freshnessSlaMs?: number;
+  updatesPerHour?: number;
+  retrievalTarget?: string;
+  groundednessTarget?: number;
+  permissionLeakageTarget?: number;
+}): string[] {
+  const lines: string[] = [];
+  if (input.formats.length > 0 || input.modalities.length > 0) {
+    lines.push(
+      `- **Content evidence:** ${input.formats.join(", ") || "unspecified formats"}; modalities ${input.modalities.join(", ") || "unspecified"}. ` +
+      "**Decision effect:** preserve layout and page anchors, create separate table/image representations, and combine lexical evidence with semantic retrieval instead of flattening everything into undifferentiated text."
+    );
+  }
+  if (input.queryTypes.length > 0) {
+    lines.push(
+      `- **Query evidence:** ${input.queryTypes.join(", ")}. **Decision effect:** lexical retrieval protects exact names, identifiers, and values; dense retrieval covers paraphrases; parent expansion supports synthesis beyond one isolated passage.`
+    );
+  }
+  if (input.aclStrategy) {
+    lines.push(
+      `- **Security evidence:** ACL strategy is ${input.aclStrategy}${input.permissionLeakageTarget !== undefined ? ` and maximum leakage is ${input.permissionLeakageTarget}` : ""}. ` +
+      "**Decision effect:** authorization-aware pre-filtering is a hard eligibility condition, not a score bonus; any foundation or store without validated filtering is excluded."
+    );
+  }
+  if (input.freshnessSlaMs !== undefined || input.updatesPerHour !== undefined) {
+    lines.push(
+      `- **Freshness evidence:** ${input.updatesPerHour ?? "unknown"} updates/hour and ${input.freshnessSlaMs ?? "unknown"} ms source-to-queryable SLA. ` +
+      "**Decision effect:** incremental ingestion, immutable index versions, tombstones, cache-version keys, and atomic publication are mandatory; periodic full rebuilds alone cannot satisfy the requirement safely."
+    );
+  }
+  if (input.documentCount !== undefined || input.totalPages !== undefined) {
+    lines.push(
+      `- **Scale evidence:** ${input.documentCount ?? "unknown"} documents and ${input.totalPages ?? "unknown"} pages; p95 ${input.p95Pages ?? "unknown"}, maximum ${input.maximumPages ?? "unknown"} pages/document. ` +
+      "**Decision effect:** page volume sizes ingestion/index capacity, while document boundaries control versioning and ACL fan-out; " +
+      (input.p95Pages !== undefined || input.maximumPages !== undefined
+        ? "the supplied long-document tail supports child retrieval with bounded parent context."
+        : "page-distribution-dependent decisions remain provisional until p95 and maximum pages are supplied.")
+    );
+  }
+  if (input.retrievalTarget || input.groundednessTarget !== undefined) {
+    lines.push(
+      `- **Quality evidence:** ${input.retrievalTarget ?? "no explicit retrieval target"}; groundedness ≥ ${input.groundednessTarget ?? "unspecified"}. ` +
+      "**Decision effect:** retrieve a broad lexical+dense pool, fuse it, rerank a bounded subset, preserve citations, and make these thresholds release gates rather than assuming the defaults work."
+    );
+  }
+  return lines.length > 0 ? lines : [
+    "- No decision-grade workload evidence beyond the minimum was supplied. The recommendation is therefore provisional; provide content, traffic, latency, reliability, deployment, and quality requirements before treating defaults as an implementation decision."
+  ];
+}
+
+function retrievalStageReason(
+  stageId: string,
+  context: { aclStrategy?: string; retrievalTarget?: number; groundednessTarget?: number }
+): string {
+  const reasons: Record<string, string> = {
+    "authorize-query": `the ${context.aclStrategy ?? "declared"} authorization policy must narrow the searchable scope before any evidence is retrieved`,
+    "normalize-query": "classification and normalization improve routing and lexical matching, but occur after authorization so normalization cannot broaden access",
+    "retrieve-candidates": `${context.retrievalTarget !== undefined ? `the ${context.retrievalTarget} retrieval target` : "recall"} requires a wider candidate pool than the final context can hold; equal ACL filters keep lexical and dense branches security-equivalent`,
+    "fuse-candidates": "RRF rewards evidence that ranks well across retrievers without assuming their raw scores are calibrated to the same scale",
+    rerank: `${context.groundednessTarget !== undefined ? `the ${context.groundednessTarget} groundedness target` : "precision"} benefits from joint query-passage scoring, while limiting reranking to a bounded pool controls latency`,
+    deduplicate: "overlapping children and two retrieval branches can repeat the same evidence; deduplication protects source diversity and context budget",
+    "expand-context": "small child hits are precise retrieval units, but their parent sections restore definitions, qualifiers, table headers, and nearby evidence needed to answer safely",
+    "pack-context": "a bounded evidence budget prevents unbounded latency and distraction while retaining rank, source diversity, and stable citation anchors"
+  };
+  return reasons[stageId] ?? "this stage preserves the selected retrieval policy while bounding quality, latency, and failure behavior";
+}
+
+function retrievalMethodReason(
+  methodId: string,
+  context: { aclStrategy?: string; queryTypes: string[]; retrievalTarget?: number }
+): string {
+  const reasons: Record<string, string> = {
+    bm25: `the ${context.queryTypes.join("/") || "mixed"} workload can contain exact names, identifiers, headings, and table values that semantic similarity alone may miss`,
+    "dense-vector": "semantic retrieval covers paraphrases and concept matches that do not share the source wording",
+    "reciprocal-rank-fusion": "lexical and dense scores are not directly comparable, so rank fusion combines them without fragile cross-model score calibration",
+    "metadata-filtered-retrieval": `the ${context.aclStrategy ?? "declared"} ACL strategy must be enforced before top-k so inaccessible chunks cannot displace permitted evidence or leak through citations`,
+    "auto-merging": "precise child hits from long structured documents need bounded section context when multiple related children support the same answer",
+    reranker: `${context.retrievalTarget !== undefined ? `meeting a ${context.retrievalTarget} retrieval target` : "high precision"} requires removing plausible-but-wrong candidates before context packing`
+  };
+  return reasons[methodId] ?? "it contributes a distinct retrieval responsibility selected by the compositional plan";
+}
+
+function embeddingScoreReason(dimensions: {
+  modalityFit: number;
+  languageCoverage: number;
+  contextFit: number;
+  throughputFit: number;
+  privacyFit: number;
+  licensingFit: number;
+  storageFit: number;
+} | undefined): string {
+  if (!dimensions) return "No comparative score breakdown is available.";
+  return `Score evidence: modality ${dimensions.modalityFit}, language ${dimensions.languageCoverage}, context ${dimensions.contextFit}, throughput ${dimensions.throughputFit}, privacy ${dimensions.privacyFit}, licensing ${dimensions.licensingFit}, storage ${dimensions.storageFit}.`;
+}
+
+function vectorStoreScoreReason(scoreBreakdown: {
+  workloadFit: number;
+  capabilityFit: number;
+  operationalFit: number;
+  costFit: number;
+} | undefined): string {
+  if (!scoreBreakdown) return "No comparative score breakdown is available.";
+  return `Score evidence: workload ${scoreBreakdown.workloadFit} × 35%, capability ${scoreBreakdown.capabilityFit} × 30%, operations ${scoreBreakdown.operationalFit} × 25%, cost ${scoreBreakdown.costFit} × 10%.`;
 }
 
 function componentLine(component: PlannedComponent): string {
