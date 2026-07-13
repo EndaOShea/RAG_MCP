@@ -21,6 +21,19 @@ test("table modality is satisfied by text embedding families", () => {
   );
 });
 
+test("the table-serialization reason is not attached to multimodal families that could represent tables natively", () => {
+  const result = recommendEmbeddingConfiguration(
+    { modalities: ["text", "table", "image"] },
+    loadKnowledgeBase()
+  );
+  const multimodalCandidate = result.recommendations.find(({ id }) => id === "multimodal-embedding");
+  assert.ok(multimodalCandidate?.eligible, "multimodal-embedding should be eligible for a text+table+image workload");
+  assert.ok(
+    !multimodalCandidate?.reasons.includes("Table content is embedded as serialized text."),
+    "multimodal families should not carry the text-serialization caveat"
+  );
+});
+
 test("image modality still requires multimodal families", () => {
   const result = recommendEmbeddingConfiguration({ modalities: ["text", "image"] }, loadKnowledgeBase());
   const eligible = result.recommendations.filter(({ eligible }) => eligible);

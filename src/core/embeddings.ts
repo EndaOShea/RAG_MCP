@@ -62,7 +62,13 @@ export function recommendEmbeddingConfiguration(input: EmbeddingConfigurationInp
       dimensions.storageFit * 0.15
     );
     const reasons = candidateReasons(option, input, modalities, languageRequired);
-    if (tableAsText) reasons.push("Table content is embedded as serialized text.");
+    // No embedding family natively declares a "table" modality in the knowledge base
+    // (see EmbeddingOptionSchema's modality enum), so multimodal families are the only
+    // ones that could plausibly represent tables natively; only text-only families are
+    // truly serializing table content into text.
+    if (tableAsText && !option.modality.includes("multimodal")) {
+      reasons.push("Table content is embedded as serialized text.");
+    }
     return {
       id: option.id,
       name: option.name,

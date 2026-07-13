@@ -172,6 +172,48 @@ test("buildSystemSelections returns all four selections with reasoning for a com
   assert.ok(selections.derivedInputs.length > 0);
 });
 
+test("single-tenant tenancy alone does not force metadata filtering", () => {
+  const workload = {
+    security: {
+      tenancyModel: { strength: "context" as const, value: "single-tenant" as const },
+      aclStrategy: { strength: "required" as const, value: "none" as const }
+    }
+  };
+  const derived = deriveSelectorInputs(workload, []);
+  assert.equal(derived.vectorStore.metadataFiltering, "preferred");
+});
+
+test("multi-tenant tenancy still forces metadata filtering", () => {
+  const workload = {
+    security: {
+      tenancyModel: { strength: "context" as const, value: "shared-schema" as const },
+      aclStrategy: { strength: "required" as const, value: "none" as const }
+    }
+  };
+  const derived = deriveSelectorInputs(workload, []);
+  assert.equal(derived.vectorStore.metadataFiltering, "required");
+});
+
+test("default answer granularity is recorded as an assumption when queryTypes is absent", () => {
+  const workload = { corpus: { documentCount: { strength: "context" as const, value: 100 } } };
+  const derived = deriveSelectorInputs(workload, []);
+  assert.equal(derived.chunking.answerGranularity, "paragraph");
+  const entry = derived.derivedInputs.find(({ selector, field }) => selector === "chunking" && field === "answerGranularity");
+  assert.ok(entry, "answerGranularity must be recorded");
+  assert.equal(entry?.derivedFrom, "assumption");
+});
+
+test("answer granularity is attributed to corpus.queryTypes when queryTypes are actually supplied", () => {
+  const workload = {
+    corpus: { queryTypes: { strength: "context" as const, value: ["fact-lookup"] } }
+  };
+  const derived = deriveSelectorInputs(workload, []);
+  assert.equal(derived.chunking.answerGranularity, "paragraph");
+  const entry = derived.derivedInputs.find(({ selector, field }) => selector === "chunking" && field === "answerGranularity");
+  assert.ok(entry, "answerGranularity must be recorded");
+  assert.equal(entry?.derivedFrom, "corpus.queryTypes");
+});
+
 test("a selector failure degrades to an omission, never an exception", () => {
   const kb = loadKnowledgeBase();
   const broken = structuredClone(kb);

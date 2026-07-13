@@ -30,6 +30,67 @@ export type DerivedInput = {
   rationale: string;
 };
 
+export type VectorCountEstimateInput = {
+  estimatedChunkCount?: number;
+  documentCount?: number;
+  totalPageCount?: number;
+  averagePagesPerDocument?: number;
+  p95PagesPerDocument?: number;
+  maximumPagesPerDocument?: number;
+  totalTokens?: number;
+  childSizeTokens?: number;
+};
+
+export type VectorCountEstimate = {
+  vectorCount: number;
+  derivedFrom: string;
+  basis: string;
+};
+
+// The single conservative-floor chain for estimating vector count from corpus signals.
+// Both the selections derivation and the design summary must use this exact chain so
+// one design response never carries two different vector counts. Priority: a caller-
+// supplied chunk count wins outright; otherwise, once a child chunk size is known,
+// total tokens divided by that child size beats the page-based floor; otherwise fall
+// back to the conservative floor of one vector per document or supplied/derived page.
+export function estimateVectorCount(input: VectorCountEstimateInput): VectorCountEstimate | undefined {
+  if (input.estimatedChunkCount !== undefined) {
+    return {
+      vectorCount: input.estimatedChunkCount,
+      derivedFrom: "corpus.estimatedChunkCount",
+      basis: "caller-supplied estimated chunk count"
+    };
+  }
+  if (input.totalTokens !== undefined && input.childSizeTokens !== undefined) {
+    return {
+      vectorCount: Math.ceil(input.totalTokens / Math.max(1, input.childSizeTokens)),
+      derivedFrom: "corpus.totalTokens ÷ chunking.primary.childSizeTokens",
+      basis: "total tokens divided by the proposed child chunk size"
+    };
+  }
+  const totalPages = input.totalPageCount ?? (
+    input.documentCount !== undefined && input.averagePagesPerDocument !== undefined
+      ? Math.ceil(input.documentCount * input.averagePagesPerDocument)
+      : input.documentCount !== undefined && input.p95PagesPerDocument !== undefined
+        ? Math.ceil(input.documentCount * input.p95PagesPerDocument)
+        : input.documentCount !== undefined && input.maximumPagesPerDocument !== undefined
+          ? input.documentCount * input.maximumPagesPerDocument
+          : undefined
+  );
+  if (input.documentCount === undefined && totalPages === undefined) return undefined;
+  const vectorCount = Math.max(input.documentCount ?? 0, totalPages ?? 0);
+  const [derivedFrom, basis] = input.totalPageCount !== undefined
+    ? ["corpus.documentCount / corpus.totalPageCount", "a conservative floor of one vector per document or supplied page, whichever is larger"]
+    : input.averagePagesPerDocument !== undefined
+      ? ["corpus.documentCount × corpus.averagePagesPerDocument", "average pages per document multiplied by document count"]
+      : input.p95PagesPerDocument !== undefined
+        ? ["corpus.documentCount × corpus.p95PagesPerDocument", "p95 pages per document multiplied by document count as a conservative planning estimate"]
+        : input.maximumPagesPerDocument !== undefined
+          ? ["corpus.documentCount × corpus.maximumPagesPerDocument", "maximum pages per document multiplied by document count as a worst-case planning bound"]
+          : ["corpus.documentCount", "a conservative floor of one vector per document"];
+  return { vectorCount, derivedFrom, basis };
+}
+
 export type SystemSelections = {
   chunking?: ReturnType<typeof recommendChunkingConfiguration>;
   embedding?: ReturnType<typeof recommendEmbeddingConfiguration>;
@@ -57,7 +118,8 @@ export function deriveSelectorInputs(
   const formats = known<string[]>(workload.corpus?.formats) ?? [];
   const modalities = known<string[]>(workload.corpus?.modalities);
   const languages = known<string[]>(workload.corpus?.languages);
-  const queryTypes = known<string[]>(workload.corpus?.queryTypes) ?? [];
+  const suppliedQueryTypes = known<string[]>(workload.corpus?.queryTypes);
+  const queryTypes = suppliedQueryTypes ?? [];
   const documentCount = known<number>(workload.corpus?.documentCount);
   const averagePages = known<number>(workload.corpus?.averagePagesPerDocument);
   const totalPageCount = known<number>(workload.corpus?.totalPageCount);
@@ -92,12 +154,19 @@ export function deriveSelectorInputs(
     record("chunking", "documentStructure", "weak", "corpus.formats", "No declared format guarantees stable structural boundaries.");
   }
   chunking.answerGranularity = queryTypes.some((type) => SYNTHESIS_QUERY_TYPES.has(type)) ? "section" : "paragraph";
-  record(
-    "chunking", "answerGranularity", chunking.answerGranularity, "corpus.queryTypes",
-    chunking.answerGranularity === "section"
-      ? "Synthesis-style query types benefit from section-level evidence."
-      : "Fact and procedural lookups resolve at paragraph granularity."
-  );
+  if (suppliedQueryTypes !== undefined) {
+    record(
+      "chunking", "answerGranularity", chunking.answerGranularity, "corpus.queryTypes",
+      chunking.answerGranularity === "section"
+        ? "Synthesis-style query types benefit from section-level evidence."
+        : "Fact and procedural lookups resolve at paragraph granularity."
+    );
+  } else {
+    record(
+      "chunking", "answerGranularity", chunking.answerGranularity, "assumption",
+      "No query types were supplied; paragraph granularity is assumed as the safer default for fact and procedural lookups."
+    );
+  }
   if (averageDocumentTokens !== undefined) {
     chunking.averageDocumentTokens = averageDocumentTokens;
   } else if (averagePages !== undefined) {
@@ -130,36 +199,22 @@ export function deriveSelectorInputs(
   }
   if (costSensitivity) embedding.costSensitivity = costSensitivity;
 
-  // Vector store. The capacity estimate mirrors the design summary's conservative floor
-  // exactly so one design response never carries two different vector counts.
+  // Vector store. The capacity estimate uses the shared conservative-floor chain so one
+  // design response never carries two different vector counts.
   const vectorStore: VectorStoreRecommendationInput = {};
-  const totalPages = totalPageCount ?? (
-    documentCount !== undefined && averagePages !== undefined
-      ? Math.ceil(documentCount * averagePages)
-      : documentCount !== undefined && p95Pages !== undefined
-        ? Math.ceil(documentCount * p95Pages)
-        : documentCount !== undefined && maximumPages !== undefined
-          ? documentCount * maximumPages
-          : undefined
-  );
-  if (estimatedChunkCount !== undefined) {
-    vectorStore.vectorCount = estimatedChunkCount;
-  } else if (documentCount !== undefined || totalPages !== undefined) {
-    vectorStore.vectorCount = Math.max(documentCount ?? 0, totalPages ?? 0);
-    const [derivedFrom, basis] = totalPageCount !== undefined
-      ? ["corpus.documentCount / corpus.totalPageCount", "a conservative floor of one vector per document or supplied page, whichever is larger"]
-      : averagePages !== undefined
-        ? ["corpus.documentCount × corpus.averagePagesPerDocument", "average pages per document multiplied by document count"]
-        : p95Pages !== undefined
-          ? ["corpus.documentCount × corpus.p95PagesPerDocument", "p95 pages per document multiplied by document count as a conservative planning estimate"]
-          : maximumPages !== undefined
-            ? ["corpus.documentCount × corpus.maximumPagesPerDocument", "maximum pages per document multiplied by document count as a worst-case planning bound"]
-            : ["corpus.documentCount", "a conservative floor of one vector per document"];
-    record("vectorStore", "vectorCount", vectorStore.vectorCount, derivedFrom, `Estimated as ${basis}.`);
+  const initialEstimate = estimateVectorCount({
+    estimatedChunkCount, documentCount, totalPageCount,
+    averagePagesPerDocument: averagePages, p95PagesPerDocument: p95Pages, maximumPagesPerDocument: maximumPages
+  });
+  if (initialEstimate) {
+    vectorStore.vectorCount = initialEstimate.vectorCount;
+    if (estimatedChunkCount === undefined) {
+      record("vectorStore", "vectorCount", initialEstimate.vectorCount, initialEstimate.derivedFrom, `Estimated as ${initialEstimate.basis}.`);
+    }
   }
   vectorStore.dimensions = DEFAULT_DIMENSIONS;
   record("vectorStore", "dimensions", DEFAULT_DIMENSIONS, "assumption", "Typical mid-size embedding dimension; refine after embedding selection.");
-  vectorStore.metadataFiltering = (aclStrategy && aclStrategy !== "none") || tenancyModel ? "required" : "preferred";
+  vectorStore.metadataFiltering = (aclStrategy && aclStrategy !== "none") || (tenancyModel && tenancyModel !== "single-tenant") ? "required" : "preferred";
   record("vectorStore", "metadataFiltering", vectorStore.metadataFiltering, "security.aclStrategy / security.tenancyModel", vectorStore.metadataFiltering === "required" ? "Authorization or tenancy demands filterable metadata." : "No authorization requirement; filtering remains preferred for versioning.");
   vectorStore.hybridSearch = selectedComponentIds.includes("hybrid-rag") ? "required" : "preferred";
   record("vectorStore", "hybridSearch", vectorStore.hybridSearch, "composed architecture", vectorStore.hybridSearch === "required" ? "The composed architecture selected the hybrid retrieval foundation." : "Hybrid retrieval was not selected; capability remains preferred.");
@@ -224,18 +279,24 @@ export function buildSystemSelections(
   };
   const chunkingSelection = attempt("chunking", () => recommendChunkingConfiguration(chunking, kb));
   // With a selected child chunk size the supplied token volume beats the page-based
-  // floor, matching the design summary's capacity chain exactly.
+  // floor. The displayed capacity (design summary) reads this same recorded value, so
+  // it always matches what was actually fed to the vector-store selector below.
   const totalTokens = known<number>(specification.corpus?.totalTokens);
   const estimatedChunkCount = known<number>(specification.corpus?.estimatedChunkCount);
   if (chunkingSelection && estimatedChunkCount === undefined && totalTokens !== undefined) {
-    vectorStore.vectorCount = Math.ceil(totalTokens / Math.max(1, chunkingSelection.primary.childSizeTokens));
-    const entry: DerivedInput = {
-      selector: "vectorStore", field: "vectorCount", value: vectorStore.vectorCount,
-      derivedFrom: "corpus.totalTokens ÷ chunking.primary.childSizeTokens",
-      rationale: "Estimated as total tokens divided by the proposed child chunk size."
-    };
-    const index = derivedInputs.findIndex(({ selector, field }) => selector === "vectorStore" && field === "vectorCount");
-    if (index >= 0) derivedInputs[index] = entry; else derivedInputs.push(entry);
+    const refined = estimateVectorCount({
+      estimatedChunkCount, totalTokens, childSizeTokens: chunkingSelection.primary.childSizeTokens
+    });
+    if (refined) {
+      vectorStore.vectorCount = refined.vectorCount;
+      const entry: DerivedInput = {
+        selector: "vectorStore", field: "vectorCount", value: refined.vectorCount,
+        derivedFrom: refined.derivedFrom,
+        rationale: `Estimated as ${refined.basis}.`
+      };
+      const index = derivedInputs.findIndex(({ selector, field }) => selector === "vectorStore" && field === "vectorCount");
+      if (index >= 0) derivedInputs[index] = entry; else derivedInputs.push(entry);
+    }
   }
   return {
     chunking: chunkingSelection,

@@ -2,6 +2,11 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
 import { registerTools } from "../src/tools/register.js";
+import { loadKnowledgeBase } from "../src/core/knowledge.js";
+import { composeArchitecture } from "../src/core/planner/compose.js";
+import { designImplementationBlueprint } from "../src/core/blueprint/index.js";
+import { buildSystemSelections } from "../src/core/selections.js";
+import { summarizeImplementationDesign } from "../src/tools/summarize-design.js";
 
 type CapturedTool = {
   description: string;
@@ -399,4 +404,36 @@ test("design tool text names the selected chunking size and vector stores", asyn
   assert.match(text, /Embedding family:/);
   assert.match(text, /Vector store shortlist:/);
   assert.match(text, /derived input\(s\) recorded in structuredContent/i);
+});
+
+test("displayed capacity matches the recorded vectorStore.vectorCount even when the chunking selector fails", () => {
+  const workload = {
+    corpus: {
+      documentCount: { strength: "required" as const, value: 1000 },
+      totalTokens: { strength: "context" as const, value: 5_000_000 },
+      formats: { strength: "required" as const, value: ["pdf"] }
+    },
+    security: { aclStrategy: { strength: "required" as const, value: "none" as const } }
+  };
+  const kb = loadKnowledgeBase();
+  const brokenChunkingKb = { ...kb, chunkingStrategies: [] };
+  const architecture = composeArchitecture(workload, kb);
+  const blueprint = designImplementationBlueprint(workload, kb);
+  const selections = buildSystemSelections(
+    workload, architecture.selectedComponentIds, brokenChunkingKb, architecture.retrievalPlan.map(({ id }) => id)
+  );
+  assert.equal(selections.chunking, undefined, "chunking selection must be omitted for this test to be meaningful");
+  assert.ok(selections.omissions.some((entry) => entry.includes("chunking")));
+
+  const text = summarizeImplementationDesign({ architecture, blueprint, selections }, workload, kb);
+  const capacity = text.match(/Capacity input: ([\d,]+) vectors/);
+  assert.ok(capacity, "capacity input must be stated");
+  const displayedVectorCount = Number(capacity[1].replace(/,/g, ""));
+
+  const recordedCount = selections.derivedInputs.find(({ selector, field }) => selector === "vectorStore" && field === "vectorCount");
+  assert.ok(recordedCount, "vectorStore.vectorCount must be recorded even when chunking fails");
+  assert.equal(displayedVectorCount, recordedCount?.value, "the displayed capacity must match what was actually fed to the vector-store selector");
+  // With chunking unavailable, the token-derived refinement cannot run, so the recorded
+  // value must be the page/document floor (1000), not a totalTokens-derived count.
+  assert.equal(recordedCount?.value, 1000);
 });

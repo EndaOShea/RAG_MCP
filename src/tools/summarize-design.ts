@@ -11,7 +11,7 @@ import { recommendChunkingConfiguration } from "../core/chunking.js";
 import { recommendEmbeddingConfiguration } from "../core/embeddings.js";
 import { buildRagEvaluationPlanFromAnalysis } from "../core/evaluation.js";
 import { classifyWorkloadScale } from "../core/scale.js";
-import type { SystemSelections } from "../core/selections.js";
+import { estimateVectorCount, type SystemSelections } from "../core/selections.js";
 import { analyzeWorkloadSpecification } from "../core/specification.js";
 import { recommendVectorStore } from "../core/vector-databases.js";
 
@@ -73,9 +73,6 @@ export function summarizeImplementationDesign(
     costSensitivity: knownValue(specification.operational?.costSensitivity)
   }, knowledgeBase);
   const suppliedVectorCount = knownValue(specification.corpus?.estimatedChunkCount);
-  const tokenDerivedVectorCount = derivedVectorCount(
-    knownValue(specification.corpus?.totalTokens), chunking.primary.childSizeTokens
-  );
   const documentCount = knownValue(specification.corpus?.documentCount);
   const suppliedTotalPages = knownValue(specification.corpus?.totalPageCount);
   const minimumPages = knownValue(specification.corpus?.minimumPagesPerDocument);
@@ -91,25 +88,26 @@ export function summarizeImplementationDesign(
           ? documentCount * maximumPages
           : undefined
   );
-  const capacityFloor = documentCount === undefined && totalPages === undefined
-    ? undefined
-    : Math.max(documentCount ?? 0, totalPages ?? 0);
-  const vectorCount = suppliedVectorCount ?? tokenDerivedVectorCount ?? capacityFloor;
-  const vectorCountBasis = suppliedVectorCount !== undefined
-    ? "caller-supplied estimated chunk count"
-    : tokenDerivedVectorCount !== undefined
-      ? "total tokens divided by the proposed child chunk size"
-      : suppliedTotalPages !== undefined
-        ? "a conservative floor of one vector per document or supplied page, whichever is larger"
-        : averagePages !== undefined
-          ? "average pages per document multiplied by document count"
-          : p95Pages !== undefined
-            ? "p95 pages per document multiplied by document count as a conservative planning estimate"
-            : maximumPages !== undefined
-              ? "maximum pages per document multiplied by document count as a worst-case planning bound"
-              : capacityFloor !== undefined
-                ? "a conservative floor of one vector per document"
-        : undefined;
+  // The displayed capacity must always reflect the vector count actually fed to the
+  // vector-store selector. When selections were supplied, that selector received a
+  // child chunk size only if the chunking selector itself succeeded (selections.chunking
+  // is undefined otherwise); mirroring that here — rather than always falling back to
+  // this summary's own re-derived chunking — keeps the two numbers from diverging.
+  const childSizeTokensForCapacity = selections
+    ? selections.chunking?.primary.childSizeTokens
+    : chunking.primary.childSizeTokens;
+  const vectorEstimate = estimateVectorCount({
+    estimatedChunkCount: suppliedVectorCount,
+    documentCount,
+    totalPageCount: suppliedTotalPages,
+    averagePagesPerDocument: averagePages,
+    p95PagesPerDocument: p95Pages,
+    maximumPagesPerDocument: maximumPages,
+    totalTokens: knownValue(specification.corpus?.totalTokens),
+    childSizeTokens: childSizeTokensForCapacity
+  });
+  const vectorCount = vectorEstimate?.vectorCount;
+  const vectorCountBasis = vectorEstimate?.basis;
   const deployment = (knownValue(specification.operational?.deploymentPreference) ?? [])
     .filter((target) => target !== "hybrid");
   const vectorStores = selections?.vectorStore ?? recommendVectorStore({
@@ -550,13 +548,22 @@ function chunkingRationale(
     `How ${sizeLabel} is derived: ${primary.reasons.join(" ")} ` +
       (parent !== undefined ? `The parent is ${Math.round(parent / Math.max(1, child))} × ${child} = ${parent.toLocaleString("en-US")} tokens. ` : "") +
       `Overlap is ${overlapPercent}% × ${child} = ${primary.overlapTokens} tokens. ` +
-      `The experiment range is ±25%, rounded to ${primary.tuningRange.min}–${primary.tuningRange.max}. These are policy-derived starting values, not measured optima.`,
+      `${tuningRangeSentence(primary.tuningRange, child)} These are policy-derived starting values, not measured optima.`,
     "Why the alternatives ranked lower: " +
       (isParentChild
         ? "document-aware and layout-aware chunking preserve document boundaries but do not provide the same small-to-large retrieval path; page-based chunking makes page boundaries primary even when a paragraph or table crosses a page; recursive chunking is the robust fallback but uses less document structure. "
         : "they preserve different boundaries but scored lower against the supplied formats, document structure, retrieval plan, and answer granularity. ") +
       "Table and image records remain modality-specific side paths rather than forcing every text chunk through one modality strategy."
   ];
+}
+
+function tuningRangeSentence(tuningRange: { min: number; max: number }, child: number): string {
+  const uncappedMin = Math.round(child * 0.75);
+  const uncappedMax = Math.round(child * 1.25);
+  const isUncapped = tuningRange.min === uncappedMin && tuningRange.max === uncappedMax;
+  return isUncapped
+    ? `The experiment range is ±25%, rounded to ${tuningRange.min}–${tuningRange.max}.`
+    : `The experiment range is capped by policy limits to ${tuningRange.min}–${tuningRange.max}, narrower than an unconstrained ±25% (which would be ${uncappedMin}–${uncappedMax}).`;
 }
 
 function renderSelectedConfiguration(selections: SystemSelections | undefined): string[] {
@@ -567,7 +574,7 @@ function renderSelectedConfiguration(selections: SystemSelections | undefined): 
     const parent = primary.parentSizeTokens ? ` with ${primary.parentSizeTokens}-token parents` : "";
     lines.push(`- Chunking: ${primary.name} at ${primary.childSizeTokens} tokens (overlap ${primary.overlapTokens})${parent}. ${primary.reasons[0] ?? ""}`);
   }
-  const topEmbedding = selections.embedding?.recommendations.find(({ eligible }) => eligible);
+  const topEmbedding = selections.embedding?.recommendations[0];
   if (topEmbedding) {
     lines.push(`- Embedding family: ${topEmbedding.name}. ${topEmbedding.reasons[0] ?? ""}`);
   }
@@ -619,10 +626,6 @@ function score(evaluation: FoundationCandidateEvaluation | undefined): string {
 
 function knownValue<T>(field: WorkloadField<T> | undefined): T | undefined {
   return field && field.strength !== "unknown" ? field.value : undefined;
-}
-
-function derivedVectorCount(totalTokens: number | undefined, chunkTokens: number): number | undefined {
-  return totalTokens === undefined ? undefined : Math.ceil(totalTokens / Math.max(1, chunkTokens));
 }
 
 function relevantModalityGuideIds(
