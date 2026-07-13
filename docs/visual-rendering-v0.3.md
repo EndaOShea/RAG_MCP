@@ -43,6 +43,9 @@ defaulting to `false`:
   no `unchanged` records, and each comparison carries `invariantCount` —
   the number of elided structurally-identical subjects
   (`changes.length + invariantCount` equals the pre-elision record total).
+  Both counts are relative to the projected comparison — the selected views
+  and alternatives — and may be smaller than the totals quoted in the
+  comparison's human-readable `summary`, which describes the full graphs.
 
 When a section is omitted, `omissions.optionalDetail` names the flag that
 re-enables it. `toolContractVersion` is `"0.4"`. The internal pipeline
