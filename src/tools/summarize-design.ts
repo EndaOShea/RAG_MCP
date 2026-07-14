@@ -14,6 +14,7 @@ import { classifyWorkloadScale } from "../core/scale.js";
 import { estimateVectorCount, type SystemSelections } from "../core/selections.js";
 import { analyzeWorkloadSpecification } from "../core/specification.js";
 import { recommendVectorStore } from "../core/vector-databases.js";
+import { renderImplementationResolutionPolicy } from "../core/implementation-resolution.js";
 
 type DesignResult = {
   architecture: CompositionalArchitecturePlan;
@@ -152,6 +153,8 @@ export function summarizeImplementationDesign(
     "",
     `Build the system around **${selectedFoundation?.name ?? selectedFoundation?.id ?? "the selected retrieval foundation"}**${score(selectedEvaluation)}. ` +
       `Combine it with ${architecture.selectedComponentIds.length - 1} control, context, policy, enhancement, and operations component(s).`,
+    "",
+    ...renderImplementationResolutionPolicy(),
     "",
     "## Why this is the optimal eligible design",
     ""

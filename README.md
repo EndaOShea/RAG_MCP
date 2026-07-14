@@ -120,8 +120,29 @@ See the [renderer contract and fixtures](docs/visual-guidance-contract.md), [v0.
 
 - `rag_mcp_info`: zero-input bootstrap guide for humans and LLM callers. Call it first
   to learn the correct `{ strength, value }` requirement syntax, minimum information,
-  tool-selection rules, question template, page-aware examples, and common mistakes.
+  tool-selection rules, implementation-resolution responsibilities, question template,
+  page-aware examples, and common mistakes.
   Its `structuredContent` is the same schema `0.1` guide returned as JSON by `GET /info`.
+
+### Calling-LLM implementation resolution
+
+Provider-neutral recommendations are actionable architecture decisions, not permission
+to leave an existing component unchanged. When any recommendation-bearing tool returns
+a capability, family, pattern, or strategy without an exact deployable artifact, the
+calling LLM must research current candidates from authoritative primary sources, enforce
+all required workload constraints, select the best-supported concrete implementation,
+and pin its version, revision, configuration, preprocessing, and request contract before
+evaluation or deployment.
+
+The caller records the abstract recommendation, concrete artifact, sources and research
+date, hard-constraint checks, alternatives and rejection reasons, licensing and resource
+implications, and the complete reproducibility configuration. The selection is frozen
+before outcomes are observed. External research may refine implementation but may not
+weaken a hard requirement or change the MCP-selected architecture layer. This policy
+applies to embedding models, rerankers, retrievers, fusion and chunking implementations,
+parsers, vector stores, generation models, caches, orchestration, evaluation tooling,
+and operational components. The optional provider catalog is useful evidence, not a
+completeness boundary.
 
 The additive v0.3 tool returns a compact text summary plus its separately versioned visual `structuredContent` envelope:
 
@@ -130,7 +151,7 @@ The additive v0.3 tool returns a compact text summary plus its separately versio
 The v0.2 tools return LLM-readable text plus MCP `structuredContent` in a common envelope containing `schemaVersion`, `knowledgeVersion`, `applicationVersion`, and `result`. Focused selectors keep the text compact; `design_rag_implementation` returns an extensive implementation rationale:
 
 - `analyze_rag_specification`: normalize the full typed workload and return unknowns, contradictions, assumptions, and prioritized clarification questions.
-- `design_rag_implementation`: compose mandatory controls and a retrieval foundation, then trace supplied requirements to each major decision, explain why it won, derive numerical defaults, compare viable and incompatible alternatives, distinguish provisional ties from justified selections, and provide concrete processing, chunking, paragraph/table/image handling, retrieval, reranking, embedding, vector-store, record/index storage, scale, evaluation, and open-decision guidance alongside the complete structured blueprint. Returns complete system selections inline — chunking sizes, embedding-family ranking, vector-store shortlist, and evaluation plan — under result.selections, with every workload-derived selector input recorded in selections.derivedInputs.
+- `design_rag_implementation`: compose mandatory controls and a retrieval foundation, then trace supplied requirements to each major decision, explain why it won, derive numerical defaults, compare viable and incompatible alternatives, distinguish provisional ties from justified selections, and provide processing, chunking, paragraph/table/image handling, retrieval, reranking, embedding, vector-store, record/index storage, scale, evaluation, and open-decision guidance alongside the complete structured blueprint. Returns complete system selections inline — chunking sizes, embedding-family ranking, vector-store shortlist, and evaluation plan — under `result.selections`, with every workload-derived selector input recorded in `selections.derivedInputs`. Its `result.implementationResolution` contract tells callers how to turn any abstract selection into a concrete pinned artifact.
 
 Workload scale can be supplied as documents, total pages, estimated chunks, or tokens.
 For mixed document sizes, provide `minimumPagesPerDocument`, `averagePagesPerDocument`,

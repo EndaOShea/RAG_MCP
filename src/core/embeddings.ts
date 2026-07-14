@@ -98,7 +98,7 @@ export function recommendEmbeddingConfiguration(input: EmbeddingConfigurationInp
       "Backfill stable source and chunk IDs, then compare retrieval and answer metrics against the current index.",
       "Shadow or canary queries before switching the read alias; retain rollback until the old index can be safely retired."
     ],
-    catalogDecision: "Core results recommend provider-neutral embedding families. Concrete models belong to the optional, separately versioned provider catalog."
+    catalogDecision: "Core results recommend provider-neutral embedding families. Use the optional, separately versioned provider catalog when it supplies an eligible exact model; otherwise the calling LLM must research current models, select and pin one that implements the recommended family, and record its evidence and rationale before evaluation. Do not retain an existing model solely because the MCP did not name a product."
   };
 }
 

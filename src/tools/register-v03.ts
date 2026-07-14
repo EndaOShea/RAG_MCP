@@ -124,7 +124,7 @@ export function registerV03Tools(server: McpServer): void {
     callback: (input: Record<string, unknown>) => Promise<CallToolResult>
   ) => unknown;
   registerTool("visualize_rag_implementation", {
-    description: "Generate constraint-safe RAG visual guidance with selected structured views, deployable alternatives, walkthrough scenarios, deterministic Mermaid, and plain-text fallbacks.",
+    description: "Generate constraint-safe RAG visual guidance with selected structured views, deployable alternatives, walkthrough scenarios, deterministic Mermaid, and plain-text fallbacks. Provider-neutral nodes remain actionable and must be resolved by the calling LLM into pinned concrete implementations before evaluation or deployment.",
     inputSchema: VisualizeRagImplementationInputSchema.shape,
     outputSchema: VisualizeRagImplementationOutputSchema.shape
   }, async (rawInput) => {

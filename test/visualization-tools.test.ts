@@ -48,7 +48,7 @@ test("compact output uses bounded defaults and reports every omission or truncat
   assert.ok(output.omissions.optionalDetail.includes("Structural graphs omitted; set includeGraphs=true to include them."));
   assert.ok(output.omissions.optionalDetail.includes("Structural comparisons omitted; set includeComparisons=true to include them."));
   assert.equal(output.visualizationSchemaVersion, "0.1");
-  assert.equal(output.applicationVersion, "0.4.0");
+  assert.equal(output.applicationVersion, "0.4.1");
   assert.equal(output.knowledgeVersion, "2026.07.11-corpus-7");
   assert.equal(output.detailLevel, "compact");
   assert.ok(output.guidance.alternatives.length <= 2);

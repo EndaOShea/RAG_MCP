@@ -68,10 +68,18 @@ test("info tool teaches callers the tool workflow and typed question format", as
   assert.match(text, /\{ strength: required\|preferred\|context, value: \.\.\. \}/);
   assert.match(text, /analyze_rag_specification/);
   assert.match(text, /design_rag_implementation/);
+  assert.match(text, /## Resolve recommendations into concrete implementations/);
+  assert.match(text, /must resolve one rather than silently retaining an existing component/);
 
   const info = structuredResult(response) as {
     schemaVersion: string;
     recommendedWorkflow: Array<{ tool: string }>;
+    implementationResolution: {
+      responsibility: string;
+      requiredActions: string[];
+      prohibitedShortcuts: string[];
+      appliesTo: string[];
+    };
     workloadFields: { corpusScale: string[] };
     examples: Array<{ arguments: unknown }>;
     commonMistakes: string[];
@@ -79,6 +87,11 @@ test("info tool teaches callers the tool workflow and typed question format", as
   };
   assert.equal(info.schemaVersion, "0.1");
   assert.equal(info.recommendedWorkflow[0]?.tool, "rag_mcp_info");
+  assert.ok(info.recommendedWorkflow.some(({ tool: name }) => name === "calling LLM"));
+  assert.equal(info.implementationResolution.responsibility, "calling-llm");
+  assert.ok(info.implementationResolution.requiredActions.some((action) => action.includes("authoritative primary sources")));
+  assert.ok(info.implementationResolution.prohibitedShortcuts.some((shortcut) => shortcut.includes("current implementation")));
+  assert.ok(info.implementationResolution.appliesTo.includes("embedding models"));
   assert.ok(info.workloadFields.corpusScale.includes("totalPageCount"));
   assert.ok(info.workloadFields.corpusScale.includes("p95PagesPerDocument"));
   assert.ok(info.examples.length >= 2);
@@ -97,8 +110,34 @@ test("v0.2 tools return compact text and versioned structured content", async ()
   const envelope = structuredResult(response);
   assert.equal(envelope.schemaVersion, "0.2");
   assert.equal(envelope.knowledgeVersion, "2026.07.11-corpus-7");
-  assert.equal(envelope.applicationVersion, "0.4.0");
-  assert.ok(envelope.result);
+  assert.equal(envelope.applicationVersion, "0.4.1");
+  const result = envelope.result as { implementationResolution?: { responsibility: string } };
+  assert.equal(result.implementationResolution?.responsibility, "calling-llm");
+});
+
+test("every v0.2 tool result carries the implementation-resolution contract", async () => {
+  const tools = captureTools();
+  const calls: Array<[string, Record<string, unknown>]> = [
+    ["analyze_rag_specification", { workload: completeWorkload }],
+    ["design_rag_implementation", { workload: completeWorkload }],
+    ["recommend_retrieval_stack", { workload: completeWorkload }],
+    ["recommend_ingestion_pipeline", { workload: completeWorkload }],
+    ["recommend_chunking_configuration", { formats: ["pdf"] }],
+    ["recommend_embedding_configuration", { modalities: ["text"], languages: ["en", "de"] }],
+    ["recommend_vector_store", { vectorCount: 1000 }],
+    ["build_rag_evaluation_plan", { workload: completeWorkload }]
+  ];
+
+  for (const [name, input] of calls) {
+    const tool = tools.get(name);
+    assert.ok(tool);
+    assert.match(tool.description, /calling LLM must research current candidates/);
+    const envelope = structuredResult(await tool.handler(input)) as {
+      result: { implementationResolution?: { responsibility: string; resolutionRecord: string[] } };
+    };
+    assert.equal(envelope.result.implementationResolution?.responsibility, "calling-llm", name);
+    assert.ok(envelope.result.implementationResolution?.resolutionRecord.includes("selected concrete artifact and immutable version or revision"), name);
+  }
 });
 
 test("v0.2 design, retrieval, ingestion, and evaluation tools compose over the same workload", async () => {
@@ -138,6 +177,8 @@ test("design tool text explains the answer, alternatives, and why the winner ran
   });
   const text = response.content[0]?.type === "text" ? response.content[0].text : "";
   assert.match(text, /## Recommended implementation/);
+  assert.match(text, /## Resolve recommendations into concrete implementations/);
+  assert.match(text, /Do not keep the current implementation solely because/);
   assert.match(text, /Hybrid Retrieval Foundation/);
   assert.match(text, /## Why this is the optimal eligible design/);
   assert.match(text, /Quality fit: 100\/100/);

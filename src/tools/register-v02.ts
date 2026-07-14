@@ -12,6 +12,7 @@ import { recommendEmbeddingConfiguration } from "../core/embeddings.js";
 import { recommendVectorStore } from "../core/vector-databases.js";
 import { buildRagEvaluationPlan } from "../core/evaluation.js";
 import { buildSystemSelections } from "../core/selections.js";
+import { withImplementationResolution } from "../core/implementation-resolution.js";
 import { structuredResult } from "./common.js";
 import { summarizeImplementationDesign } from "./summarize-design.js";
 
@@ -23,6 +24,7 @@ const VersionedOutputSchema = z.object({
 }).strict();
 
 const workloadInput = { workload: WorkloadSpecificationSchema };
+const resolutionDescription = "When the result identifies a family, capability, or strategy without an exact artifact, the calling LLM must research current candidates, select and pin a compliant implementation, and record the rationale before evaluation.";
 
 export function registerV02Tools(server: McpServer): void {
   register(server, "analyze_rag_specification", "Normalize and validate a typed RAG workload specification and return contradictions, unknowns, and prioritized questions.", workloadInput,
@@ -107,12 +109,13 @@ function register<I extends Record<string, z.ZodTypeAny>, R>(
     config: Record<string, unknown>,
     callback: (input: Record<string, unknown>) => Promise<CallToolResult>
   ) => unknown;
-  registerTool(name, { description, inputSchema, outputSchema: VersionedOutputSchema.shape }, async (input) => {
+  registerTool(name, { description: `${description} ${resolutionDescription}`, inputSchema, outputSchema: VersionedOutputSchema.shape }, async (input) => {
     const result = handler(input as z.infer<z.ZodObject<I>>);
+    const resolvedResult = withImplementationResolution(result as object);
     const version = getVersionInfo();
     return structuredResult(summarize(result, input as z.infer<z.ZodObject<I>>), {
       schemaVersion: "0.2", knowledgeVersion: version.knowledgeVersion,
-      applicationVersion: version.appVersion, result
+      applicationVersion: version.appVersion, result: resolvedResult
     });
   });
 }

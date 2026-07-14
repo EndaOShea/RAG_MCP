@@ -105,6 +105,8 @@ test("embedding output scores language, context, throughput, privacy, licensing,
   ]);
   assert.ok(result.indexVersioning.length > 0 && result.migrationPlan.length > 0);
   assert.ok(result.catalogDecision.includes("optional"));
+  assert.match(result.catalogDecision, /calling LLM must research current models/);
+  assert.match(result.catalogDecision, /Do not retain an existing model solely because/);
 });
 
 test("vector-store hard requirements are satisfied by every recommendation", () => {

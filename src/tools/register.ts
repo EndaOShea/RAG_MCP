@@ -15,7 +15,7 @@ import { selectProblemGuides } from "../core/problem-guides.js";
 
 export function registerTools(server: McpServer): void {
   server.registerTool("rag_mcp_info", {
-    description: "INFO: Call this first. Learn which RAG MCP tool to use, the required workload format and strengths, minimum inputs, page distributions, complete field reference, examples, common mistakes, workflows, and limits.",
+    description: "INFO: Call this first. Learn which RAG MCP tool to use, the workload format, workflows, limits, and how the calling LLM must resolve provider-neutral recommendations into pinned concrete implementations.",
     inputSchema: {},
     outputSchema: {
       schemaVersion: z.literal("0.1"),
@@ -23,6 +23,7 @@ export function registerTools(server: McpServer): void {
       startHere: z.record(z.string(), z.unknown()),
       recommendedWorkflow: z.array(z.record(z.string(), z.unknown())),
       toolSelection: z.array(z.record(z.string(), z.unknown())),
+      implementationResolution: z.record(z.string(), z.unknown()),
       workloadFields: z.record(z.string(), z.array(z.string())),
       questionTemplate: z.array(z.string()),
       examples: z.array(z.record(z.string(), z.unknown())),

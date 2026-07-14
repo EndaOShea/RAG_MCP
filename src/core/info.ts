@@ -1,4 +1,8 @@
 import { getVersionInfo } from "./knowledge.js";
+import {
+  implementationResolutionPolicy,
+  renderImplementationResolutionPolicy
+} from "./implementation-resolution.js";
 
 export function getRagMcpInfo() {
   const version = getVersionInfo();
@@ -26,16 +30,17 @@ export function getRagMcpInfo() {
     recommendedWorkflow: [
       { step: 1, tool: "rag_mcp_info", purpose: "Learn tool selection and the workload format." },
       { step: 2, tool: "analyze_rag_specification", purpose: "Normalize aliases and identify contradictions, missing inputs, and the highest-value follow-up questions." },
-      { step: 3, tool: "design_rag_implementation", purpose: "Receive the complete recommendation: architecture, alternatives, selection reasoning, and concrete selections (chunking sizes, embedding family, vector-store shortlist, evaluation plan) with recorded derivation assumptions." },
-      { step: 4, tool: "visualize_rag_implementation", purpose: "Request system/query/deployment views, walkthroughs, and complete constraint-safe alternative designs." },
-      { step: 5, tool: "build_rag_evaluation_plan", purpose: "Turn caller-supplied quality and operational targets into release gates and representative test slices." }
+      { step: 3, tool: "design_rag_implementation", purpose: "Receive the complete recommendation: architecture, alternatives, selection reasoning, and configuration selections (chunking sizes, embedding family, vector-store shortlist, evaluation plan) with recorded derivation assumptions." },
+      { step: 4, tool: "calling LLM", purpose: "Resolve every provider-neutral selection into a researched, constraint-compliant, pinned concrete implementation and freeze the rationale before evaluation." },
+      { step: 5, tool: "visualize_rag_implementation", purpose: "Request system/query/deployment views, walkthroughs, and complete constraint-safe alternative designs." },
+      { step: 6, tool: "build_rag_evaluation_plan", purpose: "Turn caller-supplied quality and operational targets into release gates and representative test slices." }
     ],
     toolSelection: [
       { tool: "analyze_rag_specification", useWhen: "You need to discover missing or contradictory requirements before selecting an architecture." },
       { tool: "design_rag_implementation", useWhen: "You want the primary end-to-end answer with concrete selections inline; the focused recommend_* selectors are for direct control or overriding derived inputs." },
       { tool: "visualize_rag_implementation", useWhen: "You want renderer-neutral architecture views, scenarios, Mermaid, or structural comparisons between complete options." },
       { tool: "recommend_chunking_configuration", useWhen: "You need focused chunk sizes, overlaps, boundaries, alternatives, and a validation experiment." },
-      { tool: "recommend_embedding_configuration", useWhen: "You need provider-neutral embedding-family ranking by modality, language, locality, context, throughput, privacy, licensing, and storage." },
+      { tool: "recommend_embedding_configuration", useWhen: "You need provider-neutral embedding-family ranking by modality, language, locality, context, throughput, privacy, licensing, and storage; the calling LLM then resolves the family to an exact model." },
       { tool: "recommend_vector_store", useWhen: "You need vector-store hard filtering and ranking from actual vectors, dimensions, traffic, filters, deployment, availability, backup, and cost constraints." },
       { tool: "recommend_ingestion_pipeline", useWhen: "You need ingestion DAG, record contracts, versioned indexes, quality gates, and failure behavior." },
       { tool: "recommend_retrieval_stack", useWhen: "You need a compact selected retrieval-method list with traceable source components." },
@@ -45,6 +50,7 @@ export function getRagMcpInfo() {
       { tool: "ingestion_pipeline_guide", useWhen: "You need the legacy combined processor, chunking, retrieval, and evaluation guide for formats supplied as canonical IDs or reviewed aliases." },
       { tool: "search_rag_knowledge", useWhen: "You need to explore curated concepts before supplying a complete workload." }
     ],
+    implementationResolution: implementationResolutionPolicy,
     workloadFields: {
       corpusScale: [
         "documentCount", "totalPageCount", "minimumPagesPerDocument", "averagePagesPerDocument",
@@ -119,7 +125,8 @@ export function getRagMcpInfo() {
       "Using document count alone when page size or chunk volume varies materially.",
       "Calling a focused selector before architecture analysis and then treating it as an end-to-end design.",
       "Treating qualitative defaults as measured proof instead of running the returned validation experiments.",
-      "Requesting concrete provider products without supplying deployment, privacy, availability, traffic, and cost constraints."
+      "Requesting concrete provider products without supplying deployment, privacy, availability, traffic, and cost constraints.",
+      "Treating a provider-neutral family or capability as non-actionable instead of researching and pinning a concrete implementation."
     ],
     operationalLimits: {
       mcpToolCalls: "30 tools/call invocations per client per 60 seconds; initialization and discovery are excluded.",
@@ -145,6 +152,8 @@ export function renderRagMcpInfoText(info: ReturnType<typeof getRagMcpInfo>): st
     "## Recommended workflow",
     "",
     ...info.recommendedWorkflow.map(({ step, tool, purpose }) => `${step}. **${tool}** — ${purpose}`),
+    "",
+    ...renderImplementationResolutionPolicy(),
     "",
     "## Ask a complete question",
     "",
