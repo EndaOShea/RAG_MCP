@@ -71,11 +71,12 @@
       { "id": "scanned", "aliases": ["ocr"] },
       { "id": "self_checking", "aliases": ["self-checking"] },
       { "id": "sql-structured", "aliases": ["sql_structured", "structured-sql"] },
+      { "id": "structural-units", "aliases": ["structural_units", "clause-structured", "clause_structured", "statute", "regulation", "unit-structured"] },
       { "id": "synthesis", "aliases": ["cross-document-synthesis"] },
       { "id": "tables", "aliases": ["table-heavy"] },
       { "id": "temporal", "aliases": ["time-sensitive"] }
     ],
-    "lastReviewed": "2026-07-10"
+    "lastReviewed": "2026-07-15"
   },
   {
     "id": "queryTypes",
@@ -120,11 +121,11 @@
     "values": [
       { "id": "local", "aliases": ["on-device"] },
       { "id": "embedded", "aliases": ["in-process", "in_process"] },
-      { "id": "server", "aliases": ["self-hosted", "self_hosted"] },
+      { "id": "server", "aliases": ["self-hosted", "self_hosted", "on-premises", "on_premises", "on-prem", "on-premise"] },
       { "id": "managed", "aliases": ["saas", "hosted"] },
       { "id": "distributed", "aliases": ["clustered"] },
       { "id": "hybrid", "aliases": ["mixed-deployment"] }
     ],
-    "lastReviewed": "2026-07-10"
+    "lastReviewed": "2026-07-15"
   }
 ]

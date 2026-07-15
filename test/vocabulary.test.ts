@@ -160,3 +160,16 @@ test("close-value suggestions are conservative and deterministic", () => {
   assert.equal(result.diagnostics[0].suggestion, "low_latency");
   assert.equal(result.diagnostics[1].suggestion, undefined);
 });
+
+test("structural-units trait and on-premises deployment aliases normalize to canonical values", () => {
+  const kb = loadKnowledgeBase();
+  const traits = normalizeVocabularyValues(kb, "contentTraits", [
+    "structural-units", "structural_units", "clause-structured", "statute", "regulation"
+  ]);
+  assert.deepEqual(traits.values, ["structural-units"]);
+  assert.ok(traits.diagnostics.every(({ status }) => status !== "unknown"));
+
+  const targets = normalizeVocabularyValues(kb, "deploymentTargets", ["on-premises", "on-prem", "on_premises"]);
+  assert.deepEqual(targets.values, ["server"]);
+  assert.ok(targets.diagnostics.every(({ status }) => status === "alias"));
+});

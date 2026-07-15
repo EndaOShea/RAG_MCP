@@ -42,7 +42,8 @@
     },
     "traitTags": [
       "exact_terms",
-      "logs"
+      "logs",
+      "structural-units"
     ],
     "citations": [
       {
