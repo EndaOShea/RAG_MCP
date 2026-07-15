@@ -111,7 +111,7 @@ test("v0.2 tools return compact text and versioned structured content", async ()
   const envelope = structuredResult(response);
   assert.equal(envelope.schemaVersion, "0.2");
   assert.equal(envelope.knowledgeVersion, "2026.07.15-structural-units-1");
-  assert.equal(envelope.applicationVersion, "0.5.0");
+  assert.equal(envelope.applicationVersion, "0.6.0");
   const result = envelope.result as { implementationResolution?: { responsibility: string } };
   assert.equal(result.implementationResolution?.responsibility, "calling-llm");
 });

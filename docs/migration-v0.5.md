@@ -1,5 +1,7 @@
 # Migration to application v0.5 and capability schema 1.0
 
+> Note: the inline `result.implementationResolution` shape described below changed in application v0.6. Tool responses now carry a compact contract reference instead of the full inline policy, with full contracts fetched from `rag_mcp_info` or `get_rag_section({ section: "behavioralContracts" })`. See [the v0.6 migration guide](migration-v0.6.md).
+
 Application v0.5.0 is additive for existing MCP clients.
 
 - The common recommendation envelope remains `schemaVersion: "0.2"`.

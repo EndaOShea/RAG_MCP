@@ -165,7 +165,7 @@ authorization/version fan-out, updates, failure isolation, and retrieval diversi
 - `recommend_chunking_configuration`, `recommend_embedding_configuration`, and `recommend_vector_store`: focused configuration selectors with typed inputs. `recommend_chunking_configuration` accepts `contentTraits` and inverts to a structure-first strategy when a `structural-units` trait (clause/statute/regulation-structured corpora) is present.
 - `build_rag_evaluation_plan`: return explicit gates, monitors, representative slices, experiments, and cadence, including polarity-specific retrieval gates and a `cross-language-directions` test slice for claim-verification workloads.
 
-The v0.5 additions preserve the existing v0.2 envelope and are documented in [the v0.5 migration guide](docs/migration-v0.5.md) and [capability-selection contract](docs/capability-selection-v1.md). Existing clients may ignore the additive field; artifact-resolving callers should adopt it.
+The v0.5 additions preserve the existing v0.2 envelope and are documented in [the v0.5 migration guide](docs/migration-v0.5.md) and [capability-selection contract](docs/capability-selection-v1.md). Application v0.6 keeps the same envelope but replaces the inline `implementationResolution` with a compact contract reference and adds a `designReview` block, `metadataPrerequisites`, and `capabilitySelection.omittedComponents`; see [the v0.6 migration guide](docs/migration-v0.6.md). Existing clients may ignore the additive fields; artifact-resolving callers should adopt them.
 
 Within the end-to-end design, vector-store hybrid-search support is derived from the
 actual composed retrieval plan. A plan that combines BM25, dense-vector retrieval,

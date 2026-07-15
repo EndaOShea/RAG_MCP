@@ -12,7 +12,7 @@ import { VisualizeRagImplementationOutputSchema } from "../src/tools/register-v0
 const VersionedOutputSchema = z.object({
   schemaVersion: z.literal("0.2"),
   knowledgeVersion: z.string().min(1),
-  applicationVersion: z.literal("0.5.0"),
+  applicationVersion: z.literal("0.6.0"),
   result: z.unknown()
 }).strict();
 
@@ -31,7 +31,7 @@ test("Streamable HTTP supports initialization, discovery, invocation, and cleanu
   assert.deepEqual(await health.json(), { ok: true });
   const version = await fetch(new URL("/version", endpoint));
   assert.deepEqual(await version.json(), {
-    appVersion: "0.5.0",
+    appVersion: "0.6.0",
     knowledgeVersion: "2026.07.15-structural-units-1",
     knowledgeLastReviewed: "2026-07-15",
     buildHash: "dev"
@@ -46,7 +46,7 @@ test("Streamable HTTP supports initialization, discovery, invocation, and cleanu
     workloadFields: { corpusScale: string[] };
   };
   assert.equal(info.schemaVersion, "0.1");
-  assert.equal(info.server.applicationVersion, "0.5.0");
+  assert.equal(info.server.applicationVersion, "0.6.0");
   assert.equal(info.implementationResolution.responsibility, "calling-llm");
   assert.ok(info.workloadFields.corpusScale.includes("totalPageCount"));
 
