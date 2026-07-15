@@ -17,7 +17,7 @@ import { structuredResult } from "./common.js";
 import { summarizeImplementationDesign } from "./summarize-design.js";
 import { buildCapabilitySelection, validateArtifactCompatibility } from "../core/capability-selection.js";
 import { buildMetadataPrerequisites } from "../core/metadata-prerequisites.js";
-import { ArtifactCandidateSchema, ComponentCapabilityRequirementSchema } from "../../schemas/capabilities.js";
+import { ArtifactCandidateSchema, ComponentCapabilityRequirementSchema, type CapabilitySelection } from "../../schemas/capabilities.js";
 
 const VersionedOutputSchema = z.object({
   schemaVersion: z.literal("0.2"),
@@ -34,22 +34,50 @@ export function registerV02Tools(server: McpServer): void {
     ({ workload }) => analyzeWorkloadSpecification(workload, loadKnowledgeBase()),
     (result) => result.canSelectArchitecture ? "Specification is complete enough for architecture selection." : `Specification needs ${result.clarificationQuestions.length} clarification(s).`);
 
-  register(server, "design_rag_implementation", "Compose a constraint-safe architecture and return a versioned component-capability selection contract plus an extensive LLM-readable rationale, blueprint, alternatives, processing, retrieval, generation, operations, and evaluation guidance.", workloadInput,
-    ({ workload }) => {
+  // The human summary must describe every component requirement even when the
+  // structured response is filtered, so the unfiltered selection is kept per
+  // result for the summarize step.
+  const unfilteredSelections = new WeakMap<object, CapabilitySelection>();
+  register(server, "design_rag_implementation", "Compose a constraint-safe architecture and return a versioned component-capability selection contract plus an extensive LLM-readable rationale, blueprint, alternatives, processing, retrieval, generation, operations, and evaluation guidance.", {
+    workload: WorkloadSpecificationSchema,
+    capabilityComponents: z.array(z.string().min(1)).max(20).optional()
+      .describe("Return full capability requirements only for these components; the rest are summarized in capabilitySelection.omittedComponents. Omit for all components inline.")
+  },
+    ({ workload, capabilityComponents }) => {
       const kb = loadKnowledgeBase();
       const analysis = analyzeWorkloadSpecification(workload, kb);
       const architecture = composeArchitectureFromAnalysis(analysis, kb);
       const blueprint = designImplementationBlueprintFromAnalysis(analysis, architecture, kb);
+      const capabilitySelection = buildCapabilitySelection(analysis, architecture, blueprint, kb);
+      const requested = new Set(capabilityComponents ?? []);
+      const kept = requested.size > 0
+        ? capabilitySelection.requirements.filter(({ component }) => requested.has(component))
+        : capabilitySelection.requirements;
+      const filteredSelection = requested.size > 0 && kept.length > 0
+        ? {
+            ...capabilitySelection,
+            requirements: kept,
+            omittedComponents: capabilitySelection.requirements
+              .filter(({ component }) => !requested.has(component))
+              .map(({ component, required, requiredCapabilities }) => ({ component, required, requiredCapabilities }))
+          }
+        : capabilitySelection;
       const metadataPrerequisites = buildMetadataPrerequisites(analysis.taskIntentInference);
-      return {
+      const response = {
         architecture,
         blueprint,
-        capabilitySelection: buildCapabilitySelection(analysis, architecture, blueprint, kb),
+        capabilitySelection: filteredSelection,
         selections: buildSystemSelections(workload, architecture.selectedComponentIds, kb, architecture.retrievalPlan.map(({ id }) => id)),
         ...(metadataPrerequisites ? { metadataPrerequisites } : {})
       };
+      unfilteredSelections.set(response, capabilitySelection);
+      return response;
     },
-    (result, { workload }) => summarizeImplementationDesign(result, workload, loadKnowledgeBase()));
+    (result, { workload }) => summarizeImplementationDesign(
+      { ...result, capabilitySelection: unfilteredSelections.get(result) ?? result.capabilitySelection },
+      workload,
+      loadKnowledgeBase()
+    ));
 
   register(server, "recommend_retrieval_stack", "Recommend a compact retrieval stack from the compositional architecture planner.", workloadInput,
     ({ workload }) => {

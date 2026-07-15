@@ -599,3 +599,82 @@ test("evaluation tool text names advisory gates when present", async () => {
   const text = response.content[0]?.type === "text" ? response.content[0].text : "";
   assert.match(text, /9 default advisory gates supplied — no required targets/);
 });
+
+test("capabilityComponents filters requirements and summarizes the rest", async () => {
+  const tool = captureTools().get("design_rag_implementation");
+  assert.ok(tool);
+  const envelope = structuredResult(await tool.handler({
+    workload: completeWorkload,
+    capabilityComponents: ["reranker", "generator"]
+  })) as {
+    result: {
+      capabilitySelection: {
+        requirements: Array<{ component: string }>;
+        omittedComponents?: Array<{ component: string; required: boolean; requiredCapabilities: string[] }>;
+      };
+    };
+  };
+  const result = envelope.result;
+  assert.deepEqual(
+    result.capabilitySelection.requirements.map(({ component }) => component).sort(),
+    ["generator", "reranker"]
+  );
+  assert.ok((result.capabilitySelection.omittedComponents ?? []).length > 0);
+  assert.ok(result.capabilitySelection.omittedComponents!.every(({ component }) => !["reranker", "generator"].includes(component)));
+  assert.ok(result.capabilitySelection.omittedComponents!.every(({ requiredCapabilities }) => Array.isArray(requiredCapabilities)));
+});
+
+test("capabilityComponents that matches nothing falls back to the full selection", async () => {
+  const tool = captureTools().get("design_rag_implementation");
+  assert.ok(tool);
+  const envelope = structuredResult(await tool.handler({
+    workload: completeWorkload,
+    capabilityComponents: ["not-a-real-component"]
+  })) as {
+    result: {
+      capabilitySelection: {
+        requirements: Array<{ component: string }>;
+        omittedComponents?: unknown;
+      };
+    };
+  };
+  assert.ok(envelope.result.capabilitySelection.requirements.length > 2);
+  assert.equal(envelope.result.capabilitySelection.omittedComponents, undefined);
+});
+
+test("claim-verification design carries metadataPrerequisites while other workloads omit them", async () => {
+  const tool = captureTools().get("design_rag_implementation");
+  assert.ok(tool);
+
+  const claimEnvelope = structuredResult(await tool.handler({
+    workload: {
+      task: {
+        description: {
+          strength: "required",
+          value: "Decide whether each retrieved passage is supporting or contradicting the claim."
+        }
+      },
+      corpus: { documentCount: { strength: "required", value: 5000 } },
+      security: { aclStrategy: { strength: "required", value: "none" } }
+    }
+  })) as {
+    result: {
+      metadataPrerequisites?: {
+        appliesToIntent: string;
+        prerequisites: Array<{ field: string }>;
+      };
+    };
+  };
+  const prerequisites = claimEnvelope.result.metadataPrerequisites;
+  assert.ok(prerequisites, "claim-verification workload must carry metadataPrerequisites");
+  assert.equal(prerequisites.appliesToIntent, "claim-verification");
+  assert.deepEqual(
+    prerequisites.prerequisites.map(({ field }) => field).sort(),
+    ["applicability-window", "authority-status", "party-or-entity-roles", "supersession-links"]
+  );
+
+  const plainEnvelope = structuredResult(await tool.handler({ workload: completeWorkload })) as {
+    result: Record<string, unknown>;
+  };
+  assert.ok(!("metadataPrerequisites" in plainEnvelope.result), "non-claim workload must omit metadataPrerequisites");
+});
