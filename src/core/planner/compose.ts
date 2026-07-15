@@ -128,7 +128,10 @@ export function composeArchitectureCandidate(
     optional,
     rejected: uniqueComponents(rejected),
     selectedComponentIds: selectedComponents.map(({ id }) => id),
-    chunkingPlan: traceRecommendations(sourceComponents, "chunking"),
+    chunkingPlan: orderChunkingPlan(
+      traceRecommendations(sourceComponents, "chunking"),
+      knownValue<string[]>(specification.corpus?.contentTraits) ?? []
+    ),
     retrievalPlan: traceRecommendations(sourceComponents, "retrieval"),
     candidateEvaluations,
     confidence
@@ -263,6 +266,23 @@ function selectOptionalComponents(
   return candidates
     .filter(({ id }) => !selected.has(id))
     .map(({ id, reason }) => toPlanned(requireComponent(components, id), "optional", [reason]));
+}
+
+// Structure-native strategies must lead the plan for structural-unit corpora so the
+// architecture-level plan, the chunking selector, and the derived chunking experiment
+// all name the same primary strategy.
+const structureNativeChunking = ["parent-child", "document-aware"];
+
+function orderChunkingPlan(
+  plan: TraceableRecommendation[],
+  contentTraits: string[]
+): TraceableRecommendation[] {
+  if (!contentTraits.includes("structural-units")) return plan;
+  const rank = (id: string): number => {
+    const index = structureNativeChunking.indexOf(id);
+    return index === -1 ? structureNativeChunking.length : index;
+  };
+  return [...plan].sort((left, right) => rank(left.id) - rank(right.id));
 }
 
 function traceRecommendations(

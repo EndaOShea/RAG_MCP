@@ -34,16 +34,19 @@ export function registerV02Tools(server: McpServer): void {
     ({ workload }) => analyzeWorkloadSpecification(workload, loadKnowledgeBase()),
     (result) => result.canSelectArchitecture ? "Specification is complete enough for architecture selection." : `Specification needs ${result.clarificationQuestions.length} clarification(s).`);
 
-  // The human summary must describe every component requirement even when the
-  // structured response is filtered, so the unfiltered selection is kept per
-  // result for the summarize step.
-  const unfilteredSelections = new WeakMap<object, CapabilitySelection>();
+  // The human summary must describe the complete design even when the structured
+  // response is filtered (capabilityComponents or include), so the full unfiltered
+  // result is kept per response for the summarize step.
+  const designSections = ["architecture", "blueprint", "capabilitySelection", "selections"] as const;
+  const summarySources = new WeakMap<object, Parameters<typeof summarizeImplementationDesign>[0]>();
   register(server, "design_rag_implementation", "Compose a constraint-safe architecture and return a versioned component-capability selection contract plus an extensive LLM-readable rationale, blueprint, alternatives, processing, retrieval, generation, operations, and evaluation guidance.", {
     workload: WorkloadSpecificationSchema,
     capabilityComponents: z.array(z.string().min(1)).max(20).optional()
-      .describe("Return full capability requirements only for these components; the rest are summarized in capabilitySelection.omittedComponents. Omit for all components inline.")
+      .describe("Return full capability requirements only for these components; the rest are summarized in capabilitySelection.omittedComponents. Omit for all components inline."),
+    include: z.array(z.enum(["architecture", "blueprint", "capabilitySelection", "selections"])).min(1).max(4).optional()
+      .describe("Return only these result sections; dropped sections are listed in omittedSections and can be fetched with another call. Contracts and metadataPrerequisites are always included. Omit for the full response.")
   },
-    ({ workload, capabilityComponents }) => {
+    ({ workload, capabilityComponents, include }) => {
       const kb = loadKnowledgeBase();
       const analysis = analyzeWorkloadSpecification(workload, kb);
       const architecture = composeArchitectureFromAnalysis(analysis, kb);
@@ -63,18 +66,26 @@ export function registerV02Tools(server: McpServer): void {
           }
         : capabilitySelection;
       const metadataPrerequisites = buildMetadataPrerequisites(analysis.taskIntentInference);
-      const response = {
+      const fullResponse = {
         architecture,
         blueprint,
         capabilitySelection: filteredSelection,
         selections: buildSystemSelections(workload, architecture.selectedComponentIds, kb, architecture.retrievalPlan.map(({ id }) => id)),
         ...(metadataPrerequisites ? { metadataPrerequisites } : {})
       };
-      unfilteredSelections.set(response, capabilitySelection);
+      const included = new Set(include ?? designSections);
+      const response = include
+        ? {
+            ...Object.fromEntries(designSections.filter((section) => included.has(section)).map((section) => [section, fullResponse[section]])),
+            omittedSections: designSections.filter((section) => !included.has(section)),
+            ...(metadataPrerequisites ? { metadataPrerequisites } : {})
+          }
+        : fullResponse;
+      summarySources.set(response, { ...fullResponse, capabilitySelection });
       return response;
     },
     (result, { workload }) => summarizeImplementationDesign(
-      { ...result, capabilitySelection: unfilteredSelections.get(result) ?? result.capabilitySelection },
+      summarySources.get(result) ?? (result as Parameters<typeof summarizeImplementationDesign>[0]),
       workload,
       loadKnowledgeBase()
     ));
