@@ -82,6 +82,10 @@ export const RetrievalQualityTargetSchema = z.object({
 
 export const WorkloadSpecificationSchema = z.object({
   id: NonBlankStringSchema.optional(),
+  task: z.object({
+    description: workloadFieldSchema(NonBlankStringSchema).optional(),
+    examples: workloadFieldSchema(StringListSchema).optional()
+  }).strict().optional(),
   constraints: workloadFieldSchema(StringListSchema).optional(),
   corpus: z.object({
     documentCount: workloadFieldSchema(NonNegativeIntegerSchema).optional(),

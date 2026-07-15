@@ -5,8 +5,8 @@ import { WorkloadSpecificationSchema } from "../../schemas/workload.js";
 import { EvaluationTargetsInputSchema } from "../../schemas/evaluation.js";
 import { loadKnowledgeBase, getVersionInfo } from "../core/knowledge.js";
 import { analyzeWorkloadSpecification } from "../core/specification.js";
-import { composeArchitecture } from "../core/planner/compose.js";
-import { designImplementationBlueprint } from "../core/blueprint/index.js";
+import { composeArchitecture, composeArchitectureFromAnalysis } from "../core/planner/compose.js";
+import { designImplementationBlueprint, designImplementationBlueprintFromAnalysis } from "../core/blueprint/index.js";
 import { recommendChunkingConfiguration } from "../core/chunking.js";
 import { recommendEmbeddingConfiguration } from "../core/embeddings.js";
 import { recommendVectorStore } from "../core/vector-databases.js";
@@ -15,6 +15,8 @@ import { buildSystemSelections } from "../core/selections.js";
 import { withImplementationResolution } from "../core/implementation-resolution.js";
 import { structuredResult } from "./common.js";
 import { summarizeImplementationDesign } from "./summarize-design.js";
+import { buildCapabilitySelection, validateArtifactCompatibility } from "../core/capability-selection.js";
+import { ArtifactCandidateSchema, ComponentCapabilityRequirementSchema } from "../../schemas/capabilities.js";
 
 const VersionedOutputSchema = z.object({
   schemaVersion: z.literal("0.2"),
@@ -27,17 +29,20 @@ const workloadInput = { workload: WorkloadSpecificationSchema };
 const resolutionDescription = "When the result identifies a family, capability, or strategy without an exact artifact, the calling LLM must research current candidates, select and pin a compliant implementation, and record the rationale before evaluation.";
 
 export function registerV02Tools(server: McpServer): void {
-  register(server, "analyze_rag_specification", "Normalize and validate a typed RAG workload specification and return contradictions, unknowns, and prioritized questions.", workloadInput,
+  register(server, "analyze_rag_specification", "Normalize a RAG workload, infer task intent from ordinary-language descriptions and examples, and return contradictions, unknowns, or short plain-language clarification questions.", workloadInput,
     ({ workload }) => analyzeWorkloadSpecification(workload, loadKnowledgeBase()),
     (result) => result.canSelectArchitecture ? "Specification is complete enough for architecture selection." : `Specification needs ${result.clarificationQuestions.length} clarification(s).`);
 
-  register(server, "design_rag_implementation", "Compose a constraint-safe architecture and return an extensive LLM-readable rationale with alternatives, processing, chunking, modality handling, retrieval, reranking, embeddings, vector stores, storage, scale, evaluation, and a structured implementation blueprint.", workloadInput,
+  register(server, "design_rag_implementation", "Compose a constraint-safe architecture and return a versioned component-capability selection contract plus an extensive LLM-readable rationale, blueprint, alternatives, processing, retrieval, generation, operations, and evaluation guidance.", workloadInput,
     ({ workload }) => {
       const kb = loadKnowledgeBase();
-      const architecture = composeArchitecture(workload, kb);
+      const analysis = analyzeWorkloadSpecification(workload, kb);
+      const architecture = composeArchitectureFromAnalysis(analysis, kb);
+      const blueprint = designImplementationBlueprintFromAnalysis(analysis, architecture, kb);
       return {
         architecture,
-        blueprint: designImplementationBlueprint(workload, kb),
+        blueprint,
+        capabilitySelection: buildCapabilitySelection(analysis, architecture, blueprint, kb),
         selections: buildSystemSelections(workload, architecture.selectedComponentIds, kb, architecture.retrievalPlan.map(({ id }) => id))
       };
     },
@@ -97,6 +102,16 @@ export function registerV02Tools(server: McpServer): void {
     workload: WorkloadSpecificationSchema, targets: EvaluationTargetsInputSchema.optional()
   }, ({ workload, targets }) => buildRagEvaluationPlan(workload, loadKnowledgeBase(), targets),
   (result) => `Built ${result.releaseGates.length} release gate(s)${result.advisoryGates.length > 0 ? ` (${result.advisoryGates.length} default advisory gates supplied — no required targets)` : ""}, ${result.monitoringMetrics.length} monitor(s), and ${result.testSlices.length} test slices.`);
+
+  register(server, "validate_component_artifact", "Validate a researched concrete artifact against one schema 1.0 component-capability requirement. Task objective and primary-source capability evidence are checked before language, hardware, performance, or convenience. A no-suitable-artifact-found resolution is valid.", {
+    requirement: ComponentCapabilityRequirementSchema,
+    candidate: z.union([ArtifactCandidateSchema, z.literal("no-suitable-artifact-found")])
+  }, ({ requirement, candidate }) => validateArtifactCompatibility(requirement, candidate),
+  (result) => result.resolution === "compatible"
+    ? "The concrete artifact satisfies the supplied capability requirement with primary-source evidence."
+    : result.resolution === "no-suitable-artifact-found"
+      ? "No suitable artifact found is accepted; do not substitute a generic fallback."
+      : `Artifact resolution is ${result.resolution}; review incompatibilities and evidence gaps in structuredContent.`);
 }
 
 function register<I extends Record<string, z.ZodTypeAny>, R>(

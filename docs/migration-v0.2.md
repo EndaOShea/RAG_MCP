@@ -9,7 +9,7 @@ New tools return LLM-readable text plus a machine-readable `structuredContent` e
 ```json
 {
   "schemaVersion": "0.2",
-  "knowledgeVersion": "2026.07.11-corpus-7",
+  "knowledgeVersion": "2026.07.15-capabilities-1",
   "applicationVersion": "0.3.4",
   "result": {}
 }

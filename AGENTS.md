@@ -15,6 +15,8 @@ This is a TypeScript MCP server for RAG decision guidance. Main source code live
 - `schemas/`: Zod schemas for curated knowledge data, workloads, blueprints, and visual guidance.
 - `data/knowledge.json`: versioned manifest for the curated RAG knowledge base.
 - `data/knowledge/`: section files for architectures, rules, vocabularies, processors, retrieval, evaluation, and other curated guidance.
+- `data/knowledge/task-intent-profiles.json`: versioned ordinary-language intent signals and component capability/prohibition policy.
+- `schemas/capabilities.ts`: task-intent inference, component-specific capability requirements, candidate evidence, and compatibility schemas.
 - `test/`: Node test runner tests.
 - `nginx/`: host nginx reverse proxy vhost for VPS deployment.
 

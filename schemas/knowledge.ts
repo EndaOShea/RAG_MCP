@@ -3,6 +3,7 @@ import {
   ArchitectureComponentSchema,
   ArchitecturePatternClassificationSchema
 } from "./architecture.js";
+import { CapabilityComponentSchema, TaskIntentSchema } from "./capabilities.js";
 
 export const EvidenceTypeSchema = z.enum([
   "research",
@@ -282,6 +283,24 @@ export const VocabularySchema = z.object({
   lastReviewed: z.string().regex(/^\d{4}-\d{2}-\d{2}$/)
 }).strict();
 
+export const TaskIntentProfileSchema = z.object({
+  id: TaskIntentSchema,
+  highImpact: z.boolean(),
+  plainLanguageSignals: z.array(z.object({
+    pattern: z.string().min(1),
+    weight: z.number().int().positive().max(100)
+  }).strict()).min(1),
+  requiredCapabilities: z.record(CapabilityComponentSchema, z.array(z.string().min(1))).default({}),
+  preferredCapabilities: z.record(CapabilityComponentSchema, z.array(z.string().min(1))).default({}),
+  unsuitableFamilies: z.record(CapabilityComponentSchema, z.array(z.object({
+    family: z.string().min(1),
+    reason: z.string().min(1)
+  }).strict())).default({}),
+  citations: z.array(CitationSchema).min(1),
+  confidence: z.enum(["low", "medium", "high"]),
+  lastReviewed: z.string().regex(/^\d{4}-\d{2}-\d{2}$/)
+}).strict();
+
 export const KnowledgeBaseSchema = z.object({
   version: z.string().min(1),
   lastReviewed: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
@@ -298,6 +317,7 @@ export const KnowledgeBaseSchema = z.object({
   vocabularies: z.array(VocabularySchema).default([]),
   architectureComponents: z.array(ArchitectureComponentSchema).default([]),
   architecturePatternClassifications: z.array(ArchitecturePatternClassificationSchema).default([]),
+  taskIntentProfiles: z.array(TaskIntentProfileSchema).default([]),
   decisionRules: z.array(DecisionRuleSchema)
 });
 
@@ -320,6 +340,7 @@ export const KnowledgeSectionFilesSchema = z.object({
   vocabularies: KnowledgeSectionFileRefSchema,
   architectureComponents: KnowledgeSectionFileRefSchema,
   architecturePatternClassifications: KnowledgeSectionFileRefSchema,
+  taskIntentProfiles: KnowledgeSectionFileRefSchema.optional(),
   decisionRules: KnowledgeSectionFileRefSchema
 });
 
@@ -344,6 +365,7 @@ export type DecisionRule = z.infer<typeof DecisionRuleSchema>;
 export type VocabularyName = z.infer<typeof VocabularyNameSchema>;
 export type VocabularyValue = z.infer<typeof VocabularyValueSchema>;
 export type Vocabulary = z.infer<typeof VocabularySchema>;
+export type TaskIntentProfile = z.infer<typeof TaskIntentProfileSchema>;
 export type KnowledgeBase = z.infer<typeof KnowledgeBaseSchema>;
 export type KnowledgeManifest = z.infer<typeof KnowledgeManifestSchema>;
 export type CostProfile = z.infer<typeof CostProfileSchema>;

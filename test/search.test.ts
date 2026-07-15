@@ -62,3 +62,8 @@ test("search exposes compositional architecture components", () => {
   const results = searchKnowledge(loadKnowledgeBase(), "authorization tenant", "architectureComponents", 10);
   assert.ok(results.some((result) => result.id === "permissioned-rag"));
 });
+
+test("search exposes task-intent capability profiles and unsuitable families", () => {
+  const results = searchKnowledge(loadKnowledgeBase(), "opposing stance", "taskIntentProfiles", 10);
+  assert.ok(results.some(({ id }) => id === "counterargument-retrieval"));
+});

@@ -7,6 +7,7 @@ import { composeArchitecture } from "../src/core/planner/compose.js";
 import { designImplementationBlueprint } from "../src/core/blueprint/index.js";
 import { buildSystemSelections } from "../src/core/selections.js";
 import { summarizeImplementationDesign } from "../src/tools/summarize-design.js";
+import { CapabilitySelectionSchema, type ComponentCapabilityRequirement } from "../schemas/capabilities.js";
 
 type CapturedTool = {
   description: string;
@@ -54,7 +55,7 @@ test("registers the focused v0.2 tool surface", () => {
     "rag_mcp_info",
     "analyze_rag_specification", "design_rag_implementation", "recommend_retrieval_stack",
     "recommend_ingestion_pipeline", "recommend_chunking_configuration", "recommend_embedding_configuration",
-    "recommend_vector_store", "build_rag_evaluation_plan"
+    "recommend_vector_store", "build_rag_evaluation_plan", "validate_component_artifact"
   ]) assert.ok(tools.has(name), `missing ${name}`);
 });
 
@@ -109,8 +110,8 @@ test("v0.2 tools return compact text and versioned structured content", async ()
   assert.doesNotMatch(response.content[0]?.type === "text" ? response.content[0].text : "", /^\s*\{/);
   const envelope = structuredResult(response);
   assert.equal(envelope.schemaVersion, "0.2");
-  assert.equal(envelope.knowledgeVersion, "2026.07.11-corpus-7");
-  assert.equal(envelope.applicationVersion, "0.4.1");
+  assert.equal(envelope.knowledgeVersion, "2026.07.15-capabilities-1");
+  assert.equal(envelope.applicationVersion, "0.5.0");
   const result = envelope.result as { implementationResolution?: { responsibility: string } };
   assert.equal(result.implementationResolution?.responsibility, "calling-llm");
 });
@@ -153,6 +154,51 @@ test("v0.2 design, retrieval, ingestion, and evaluation tools compose over the s
     const envelope = structuredResult(await tool.handler(input));
     assert.ok(envelope.result, `${name} omitted its structured result`);
   }
+});
+
+test("design serializes capability schema 1.0 and the validation tool accepts an evidenced artifact", async () => {
+  const tools = captureTools();
+  const design = tools.get("design_rag_implementation");
+  const validate = tools.get("validate_component_artifact");
+  assert.ok(design && validate);
+  const designEnvelope = structuredResult(await design.handler({
+    workload: {
+      task: { description: { strength: "required", value: "Answer questions from our manuals." } },
+      corpus: {
+        documentCount: { strength: "context", value: 5000 },
+        languages: { strength: "required", value: ["en"] }
+      },
+      security: { aclStrategy: { strength: "required", value: "none" } }
+    }
+  })) as { result: { capabilitySelection: unknown } };
+  const capabilitySelection = CapabilitySelectionSchema.parse(designEnvelope.result.capabilitySelection);
+  const reranker = capabilitySelection.requirements.find(({ component }) => component === "reranker") as ComponentCapabilityRequirement;
+  assert.ok(reranker);
+  const response = await validate.handler({
+    requirement: reranker,
+    candidate: {
+      component: "reranker",
+      artifact: "example/question-passage-reranker",
+      family: "question-passage-relevance",
+      version: "1.0.0",
+      revision: "0123456789abcdef",
+      capabilities: reranker.requiredCapabilities,
+      languages: ["en"],
+      modalities: ["text"],
+      deployment: ["server"],
+      devices: [],
+      supportedIntents: ["fact-lookup"],
+      evidence: reranker.requiredCapabilities.map((capability) => ({
+        source: `primary:${capability}`,
+        primary: true,
+        supports: [capability]
+      })),
+      externalOnly: false
+    }
+  });
+  const envelope = structuredResult(response) as { result: { compatible: boolean; resolution: string } };
+  assert.equal(envelope.result.compatible, true);
+  assert.equal(envelope.result.resolution, "compatible");
 });
 
 test("design tool text explains the answer, alternatives, and why the winner ranked first", async () => {
@@ -208,7 +254,9 @@ test("design tool text explains the answer, alternatives, and why the winner ran
   assert.match(text, /Incompatible alternatives/);
   assert.match(text, /architectural guidance, not proof/i);
   assert.ok(text.length > 10_000);
-  assert.ok(text.length < 40_000);
+  // Capability schema 1.0 deliberately renders every component requirement in the
+  // human-readable explanation as well as structuredContent.
+  assert.ok(text.length < 60_000);
   assert.ok(response.structuredContent);
 });
 

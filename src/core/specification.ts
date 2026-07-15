@@ -10,6 +10,8 @@ import {
   normalizeVocabularyValues,
   type VocabularyDiagnostic
 } from "./vocabulary.js";
+import type { TaskIntentInference } from "../../schemas/capabilities.js";
+import { inferTaskIntent } from "./task-intent.js";
 
 export type DecisionImpact = "critical" | "high" | "medium" | "low";
 
@@ -47,6 +49,7 @@ export type ClarificationQuestion = {
 
 export type SpecificationAnalysis = {
   normalized: WorkloadSpecification;
+  taskIntentInference: TaskIntentInference;
   assumptions: SpecificationAssumption[];
   unknownValues: SpecificationUnknown[];
   contradictions: SpecificationContradiction[];
@@ -292,7 +295,20 @@ export function analyzeWorkloadSpecification(
   kb: KnowledgeBase = loadKnowledgeBase()
 ): SpecificationAnalysis {
   const { normalized, diagnostics: normalizationDiagnostics } = normalizeWithDiagnostics(input, kb);
+  const taskIntentInference = inferTaskIntent(normalized, kb);
   const clarificationQuestions = buildClarificationQuestions(normalized);
+  if (taskIntentInference.status === "clarification-required" && taskIntentInference.clarification) {
+    clarificationQuestions.push({
+      id: "task-intent",
+      question: taskIntentInference.clarification.question,
+      reason: taskIntentInference.clarification.reason,
+      fields: ["task.description", "task.examples"],
+      impact: "high",
+      priority: 92,
+      blocking: true
+    });
+    clarificationQuestions.sort((left, right) => right.priority - left.priority || left.id.localeCompare(right.id));
+  }
   const blockingFields = new Set(
     clarificationQuestions.filter((question) => question.blocking).flatMap((question) => question.fields)
   );
@@ -300,6 +316,7 @@ export function analyzeWorkloadSpecification(
 
   return {
     normalized,
+    taskIntentInference,
     assumptions: [],
     unknownValues: [
       ...fieldDefinitions

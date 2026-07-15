@@ -1,6 +1,6 @@
 {
-  "version": "2026.07.11-corpus-7",
-  "lastReviewed": "2026-07-11",
+  "version": "2026.07.15-capabilities-1",
+  "lastReviewed": "2026-07-15",
   "sections": {
     "ragPatterns": [
       "knowledge/rag-patterns/basic.json",
@@ -21,6 +21,7 @@
     "vocabularies": "knowledge/vocabularies.json",
     "architectureComponents": "knowledge/architecture-components.json",
     "architecturePatternClassifications": "knowledge/architecture-pattern-classifications.json",
+    "taskIntentProfiles": "knowledge/task-intent-profiles.json",
     "decisionRules": "knowledge/decision-rules.json"
   }
 }

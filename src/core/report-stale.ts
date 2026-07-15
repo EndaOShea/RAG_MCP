@@ -23,6 +23,7 @@ for (const item of kb.vectorDatabases) check("vector-db", item.id, item.lastRevi
 for (const item of kb.evaluationMetrics) check("evaluation", item.id, item.lastReviewed);
 for (const item of kb.scaleBands) check("scale", item.id, item.lastReviewed);
 for (const item of kb.modalityGuides) check("modality", item.id, item.lastReviewed);
+for (const item of kb.taskIntentProfiles) check("task-intent", item.id, item.lastReviewed);
 
 if (stale.length === 0) {
   console.error(`No stale entries older than ${maxAgeDays} days.`);

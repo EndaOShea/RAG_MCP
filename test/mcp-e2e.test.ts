@@ -12,7 +12,7 @@ import { VisualizeRagImplementationOutputSchema } from "../src/tools/register-v0
 const VersionedOutputSchema = z.object({
   schemaVersion: z.literal("0.2"),
   knowledgeVersion: z.string().min(1),
-  applicationVersion: z.literal("0.4.1"),
+  applicationVersion: z.literal("0.5.0"),
   result: z.unknown()
 }).strict();
 
@@ -31,9 +31,9 @@ test("Streamable HTTP supports initialization, discovery, invocation, and cleanu
   assert.deepEqual(await health.json(), { ok: true });
   const version = await fetch(new URL("/version", endpoint));
   assert.deepEqual(await version.json(), {
-    appVersion: "0.4.1",
-    knowledgeVersion: "2026.07.11-corpus-7",
-    knowledgeLastReviewed: "2026-07-11",
+    appVersion: "0.5.0",
+    knowledgeVersion: "2026.07.15-capabilities-1",
+    knowledgeLastReviewed: "2026-07-15",
     buildHash: "dev"
   });
   const infoResponse = await fetch(new URL("/info", endpoint));
@@ -46,7 +46,7 @@ test("Streamable HTTP supports initialization, discovery, invocation, and cleanu
     workloadFields: { corpusScale: string[] };
   };
   assert.equal(info.schemaVersion, "0.1");
-  assert.equal(info.server.applicationVersion, "0.4.1");
+  assert.equal(info.server.applicationVersion, "0.5.0");
   assert.equal(info.implementationResolution.responsibility, "calling-llm");
   assert.ok(info.workloadFields.corpusScale.includes("totalPageCount"));
 
@@ -99,7 +99,10 @@ test("Streamable HTTP supports initialization, discovery, invocation, and cleanu
     get_rag_section: { section: "retrievalMethods", ids: ["dense-vector"] },
     list_rag_categories: {}
   };
-  assert.deepEqual(new Set(discovery.tools.map(({ name }) => name)), new Set(Object.keys(representativeCalls)));
+  assert.deepEqual(
+    new Set(discovery.tools.map(({ name }) => name)),
+    new Set([...Object.keys(representativeCalls), "validate_component_artifact"])
+  );
   for (const [name, arguments_] of Object.entries(representativeCalls)) {
     const result = await client.callTool({ name, arguments: arguments_ });
     assert.notEqual(result.isError, true, `${name} returned an MCP error`);

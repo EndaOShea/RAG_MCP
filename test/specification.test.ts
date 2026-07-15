@@ -18,6 +18,10 @@ function fieldValue<T>(field: WorkloadField<T> | undefined): T | undefined {
 test("workload schema represents the complete Phase 1 contract", () => {
   const specification = WorkloadSpecificationSchema.parse({
     id: "complete-business-workload",
+    task: {
+      description: required("Answer questions from English and German business documents."),
+      examples: context(["What does the returns policy say?"])
+    },
     constraints: required(["security", "low-latency"]),
     corpus: {
       documentCount: context(125000),
@@ -90,6 +94,7 @@ test("workload schema represents the complete Phase 1 contract", () => {
   });
 
   assert.equal(fieldValue(specification.corpus?.documentCount), 125000);
+  assert.equal(fieldValue(specification.task?.description), "Answer questions from English and German business documents.");
   assert.equal(fieldValue(specification.corpus?.totalPageCount), 500000);
   assert.equal(fieldValue(specification.traffic?.peakConcurrency), 160);
   assert.equal(fieldValue(specification.latency?.streamingFirstTokenMs), 500);

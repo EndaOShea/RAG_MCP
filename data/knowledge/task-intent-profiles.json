@@ -1,0 +1,160 @@
+[
+  {
+    "id": "fact-lookup",
+    "highImpact": false,
+    "plainLanguageSignals": [
+      { "pattern": "answer (a |the )?(question|questions)", "weight": 80 },
+      { "pattern": "find (a |the )?(fact|facts|answer)", "weight": 75 },
+      { "pattern": "from (our |the )?(manual|manuals|documentation|handbook)", "weight": 65 }
+    ],
+    "requiredCapabilities": {
+      "dense-retriever": ["topic-alignment", "question-answer-evidence-retrieval"],
+      "reranker": ["topic-alignment", "question-passage-relevance"],
+      "generator": ["grounded-answering", "citation-support"],
+      "judge": ["answer-correctness", "groundedness-evaluation"]
+    },
+    "preferredCapabilities": {},
+    "unsuitableFamilies": {},
+    "citations": [{ "title": "RAG MCP task-intent policy", "note": "Curated operational policy for ordinary-language fact lookup.", "evidenceType": "operational-judgment" }],
+    "confidence": "high",
+    "lastReviewed": "2026-07-15"
+  },
+  {
+    "id": "semantic-similarity",
+    "highImpact": false,
+    "plainLanguageSignals": [
+      { "pattern": "similar (document|documents|passage|passages|argument|arguments|item|items)", "weight": 90 },
+      { "pattern": "same meaning", "weight": 85 },
+      { "pattern": "semantically (similar|related)", "weight": 90 }
+    ],
+    "requiredCapabilities": {
+      "embedding": ["semantic-similarity-objective"],
+      "dense-retriever": ["semantic-similarity"]
+    },
+    "preferredCapabilities": {},
+    "unsuitableFamilies": {},
+    "citations": [{ "title": "RAG MCP task-intent policy", "note": "Curated operational policy for similarity retrieval.", "evidenceType": "operational-judgment" }],
+    "confidence": "high",
+    "lastReviewed": "2026-07-15"
+  },
+  {
+    "id": "counterargument-retrieval",
+    "highImpact": true,
+    "plainLanguageSignals": [
+      { "pattern": "counterargument", "weight": 100 },
+      { "pattern": "counter-argument", "weight": 100 },
+      { "pattern": "opposing (argument|stance|view|position)", "weight": 100 },
+      { "pattern": "opposite (argument|stance|view|position)", "weight": 95 },
+      { "pattern": "argu(e|ment) against", "weight": 85 }
+    ],
+    "requiredCapabilities": {
+      "dense-retriever": ["topic-alignment"],
+      "reranker": ["topic-alignment", "opposing-stance-awareness"],
+      "judge": ["topic-alignment-evaluation", "stance-opposition-evaluation"]
+    },
+    "preferredCapabilities": {
+      "query-processor": ["stance-preserving-rewriting"]
+    },
+    "unsuitableFamilies": {
+      "reranker": [
+        { "family": "question-passage-relevance", "reason": "Topical question-passage relevance does not establish an opposing stance." },
+        { "family": "ms-marco-style-question-passage", "reason": "MS MARCO-style relevance evidence alone does not demonstrate opposing-stance awareness." }
+      ]
+    },
+    "citations": [{ "title": "RAG MCP counterargument regression policy", "note": "Capability requirements derived from the documented counterargument failure mode.", "evidenceType": "operational-judgment" }],
+    "confidence": "high",
+    "lastReviewed": "2026-07-15"
+  },
+  {
+    "id": "claim-verification",
+    "highImpact": true,
+    "plainLanguageSignals": [
+      { "pattern": "supporting or contradicting", "weight": 100 },
+      { "pattern": "support or contradict", "weight": 100 },
+      { "pattern": "verify (a |the )?claim", "weight": 95 },
+      { "pattern": "fact[- ]check", "weight": 95 },
+      { "pattern": "evidence (for|against)", "weight": 85 },
+      { "pattern": "entail(s|ment)? or contradict(s|ion)?", "weight": 100 }
+    ],
+    "requiredCapabilities": {
+      "reranker": ["topic-alignment", "entailment-awareness", "contradiction-awareness"],
+      "generator": ["evidence-polarity-preservation", "abstention"],
+      "judge": ["entailment-evaluation", "contradiction-evaluation", "insufficient-evidence-evaluation"]
+    },
+    "preferredCapabilities": {},
+    "unsuitableFamilies": {
+      "reranker": [{ "family": "question-passage-relevance", "reason": "Topical relevance alone does not determine whether evidence supports or contradicts a claim." }]
+    },
+    "citations": [{ "title": "RAG MCP task-intent policy", "note": "Curated operational policy for claim verification and evidence polarity.", "evidenceType": "operational-judgment" }],
+    "confidence": "high",
+    "lastReviewed": "2026-07-15"
+  },
+  {
+    "id": "exact-identifier-lookup",
+    "highImpact": true,
+    "plainLanguageSignals": [
+      { "pattern": "product (code|codes)", "weight": 100 },
+      { "pattern": "part number", "weight": 100 },
+      { "pattern": "exact (identifier|identifiers|id|ids|token|tokens|code|codes)", "weight": 100 },
+      { "pattern": "sku", "weight": 95 },
+      { "pattern": "error code", "weight": 90 }
+    ],
+    "requiredCapabilities": {
+      "document-processor": ["exact-token-preservation"],
+      "chunker": ["exact-token-preservation"],
+      "sparse-retriever": ["lexical-retrieval", "exact-token-preservation"],
+      "vector-search-store": ["lexical-index-support"]
+    },
+    "preferredCapabilities": {
+      "fusion": ["lexical-rank-preservation"]
+    },
+    "unsuitableFamilies": {
+      "dense-retriever": [{ "family": "dense-only-semantic-retrieval", "reason": "Semantic similarity can normalize or miss rare identifiers and must not be the only retrieval path." }]
+    },
+    "citations": [{ "title": "RAG MCP task-intent policy", "note": "Curated operational policy for identifiers and exact-token retrieval.", "evidenceType": "operational-judgment" }],
+    "confidence": "high",
+    "lastReviewed": "2026-07-15"
+  },
+  {
+    "id": "multi-hop-relationship",
+    "highImpact": true,
+    "plainLanguageSignals": [
+      { "pattern": "multi[- ]hop", "weight": 100 },
+      { "pattern": "relationship between", "weight": 90 },
+      { "pattern": "connected to", "weight": 75 },
+      { "pattern": "through (multiple|several) (documents|sources|steps)", "weight": 85 }
+    ],
+    "requiredCapabilities": {
+      "query-processor": ["query-decomposition", "intermediate-entity-preservation"],
+      "dense-retriever": ["iterative-evidence-retrieval"],
+      "context-packer": ["multi-source-evidence-ordering"],
+      "judge": ["multi-hop-completeness-evaluation"]
+    },
+    "preferredCapabilities": {},
+    "unsuitableFamilies": {},
+    "citations": [{ "title": "RAG MCP task-intent policy", "note": "Curated operational policy for relationship and multi-hop retrieval.", "evidenceType": "operational-judgment" }],
+    "confidence": "high",
+    "lastReviewed": "2026-07-15"
+  },
+  {
+    "id": "conversational-followup",
+    "highImpact": true,
+    "plainLanguageSignals": [
+      { "pattern": "follow[- ]up", "weight": 100 },
+      { "pattern": "conversation history", "weight": 100 },
+      { "pattern": "previous (question|turn|message)", "weight": 90 },
+      { "pattern": "in (a |the )?conversation", "weight": 75 }
+    ],
+    "requiredCapabilities": {
+      "query-processor": ["history-awareness", "referent-resolution", "meaning-preserving-rewriting"],
+      "generator": ["conversation-context-separation"]
+    },
+    "preferredCapabilities": {},
+    "unsuitableFamilies": {
+      "query-processor": [{ "family": "stateless-query-rewriter", "reason": "A stateless rewrite cannot resolve references to previous turns." }]
+    },
+    "citations": [{ "title": "RAG MCP task-intent policy", "note": "Curated operational policy for conversational follow-up retrieval.", "evidenceType": "operational-judgment" }],
+    "confidence": "high",
+    "lastReviewed": "2026-07-15"
+  }
+]

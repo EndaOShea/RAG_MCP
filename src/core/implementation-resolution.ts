@@ -4,11 +4,13 @@ export const implementationResolutionPolicy = {
   rule: "Treat every selected capability, family, pattern, or strategy as an actionable implementation direction. When the MCP does not name an exact deployable artifact, the calling LLM must resolve one rather than silently retaining an existing component.",
   requiredActions: [
     "Research current models, products, libraries, or services from authoritative primary sources.",
+    "Reject candidates whose training objective or primary-source evidence does not establish every required task capability.",
     "Filter candidates against every required workload constraint before comparing preferences.",
     "Choose the best-supported concrete artifact and explain the mapping from the MCP recommendation.",
     "Pin the exact model, version, revision, configuration, preprocessing, and query/document contract needed for reproduction.",
     "Record alternatives considered, evidence, licensing, resource implications, and rejection reasons before evaluation or deployment.",
-    "Freeze the concrete selection before observing benchmark or production outcomes; publish losses without post-outcome substitution."
+    "Freeze the concrete selection before observing benchmark or production outcomes; publish losses without post-outcome substitution.",
+    "Return no suitable artifact found when every current candidate fails a required capability or constraint; never fill a slot with a generic fallback."
   ],
   prohibitedShortcuts: [
     "Do not keep the current implementation solely because the MCP returned a provider-neutral family instead of a product name.",

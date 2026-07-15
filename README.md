@@ -1,6 +1,6 @@
 # RAG Decision MCP
 
-A Docker-first MCP server that gives agents structured, explainable guidance for building RAG systems. It is designed for VPS deployment behind a reverse proxy and uses a curated local knowledge base rather than live scraping or runtime LLM calls.
+A Docker-first MCP server that gives agents structured, explainable guidance for building RAG systems. Users describe what their application should retrieve in ordinary language; the MCP infers task intent and returns versioned component-capability requirements without asking users to choose model families or infrastructure internals. It is designed for VPS deployment behind a reverse proxy and uses a curated local knowledge base rather than live scraping or runtime LLM calls.
 
 The goal is to answer engineering questions like:
 
@@ -68,6 +68,7 @@ Current sections:
 - `data/knowledge/modality-guides.json`: nine modality guides for images, tables, pages/paragraphs, audio/video, structured records, code, mathematical formulas, charts/diagrams, and time series.
 - `data/knowledge/vocabularies.json`: canonical file types, modalities, content traits, query types, constraints, and deployment targets with reviewed aliases for deterministic input normalization.
 - `data/knowledge/architecture-components.json` and `data/knowledge/architecture-pattern-classifications.json`: typed architecture layers, component responsibilities, pattern classifications, compatibility relationships, and traceable chunking/retrieval contributions used by the compositional planner.
+- `data/knowledge/task-intent-profiles.json`: versioned ordinary-language signals, task-specific component capabilities, and unsuitable implementation families for fact lookup, semantic similarity, counterarguments, claim verification, exact identifiers, multi-hop relationships, and conversational follow-ups.
 - `data/knowledge/problem-guides.json`: symptom-driven diagnostics for hallucinations, retrieval and chunk-boundary misses, long-context failures, multilingual retrieval, embedding drift, source conflicts, indirect prompt injection, numeric aggregation, multi-hop reasoning, stale answers, permissions, latency, cost, citation quality, and over-retrieval noise.
 - `data/knowledge/decision-rules.json`: 30 deterministic recommendation rules with explicit `all`, `any`, and `none` conditions that connect workload traits—such as multimodal, conversational, SQL/structured, long-context, and multi-hop requirements—to RAG patterns and required extras.
 
@@ -150,8 +151,9 @@ The additive v0.3 tool returns a compact text summary plus its separately versio
 
 The v0.2 tools return LLM-readable text plus MCP `structuredContent` in a common envelope containing `schemaVersion`, `knowledgeVersion`, `applicationVersion`, and `result`. Focused selectors keep the text compact; `design_rag_implementation` returns an extensive implementation rationale:
 
-- `analyze_rag_specification`: normalize the full typed workload and return unknowns, contradictions, assumptions, and prioritized clarification questions.
-- `design_rag_implementation`: compose mandatory controls and a retrieval foundation, then trace supplied requirements to each major decision, explain why it won, derive numerical defaults, compare viable and incompatible alternatives, distinguish provisional ties from justified selections, and provide processing, chunking, paragraph/table/image handling, retrieval, reranking, embedding, vector-store, record/index storage, scale, evaluation, and open-decision guidance alongside the complete structured blueprint. Returns complete system selections inline — chunking sizes, embedding-family ranking, vector-store shortlist, and evaluation plan — under `result.selections`, with every workload-derived selector input recorded in `selections.derivedInputs`. Its `result.implementationResolution` contract tells callers how to turn any abstract selection into a concrete pinned artifact.
+- `analyze_rag_specification`: normalize the full workload, infer typed intent from ordinary-language `task.description` and `task.examples`, and return unknowns, contradictions, assumptions, or a short behavior-level clarification question.
+- `design_rag_implementation`: compose mandatory controls and a retrieval foundation, then return `result.capabilitySelection` schema `1.0` for all processing, storage, retrieval, generation, judging, and operational components. It also traces supplied requirements to each major decision, explains why it won, derives numerical defaults, compares viable and incompatible alternatives, and returns the complete structured blueprint and system selections. Every structured capability requirement is also rendered in the human-readable explanation.
+- `validate_component_artifact`: validate one researched artifact against a returned component requirement. Task objective and primary-source capability evidence are hard gates before language, hardware, benchmark performance, popularity, or convenience. `no-suitable-artifact-found` is valid.
 
 Workload scale can be supplied as documents, total pages, estimated chunks, or tokens.
 For mixed document sizes, provide `minimumPagesPerDocument`, `averagePagesPerDocument`,
@@ -162,6 +164,8 @@ authorization/version fan-out, updates, failure isolation, and retrieval diversi
 - `recommend_ingestion_pipeline`: return the ingestion DAG, record contracts, indexes, gates, and open decisions.
 - `recommend_chunking_configuration`, `recommend_embedding_configuration`, and `recommend_vector_store`: focused configuration selectors with typed inputs.
 - `build_rag_evaluation_plan`: return explicit gates, monitors, representative slices, experiments, and cadence.
+
+The v0.5 additions preserve the existing v0.2 envelope and are documented in [the v0.5 migration guide](docs/migration-v0.5.md) and [capability-selection contract](docs/capability-selection-v1.md). Existing clients may ignore the additive field; artifact-resolving callers should adopt it.
 
 Within the end-to-end design, vector-store hybrid-search support is derived from the
 actual composed retrieval plan. A plan that combines BM25, dense-vector retrieval,

@@ -24,6 +24,7 @@ export function registerTools(server: McpServer): void {
       recommendedWorkflow: z.array(z.record(z.string(), z.unknown())),
       toolSelection: z.array(z.record(z.string(), z.unknown())),
       implementationResolution: z.record(z.string(), z.unknown()),
+      capabilityContract: z.record(z.string(), z.unknown()),
       workloadFields: z.record(z.string(), z.array(z.string())),
       questionTemplate: z.array(z.string()),
       examples: z.array(z.record(z.string(), z.unknown())),
@@ -144,7 +145,8 @@ export function registerTools(server: McpServer): void {
           "scaleBands",
           "modalityGuides",
           "vocabularies",
-          "architectureComponents"
+          "architectureComponents",
+          "taskIntentProfiles"
         ])
         .optional(),
       limit: z.number().int().positive().max(25).default(10)
@@ -165,7 +167,8 @@ export function registerTools(server: McpServer): void {
         "modalityGuides",
         "vocabularies",
         "architectureComponents",
-        "architecturePatternClassifications"
+        "architecturePatternClassifications",
+        "taskIntentProfiles"
       ]),
       ids: z.array(z.string()).optional()
     },
@@ -204,7 +207,8 @@ export function registerTools(server: McpServer): void {
           architecturePatternClassifications: kb.architecturePatternClassifications.map((item) => ({
             id: item.patternId,
             name: item.classification
-          }))
+          })),
+          taskIntentProfiles: kb.taskIntentProfiles.map((item) => ({ id: item.id, name: item.id }))
         }
       });
     }

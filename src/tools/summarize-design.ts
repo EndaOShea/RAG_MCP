@@ -15,10 +15,13 @@ import { estimateVectorCount, type SystemSelections } from "../core/selections.j
 import { analyzeWorkloadSpecification } from "../core/specification.js";
 import { recommendVectorStore } from "../core/vector-databases.js";
 import { renderImplementationResolutionPolicy } from "../core/implementation-resolution.js";
+import type { CapabilitySelection } from "../../schemas/capabilities.js";
+import { buildCapabilitySelection, renderCapabilitySelection } from "../core/capability-selection.js";
 
 type DesignResult = {
   architecture: CompositionalArchitecturePlan;
   blueprint: ImplementationBlueprint;
+  capabilitySelection?: CapabilitySelection;
   selections?: SystemSelections;
 };
 
@@ -39,6 +42,7 @@ export function summarizeImplementationDesign(
 ): string {
   const { architecture, blueprint, selections } = result;
   const analysis = analyzeWorkloadSpecification(workload, knowledgeBase);
+  const capabilitySelection = result.capabilitySelection ?? buildCapabilitySelection(analysis, architecture, blueprint, knowledgeBase);
   const specification = analysis.normalized;
   const formats = knownValue(specification.corpus?.formats) ?? [];
   const providedModalities = knownValue(specification.corpus?.modalities) ?? [];
@@ -155,6 +159,8 @@ export function summarizeImplementationDesign(
       `Combine it with ${architecture.selectedComponentIds.length - 1} control, context, policy, enhancement, and operations component(s).`,
     "",
     ...renderImplementationResolutionPolicy(),
+    "",
+    ...renderCapabilitySelection(capabilitySelection),
     "",
     "## Why this is the optimal eligible design",
     ""
@@ -282,8 +288,11 @@ export function summarizeImplementationDesign(
       `Best for ${method.bestFor.slice(0, 3).join(", ")}; poor fit for ${method.poorFitFor.slice(0, 3).join(", ")}; latency impact ${method.latencyImpact}.`
     );
   }
+  const rerankerRequirement = capabilitySelection.requirements.find(({ component }) => component === "reranker");
   lines.push(
-    "Cross-encoder reranking is the default here because it improves precision over a bounded fused candidate set without adopting the index/storage overhead of late interaction or the high latency and data-governance burden of LLM listwise reranking. Promote an alternative only if representative evaluation shows a material quality gain within latency, privacy, and cost guardrails."
+    rerankerRequirement?.resolutionStatus === "unresolved-intent"
+      ? "Reranker intent is unresolved. Do not select a neutral cross-encoder or generic relevance fallback; clarify the useful-result relationship or return no suitable artifact found."
+      : `Reranker selection is gated by the structured task requirement (${rerankerRequirement?.taskIntent ?? "unresolved"}) before latency, hardware, or convenience. A candidate must evidence every required capability and avoid every unsuitable family in capabilitySelection; otherwise reject it or return no suitable artifact found.`
   );
 
   lines.push("", "## Embedding-family selection", "");

@@ -12,7 +12,7 @@ export function getRagMcpInfo() {
       name: "rag-decision-mcp",
       applicationVersion: version.appVersion,
       knowledgeVersion: version.knowledgeVersion,
-      purpose: "Explain, compare, and design constraint-safe RAG implementations from a typed workload specification."
+      purpose: "Infer ordinary-language RAG task intent and design constraint-safe implementations with versioned component-capability requirements."
     },
     startHere: {
       instruction: "Call analyze_rag_specification first when requirements may be incomplete; call design_rag_implementation when the minimum workload fields are known.",
@@ -32,8 +32,9 @@ export function getRagMcpInfo() {
       { step: 2, tool: "analyze_rag_specification", purpose: "Normalize aliases and identify contradictions, missing inputs, and the highest-value follow-up questions." },
       { step: 3, tool: "design_rag_implementation", purpose: "Receive the complete recommendation: architecture, alternatives, selection reasoning, and configuration selections (chunking sizes, embedding family, vector-store shortlist, evaluation plan) with recorded derivation assumptions." },
       { step: 4, tool: "calling LLM", purpose: "Resolve every provider-neutral selection into a researched, constraint-compliant, pinned concrete implementation and freeze the rationale before evaluation." },
-      { step: 5, tool: "visualize_rag_implementation", purpose: "Request system/query/deployment views, walkthroughs, and complete constraint-safe alternative designs." },
-      { step: 6, tool: "build_rag_evaluation_plan", purpose: "Turn caller-supplied quality and operational targets into release gates and representative test slices." }
+      { step: 5, tool: "validate_component_artifact", purpose: "Check each researched artifact against its exact component requirement, including task objective and primary-source evidence." },
+      { step: 6, tool: "visualize_rag_implementation", purpose: "Request system/query/deployment views, walkthroughs, and complete constraint-safe alternative designs." },
+      { step: 7, tool: "build_rag_evaluation_plan", purpose: "Turn caller-supplied quality and operational targets into release gates and representative test slices." }
     ],
     toolSelection: [
       { tool: "analyze_rag_specification", useWhen: "You need to discover missing or contradictory requirements before selecting an architecture." },
@@ -45,13 +46,22 @@ export function getRagMcpInfo() {
       { tool: "recommend_ingestion_pipeline", useWhen: "You need ingestion DAG, record contracts, versioned indexes, quality gates, and failure behavior." },
       { tool: "recommend_retrieval_stack", useWhen: "You need a compact selected retrieval-method list with traceable source components." },
       { tool: "build_rag_evaluation_plan", useWhen: "You need explicit release gates, monitors, test slices, experiments, and evaluation cadence." },
+      { tool: "validate_component_artifact", useWhen: "The calling LLM has researched an exact artifact and must validate its capabilities, objective, evidence, constraints, version, and revision—or record no suitable artifact found." },
       { tool: "document_processing_guide", useWhen: "You need format-specific parsing and metadata guidance; canonical file-type IDs and reviewed aliases such as xlsx and .md are accepted." },
       { tool: "retrieval_improvement_plan", useWhen: "You need diagnostics and fixes for canonical symptom IDs or natural-language problem descriptions such as low recall, stale answers, table misses, or permission leakage." },
       { tool: "ingestion_pipeline_guide", useWhen: "You need the legacy combined processor, chunking, retrieval, and evaluation guide for formats supplied as canonical IDs or reviewed aliases." },
       { tool: "search_rag_knowledge", useWhen: "You need to explore curated concepts before supplying a complete workload." }
     ],
     implementationResolution: implementationResolutionPolicy,
+    capabilityContract: {
+      schemaVersion: "1.0",
+      instruction: "Describe what a useful result should do in task.description and give representative task.examples. Do not choose model families or technical capability labels.",
+      clarificationPolicy: "When a high-impact relationship is ambiguous, the MCP asks whether a useful result should answer, support, contradict, oppose, match exactly, or simply discuss the query. It never asks the user to choose a model family.",
+      responsePath: "design_rag_implementation.result.capabilitySelection",
+      resolution: "The calling LLM must reject candidates without primary-source evidence for every required capability and may return no suitable artifact found."
+    },
     workloadFields: {
+      task: ["description", "examples"],
       corpusScale: [
         "documentCount", "totalPageCount", "minimumPagesPerDocument", "averagePagesPerDocument",
         "p95PagesPerDocument", "maximumPagesPerDocument", "estimatedChunkCount", "totalTokens",
@@ -67,6 +77,7 @@ export function getRagMcpInfo() {
       operational: ["existingInfrastructure", "deploymentPreference", "teamCapabilities", "costSensitivity", "businessCritical"]
     },
     questionTemplate: [
+      "Describe in ordinary language what a useful retrieved result should accomplish and give representative examples.",
       "Describe the corpus scale and page distribution.",
       "List formats, modalities, languages, content traits, and query types.",
       "State authorization, tenancy, residency, PII, retention, and audit requirements.",
@@ -76,6 +87,25 @@ export function getRagMcpInfo() {
       "Ask for the recommended implementation, viable alternatives, why the winner was chosen, and how to validate it."
     ],
     examples: [
+      {
+        name: "ordinary-language-counterargument",
+        tool: "design_rag_implementation",
+        arguments: {
+          workload: {
+            task: {
+              description: { strength: "required", value: "Retrieve the best counterargument addressing the same issue from an opposing stance." },
+              examples: { strength: "context", value: ["Find the best opposing argument."] }
+            },
+            corpus: {
+              documentCount: { strength: "context", value: 5000 },
+              languages: { strength: "required", value: ["en"] }
+            },
+            security: { aclStrategy: { strength: "required", value: "none" } },
+            reliability: { localOnly: { strength: "required", value: true } },
+            operational: { existingInfrastructure: { strength: "context", value: ["cpu"] } }
+          }
+        }
+      },
       {
         name: "minimum-valid-workload",
         tool: "design_rag_implementation",
@@ -120,6 +150,8 @@ export function getRagMcpInfo() {
       }
     ],
     commonMistakes: [
+      "Asking the user to choose a cross-encoder, NLI model, embedding architecture, or another technical family instead of inferring intent from ordinary language.",
+      "Treating language, hardware fit, popularity, or generic benchmark strength as evidence of task compatibility.",
       "Sending raw values instead of wrapping them in { strength, value }.",
       "Omitting aclStrategy instead of explicitly declaring none.",
       "Using document count alone when page size or chunk volume varies materially.",
@@ -148,6 +180,7 @@ export function renderRagMcpInfoText(info: ReturnType<typeof getRagMcpInfo>): st
     ...info.startHere.minimumInformation.map((item) => `- ${item}`),
     "",
     "Every workload value uses `{ strength: required|preferred|context, value: ... }` or `{ strength: unknown, reason: ... }`.",
+    "Describe the task in ordinary language under `task.description`; representative strings may be supplied under `task.examples`. The server infers technical intent labels internally.",
     "",
     "## Recommended workflow",
     "",

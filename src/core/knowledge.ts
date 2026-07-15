@@ -14,6 +14,7 @@ import {
   RagPatternSchema,
   RetrievalMethodSchema,
   ScaleBandSchema,
+  TaskIntentProfileSchema,
   VectorDatabaseSchema,
   VocabularySchema,
   type KnowledgeBase,
@@ -108,6 +109,9 @@ function loadSectionedKnowledgeBase(manifest: KnowledgeManifest, baseDir: string
     architecturePatternClassifications: ArchitecturePatternClassificationSchema.array().parse(
       readSection(manifest.sections.architecturePatternClassifications)
     ),
+    taskIntentProfiles: manifest.sections.taskIntentProfiles
+      ? TaskIntentProfileSchema.array().parse(readSection(manifest.sections.taskIntentProfiles))
+      : [],
     decisionRules: DecisionRuleSchema.array().parse(readSection(manifest.sections.decisionRules))
   });
 }
@@ -126,6 +130,7 @@ function assertUniqueIds(kb: KnowledgeBase): void {
     ...kb.modalityGuides.map((item) => item.id),
     ...kb.vocabularies.map((item) => `vocabulary:${item.id}`),
     ...kb.architectureComponents.map((item) => `component:${item.id}`),
+    ...kb.taskIntentProfiles.map((item) => `intent:${item.id}`),
     ...kb.decisionRules.map((item) => `rule:${item.id}`)
   ];
   const seen = new Set<string>();
@@ -146,6 +151,11 @@ export function assertKnowledgeReferences(kb: KnowledgeBase): void {
   const ragPatternIds = new Set(kb.ragPatterns.map((item) => item.id));
   const architectureComponentIds = new Set(kb.architectureComponents.map((item) => item.id));
   const failures: string[] = [];
+  const capabilityComponents = new Set([
+    "document-processor", "ocr", "record-store", "query-processor", "embedding", "chunker",
+    "sparse-retriever", "dense-retriever", "vector-search-store", "fusion", "reranker",
+    "context-packer", "generator", "judge", "operations"
+  ]);
   const vocabularyById = new Map(kb.vocabularies.map((vocabulary) => [vocabulary.id, vocabulary]));
   const vocabularyValues = (id: "fileTypes" | "modalities" | "contentTraits" | "deploymentTargets") =>
     new Set(vocabularyById.get(id)?.values.map((entry) => entry.id) ?? []);
@@ -283,6 +293,20 @@ export function assertKnowledgeReferences(kb: KnowledgeBase): void {
     }
   });
 
+  kb.taskIntentProfiles.forEach((profile, profileIndex) => {
+    for (const [field, mapping] of Object.entries({
+      requiredCapabilities: profile.requiredCapabilities,
+      preferredCapabilities: profile.preferredCapabilities,
+      unsuitableFamilies: profile.unsuitableFamilies
+    })) {
+      for (const component of Object.keys(mapping)) {
+        if (!capabilityComponents.has(component)) {
+          failures.push(`taskIntentProfiles[${profileIndex}].${field} references unknown component "${component}"`);
+        }
+      }
+    }
+  });
+
   const requiredVocabularies = [
     "fileTypes",
     "modalities",
@@ -294,6 +318,17 @@ export function assertKnowledgeReferences(kb: KnowledgeBase): void {
   for (const requiredVocabulary of requiredVocabularies) {
     if (!vocabularyById.has(requiredVocabulary)) {
       failures.push(`vocabularies is missing required group "${requiredVocabulary}"`);
+    }
+  }
+
+  const requiredTaskIntents = [
+    "fact-lookup", "semantic-similarity", "counterargument-retrieval", "claim-verification",
+    "exact-identifier-lookup", "multi-hop-relationship", "conversational-followup"
+  ];
+  const taskIntentIds = new Set<string>(kb.taskIntentProfiles.map(({ id }) => id));
+  if (kb.version.includes("capabilities")) {
+    for (const requiredIntent of requiredTaskIntents) {
+      if (!taskIntentIds.has(requiredIntent)) failures.push(`taskIntentProfiles is missing required intent "${requiredIntent}"`);
     }
   }
 
@@ -323,7 +358,7 @@ export function assertKnowledgeReferences(kb: KnowledgeBase): void {
 export function getVersionInfo() {
   const kb = loadKnowledgeBase();
   return {
-    appVersion: process.env.npm_package_version ?? "0.4.1",
+    appVersion: process.env.npm_package_version ?? "0.5.0",
     knowledgeVersion: kb.version,
     knowledgeLastReviewed: kb.lastReviewed,
     buildHash: process.env.BUILD_HASH ?? "dev"

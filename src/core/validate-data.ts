@@ -15,6 +15,7 @@ console.error(
     `${kb.modalityGuides.length} modality guides`,
     `${kb.vocabularies.length} vocabularies`,
     `${kb.architectureComponents.length} architecture components`,
-    `${kb.architecturePatternClassifications.length} pattern classifications`
+    `${kb.architecturePatternClassifications.length} pattern classifications`,
+    `${kb.taskIntentProfiles.length} task-intent profiles`
   ].join(" ")
 );
