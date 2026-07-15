@@ -114,6 +114,24 @@ test("ingestion retrieval selection uses trait tags", () => {
   for (const id of expected) assert.ok(ids.includes(id), `missing ${id}`);
 });
 
+test("structural-units workload gives BM25 lexical trait-matching credit", () => {
+  const kb = loadKnowledgeBase();
+  const bm25 = kb.retrievalMethods.find((m) => m.id === "bm25");
+  assert.ok(bm25, "bm25 retrieval method is present");
+  assert.ok(
+    bm25.traitTags.includes("structural-units"),
+    "bm25 declares the structural-units trait tag"
+  );
+
+  const result = buildIngestionPipelineGuide({ contentTraits: ["structural-units"] }, kb);
+  const ids = result.retrieval.map((m) => m.id);
+  const expected = kb.retrievalMethods
+    .filter((m) => m.id === "dense-vector" || m.id === "bm25" || m.traitTags.includes("structural-units"))
+    .map((m) => m.id);
+  for (const id of expected) assert.ok(ids.includes(id), `missing ${id}`);
+  assert.ok(ids.includes("bm25"), "structural-units workload selects the lexical BM25 method");
+});
+
 test("high cost sensitivity demotes high-infra databases", () => {
   const kb = loadKnowledgeBase();
   const neutral = recommendVectorDatabase({ documentCount: 5000 }, kb).recommendations.map((r) => r.id);
