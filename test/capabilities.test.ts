@@ -201,6 +201,20 @@ test("no suitable artifact found is accepted as a valid resolution", () => {
   assert.equal(resolution.resolution, "no-suitable-artifact-found");
 });
 
+test("claim-verification reranker success gate is polarity-specific, not nDCG", () => {
+  const workload = {
+    task: { description: required("For each claim, find evidence supporting or contradicting it.") },
+    corpus: { documentCount: context(10000) },
+    security: { aclStrategy: required("none" as const) }
+  };
+  const result = selection(workload);
+  const reranker = result.requirements.find(({ component }) => component === "reranker");
+  assert.ok(reranker?.successGate);
+  assert.match(reranker.successGate.metric, /support-recall/);
+  assert.match(reranker.successGate.metric, /contradiction-recall/);
+  assert.doesNotMatch(reranker.successGate.metric, /ndcg/i);
+});
+
 test("all structured requirements validate after serialization and are represented in human-readable output", () => {
   const result = selection(capabilityWorkloads.counterargument);
   const serialized = JSON.parse(JSON.stringify(result)) as unknown;

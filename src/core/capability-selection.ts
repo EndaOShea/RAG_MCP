@@ -230,7 +230,9 @@ export function buildCapabilitySelection(
         inputContract: "query plus bounded candidate passage; preserve task intent and candidate provenance",
         resourceRequirements: constraints.devices.length > 0 ? constraints.devices : ["measure CPU/GPU memory, throughput, and p95 latency"]
       },
-      successGate: gate("same architecture without reranking", "ndcg@10-uplift", ">", 0)
+      successGate: intent === "claim-verification"
+        ? gate("same architecture without reranking", "support-recall@k and contradiction-recall@k, each measured separately", "not-worse-than", "the no-reranker baseline for each polarity")
+        : gate("same architecture without reranking", "ndcg@10-uplift", ">", 0)
     },
     {
       ...common("context-packer", true),
