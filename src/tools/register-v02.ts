@@ -16,6 +16,7 @@ import { withImplementationResolution } from "../core/implementation-resolution.
 import { structuredResult } from "./common.js";
 import { summarizeImplementationDesign } from "./summarize-design.js";
 import { buildCapabilitySelection, validateArtifactCompatibility } from "../core/capability-selection.js";
+import { buildMetadataPrerequisites } from "../core/metadata-prerequisites.js";
 import { ArtifactCandidateSchema, ComponentCapabilityRequirementSchema } from "../../schemas/capabilities.js";
 
 const VersionedOutputSchema = z.object({
@@ -39,11 +40,13 @@ export function registerV02Tools(server: McpServer): void {
       const analysis = analyzeWorkloadSpecification(workload, kb);
       const architecture = composeArchitectureFromAnalysis(analysis, kb);
       const blueprint = designImplementationBlueprintFromAnalysis(analysis, architecture, kb);
+      const metadataPrerequisites = buildMetadataPrerequisites(analysis.taskIntentInference);
       return {
         architecture,
         blueprint,
         capabilitySelection: buildCapabilitySelection(analysis, architecture, blueprint, kb),
-        selections: buildSystemSelections(workload, architecture.selectedComponentIds, kb, architecture.retrievalPlan.map(({ id }) => id))
+        selections: buildSystemSelections(workload, architecture.selectedComponentIds, kb, architecture.retrievalPlan.map(({ id }) => id)),
+        ...(metadataPrerequisites ? { metadataPrerequisites } : {})
       };
     },
     (result, { workload }) => summarizeImplementationDesign(result, workload, loadKnowledgeBase()));
