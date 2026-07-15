@@ -11,6 +11,7 @@ export type ChunkingRecommendationInput = {
   modelContextTokens?: number;
   answerGranularity?: "fact" | "paragraph" | "section" | "document";
   retrievalStrategy?: string[];
+  contentTraits?: string[];
 };
 
 export type ChunkingConfiguration = {
@@ -57,12 +58,13 @@ export function recommendChunkingConfiguration(
   const formats = normalize(input.formats);
   const modalities = normalize(input.modalities);
   const retrieval = normalize(input.retrievalStrategy);
+  const traits = normalize(input.contentTraits);
   const ranked = kb.chunkingStrategies
-    .map((strategy) => ({ strategy, score: scoreStrategy(strategy, input, formats, modalities, retrieval) }))
+    .map((strategy) => ({ strategy, score: scoreStrategy(strategy, input, formats, modalities, retrieval, traits) }))
     .sort((left, right) =>
       right.score - left.score || policyRank(left.strategy.id) - policyRank(right.strategy.id)
     );
-  const configurations = ranked.slice(0, 5).map(({ strategy }) => configure(strategy, input));
+  const configurations = ranked.slice(0, 5).map(({ strategy }) => configure(strategy, input, traits));
   const primary = configurations[0];
   if (!primary) throw new Error("No chunking strategies are available");
 
@@ -84,7 +86,8 @@ function scoreStrategy(
   input: ChunkingRecommendationInput,
   formats: string[],
   modalities: string[],
-  retrieval: string[]
+  retrieval: string[],
+  traits: string[]
 ): number {
   let score = strategy.id === "recursive" ? 15 : 0;
   const terms = [...formats, ...modalities];
@@ -102,10 +105,12 @@ function scoreStrategy(
   if (retrieval.some((value) => ["auto-merging", "parent-child"].includes(value)) && strategy.id === "parent-child") score += 50;
   if (input.answerGranularity === "fact" && ["sentence-window", "propositional"].includes(strategy.id)) score += 35;
   if (input.answerGranularity === "section" && ["document-aware", "parent-child"].includes(strategy.id)) score += 30;
+  if (traits.includes("structural-units") && ["parent-child", "document-aware"].includes(strategy.id)) score += 60;
   return score;
 }
 
-function configure(strategy: ChunkingStrategy, input: ChunkingRecommendationInput): ChunkingConfiguration {
+function configure(strategy: ChunkingStrategy, input: ChunkingRecommendationInput, traits: string[]): ChunkingConfiguration {
+  const structureFirst = traits.includes("structural-units");
   const context = input.generatorContextTokens ?? input.modelContextTokens;
   const granularityTarget = {
     fact: 160,
@@ -140,12 +145,17 @@ function configure(strategy: ChunkingStrategy, input: ChunkingRecommendationInpu
     ...(parentSizeTokens ? { parentSizeTokens } : {}),
     overlapTokens,
     metadata: strategy.metadataRequired,
-    boundaryPolicy: boundaryPolicy(strategy.id),
+    boundaryPolicy: structureFirst
+      ? "Index native structural units (clause, section, item, or numbered element) as the retrieval unit; apply token windows only to units exceeding the child size; retain parent links; cite the structural unit, never the raw chunk."
+      : boundaryPolicy(strategy.id),
     tuningRange,
     reasons: [
+      ...(structureFirst
+        ? ["Structure-first: the corpus declares native structural units as the retrieval and citation unit; the token sizes below are fallback caps for oversized units, not the unit definition."]
+        : []),
       `Sized for ${input.answerGranularity ?? "paragraph"}-level answers.`,
-      input.embeddingContextTokens ? `Capped against a ${input.embeddingContextTokens}-token embedding context.` : "No embedding context limit was supplied.",
-      context ? `Capped against a ${context}-token generator context.` : "No generator context limit was supplied."
+      input.embeddingContextTokens ? `Capped against a ${input.embeddingContextTokens}-token embedding context.` : "No embedding context limit was supplied; the token sizes are defaults, not measurements.",
+      context ? `Capped against a ${context}-token generator context.` : "No generator context limit was supplied; the token sizes are defaults, not measurements."
     ]
   };
 }

@@ -73,7 +73,7 @@ export function registerV02Tools(server: McpServer): void {
     averageDocumentTokens: z.number().nonnegative().optional(), maximumDocumentTokens: z.number().nonnegative().optional(),
     embeddingContextTokens: z.number().int().positive().optional(), generatorContextTokens: z.number().int().positive().optional(),
     modelContextTokens: z.number().int().positive().optional(), answerGranularity: z.enum(["fact", "paragraph", "section", "document"]).optional(),
-    retrievalStrategy: z.array(z.string()).optional()
+    retrievalStrategy: z.array(z.string()).optional(), contentTraits: z.array(z.string()).optional()
   }, (input) => recommendChunkingConfiguration(input, loadKnowledgeBase()),
   (result) => `Recommended ${result.primary.id} at ${result.primary.childSizeTokens} tokens.`);
 

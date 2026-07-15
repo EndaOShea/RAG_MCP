@@ -117,6 +117,7 @@ export function deriveSelectorInputs(
 
   const formats = known<string[]>(workload.corpus?.formats) ?? [];
   const modalities = known<string[]>(workload.corpus?.modalities);
+  const contentTraits = known<string[]>(workload.corpus?.contentTraits) ?? [];
   const languages = known<string[]>(workload.corpus?.languages);
   const suppliedQueryTypes = known<string[]>(workload.corpus?.queryTypes);
   const queryTypes = suppliedQueryTypes ?? [];
@@ -152,6 +153,14 @@ export function deriveSelectorInputs(
   } else if (formats.length > 0) {
     chunking.documentStructure = "weak";
     record("chunking", "documentStructure", "weak", "corpus.formats", "No declared format guarantees stable structural boundaries.");
+  }
+  if (contentTraits.length > 0) {
+    chunking.contentTraits = contentTraits;
+    record("chunking", "contentTraits", contentTraits, "corpus.contentTraits", "Declared content traits steer strategy scoring toward trait-native chunking.");
+  }
+  if (contentTraits.includes("structural-units")) {
+    chunking.documentStructure = "hierarchical";
+    record("chunking", "documentStructure", "hierarchical", "corpus.contentTraits", "Structural-unit corpora carry native hierarchical boundaries that outrank format-derived structure.");
   }
   chunking.answerGranularity = queryTypes.some((type) => SYNTHESIS_QUERY_TYPES.has(type)) ? "section" : "paragraph";
   if (suppliedQueryTypes !== undefined) {
