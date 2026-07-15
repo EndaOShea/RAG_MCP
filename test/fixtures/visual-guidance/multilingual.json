@@ -1051,6 +1051,7 @@
               "validation:experiment:experiment-reranking-enhancement",
               "validation:slice:adversarial-evidence",
               "validation:slice:capacity",
+              "validation:slice:cross-language-directions",
               "validation:slice:failure-recovery",
               "validation:slice:golden-answers",
               "validation:slice:multilingual",
@@ -1095,7 +1096,7 @@
               {
                 "sourceType": "policy-default",
                 "sourceId": "validation-view-v0.1",
-                "rationale": "The evaluation plan contains 9 targets, 6 slices, and 2 experiments."
+                "rationale": "The evaluation plan contains 9 targets, 7 slices, and 2 experiments."
               }
             ]
           }
@@ -3067,6 +3068,38 @@
                 "sourceType": "policy-default",
                 "sourceId": "representative-test-slices-v0.2",
                 "rationale": "This slice validates capacity behavior for the selected design."
+              }
+            ]
+          },
+          {
+            "id": "validation:slice:cross-language-directions",
+            "sourceId": "cross-language-directions",
+            "label": "Cross Language Directions",
+            "kind": "validation-gate",
+            "lane": "operations",
+            "disposition": "required",
+            "summary": "Measure every query-language to evidence-language direction separately; an aggregate multilingual score can hide a failing direction.",
+            "reason": "This slice validates multilingual behavior for the selected design.",
+            "configuration": {
+              "category": "multilingual",
+              "minimumCases": 60,
+              "composition": [
+                "en->fr queries whose gold evidence exists only in the target language",
+                "en->de queries whose gold evidence exists only in the target language",
+                "fr->en queries whose gold evidence exists only in the target language",
+                "fr->de queries whose gold evidence exists only in the target language",
+                "de->en queries whose gold evidence exists only in the target language",
+                "de->fr queries whose gold evidence exists only in the target language"
+              ],
+              "positiveFixture": "Each language direction retrieves target-language evidence at release-gate quality.",
+              "negativeFixture": "No single direction may fall below the gate while the aggregate passes."
+            },
+            "properties": [],
+            "provenance": [
+              {
+                "sourceType": "policy-default",
+                "sourceId": "representative-test-slices-v0.2",
+                "rationale": "This slice validates multilingual behavior for the selected design."
               }
             ]
           },

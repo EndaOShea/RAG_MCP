@@ -9,6 +9,7 @@ import {
   type EvaluationTargetsInput,
   type RagEvaluationPlan
 } from "../../schemas/evaluation.js";
+import type { TaskIntent } from "../../schemas/capabilities.js";
 import type { KnowledgeBase } from "../../schemas/knowledge.js";
 import type { WorkloadField, WorkloadSpecification, WorkloadSpecificationInput } from "../../schemas/workload.js";
 import { composeArchitectureFromAnalysis } from "./planner/compose.js";
@@ -33,6 +34,24 @@ export function buildRagEvaluationPlanFromAnalysis(
 ): RagEvaluationPlan {
   const supplied = EvaluationTargetsInputSchema.parse(targetInput);
   const targets = buildTargets(analysis.normalized, supplied);
+  const intent = analysis.taskIntentInference.primaryIntent;
+  if (intent === "claim-verification") {
+    const retrievalGate = targets[0];
+    for (const polarity of ["support", "contradiction"] as const) {
+      targets.push(target(
+        "retrieval",
+        `${polarity}-recall-at-k`,
+        "gte",
+        retrievalGate.threshold,
+        retrievalGate.unit,
+        retrievalGate.gateType,
+        policySource(
+          "claim-verification-polarity-gates-v0.1",
+          `Claim verification must gate ${polarity}-evidence recall separately: an aggregate ranking metric can improve while the only ${polarity === "contradiction" ? "contradicting" : "supporting"} passage drops out of the top k.`
+        )
+      ));
+    }
+  }
   const missing = new Set<Concern>(allConcerns);
   for (const concern of explicitlySpecifiedConcerns(analysis.normalized, supplied)) missing.delete(concern);
   const releaseGates = targets.filter(({ gateType }) => gateType === "release-gate");
@@ -63,7 +82,7 @@ export function buildRagEvaluationPlanFromAnalysis(
       provenance: policySource("threshold-establishment-v0.2", "No explicit target was supplied for this concern.")
     })),
     testSlices: buildTestSlices(analysis.normalized, architecture),
-    experiments: buildExperiments(architecture),
+    experiments: buildExperiments(architecture, intent),
     cadence: {
       preMerge: "Run deterministic unit fixtures and a small golden, unanswerable, and permission smoke set for retrieval-affecting changes.",
       preRelease: "Run every release gate on the frozen representative set plus production-like capacity, filter-selectivity, failure, and recovery tests.",
@@ -126,6 +145,18 @@ function buildTestSlices(spec: WorkloadSpecification, architecture: Compositiona
   if (controls.some((id) => id.includes("permission") || id.includes("tenant"))) base.push(slice("permission-boundaries", "permission", "Prove allow, deny, tenant isolation, and revocation behavior at every enforcement point.", 40, ["Allowed principal", "Denied principal", "Cross-tenant principal", "Recently revoked principal"], "An allowed principal retrieves and cites the authorized source.", "Denied, cross-tenant, and revoked sources produce zero leaked IDs, snippets, scores, cache entries, or citations.", controls.filter((id) => id.includes("permission") || id.includes("tenant"))));
   if (controls.some((id) => id.includes("freshness") || id.includes("deletion"))) base.push(slice("freshness-deletion", "freshness", "Measure create, update, deletion, cache invalidation, and rollback propagation.", 40, ["New source", "Updated version", "Deleted source", "Superseded source", "Failed publication"], "A published version becomes queryable within SLA and supersedes the old version.", "Deleted or uncommitted versions never appear after their SLA or failed publication.", controls.filter((id) => id.includes("freshness") || id.includes("deletion"))));
   if (languages.length > 1) base.push(slice("multilingual", "multilingual", "Measure quality for every required language and cross-language query path.", Math.max(20, languages.length * 15), languages.map((language) => `Representative native ${language} questions`), "Each required language retrieves native evidence at the target quality.", "The majority language must not mask a release-gate failure in another required language."));
+  if (languages.length > 1) {
+    const directions = languages.flatMap((query) => languages.filter((evidence) => evidence !== query).map((evidence) => `${query}->${evidence}`));
+    base.push(slice(
+      "cross-language-directions",
+      "multilingual",
+      "Measure every query-language to evidence-language direction separately; an aggregate multilingual score can hide a failing direction.",
+      Math.max(20, directions.length * 10),
+      directions.map((direction) => `${direction} queries whose gold evidence exists only in the target language`),
+      "Each language direction retrieves target-language evidence at release-gate quality.",
+      "No single direction may fall below the gate while the aggregate passes."
+    ));
+  }
   if (modalities.length > 1 || formats.some((format) => ["image", "scanned_pdf", "spreadsheet", "slide_deck"].includes(format))) base.push(slice("modality", "modality", "Validate extraction, retrieval, citation anchors, and answer quality per modality.", 40, [...modalities, ...formats].map((value) => `Representative ${value} source`), "Supported modality evidence is retrieved with a resolvable source anchor.", "Missing extraction or unreadable modality content must cause degradation or abstention, not fabricated evidence."));
   for (const control of controls) {
     if (!base.some(({ validatesControlIds }) => validatesControlIds.includes(control))) base.push(slice(`control-${control}`, "failure-recovery", `Validate mandatory control ${control}.`, 10, ["Nominal control path", "Control dependency failure"], `The ${control} policy succeeds for an allowed operation.`, `A failed or violated ${control} policy fails safely.`, [control]));
@@ -137,13 +168,18 @@ function buildTestSlices(spec: WorkloadSpecification, architecture: Compositiona
   }
 }
 
-function buildExperiments(architecture: CompositionalArchitecturePlan): DecisionExperiment[] {
+function buildExperiments(architecture: CompositionalArchitecturePlan, intent: TaskIntent | undefined): DecisionExperiment[] {
   const selected = [...architecture.mandatory, ...architecture.recommended];
   const experiments: DecisionExperiment[] = [];
   const chunking = architecture.chunkingPlan[0];
   if (chunking) experiments.push(experiment("chunking", chunking.id, "Current production chunking or recursive 500-token chunks with 12% overlap.", `${chunking.id} with small, default, and large configured sizes.`, ["recall-at-k", "groundedness", "citation correctness"], ["p95 latency", "index size", "context tokens"], "Select the smallest configuration meeting all release gates.", "Roll back if any release gate regresses or index/latency guardrails are exceeded."));
   const experimentCatalog: Record<string, Omit<DecisionExperiment, "id" | "decisionId" | "provenance">> = {
-    "reranking-enhancement": details("Selected foundation without reranking.", "Rerank top 20, 50, and 100 candidates.", ["ndcg", "groundedness"], ["p95 latency", "cost per successful answer"], "Reranking must produce a predeclared quality lift without violating latency or cost gates."),
+    "reranking-enhancement": details("Selected foundation without reranking.", "Rerank top 20, 50, and 100 candidates.",
+      intent === "claim-verification" ? ["support-recall@k", "contradiction-recall@k", "groundedness"] : ["ndcg", "groundedness"],
+      ["p95 latency", "cost per successful answer"],
+      intent === "claim-verification"
+        ? "Reranking must not reduce support or contradiction recall (each measured separately) and must produce a predeclared quality lift without violating latency or cost gates."
+        : "Reranking must produce a predeclared quality lift without violating latency or cost gates."),
     "graph-rag": details("Best eligible non-graph retrieval foundation.", "Graph retrieval for relationship-heavy questions only.", ["multi-hop answer accuracy", "evidence completeness"], ["indexing duration", "freshness lag", "operational errors"], "Graph retrieval must improve the relationship-heavy slice enough to justify its lifecycle cost."),
     "rag-fusion": details("Single normalized query.", "Two to four bounded query variants with reciprocal rank fusion.", ["recall-at-k", "unanswerable accuracy"], ["p95 latency", "query volume", "cost per successful answer"], "Fusion must improve ambiguous-query recall without degrading abstention."),
     "cache-aware-rag": details("Uncached request path.", "Versioned retrieval cache, then optionally versioned answer cache.", ["cache hit rate", "p95 latency"], ["permission leakage rate", "freshness lag", "answer correctness"], "Caching must reduce latency or cost while preserving security and freshness gates."),

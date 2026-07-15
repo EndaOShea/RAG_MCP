@@ -167,7 +167,7 @@ export const visualGuidanceBaselinesV02: VisualGuidanceBaselineV02[] = [
     expected: expected(["hybrid-rag", "reranking-enhancement", "citation-policy", "operations-baseline"], {
       retrievalPlanIds: ["bm25", "dense-vector", "reciprocal-rank-fusion", "reranker"],
       eligibleFoundationIds: ["hybrid-rag", "colbert-rag", "sql-structured-rag", "multimodal-rag", "graph-rag", "federated-rag"],
-      testSliceIds: [...baseSlices, "multilingual"],
+      testSliceIds: [...baseSlices, "multilingual", "cross-language-directions"],
       experimentDecisionIds: ["recursive", "reranking-enhancement"]
     })
   },

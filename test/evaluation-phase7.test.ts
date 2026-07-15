@@ -134,3 +134,44 @@ test("advisory gates are empty when explicit targets include a release gate", ()
   assert.ok(plan.releaseGates.length > 0, "explicit targets default to gateType release-gate");
   assert.deepEqual(plan.advisoryGates, []);
 });
+
+test("claim-verification emits polarity-specific gates, direction slices, and polarity experiment metrics", () => {
+  const plan = buildRagEvaluationPlan(
+    {
+      task: { description: { strength: "required" as const, value: "Verify whether each retrieved clause is supporting or contradicting the claim." } },
+      corpus: {
+        documentCount: { strength: "required" as const, value: 20000 },
+        languages: { strength: "required" as const, value: ["en", "de", "fr"] }
+      },
+      security: { aclStrategy: { strength: "required" as const, value: "metadata-filter" } }
+    },
+    loadKnowledgeBase()
+  );
+  const metrics = plan.targets.map(({ metric }) => metric);
+  assert.ok(metrics.includes("support-recall-at-k"));
+  assert.ok(metrics.includes("contradiction-recall-at-k"));
+
+  const directions = plan.testSlices.find(({ id }) => id === "cross-language-directions");
+  assert.ok(directions, "cross-language-directions slice missing");
+  assert.equal(directions.composition.length, 6); // 3 languages -> 6 ordered pairs
+  assert.ok(directions.composition.some((entry) => entry.startsWith("en->de")));
+
+  const reranking = plan.experiments.find(({ id }) => id === "experiment-reranking-enhancement");
+  if (reranking) {
+    assert.ok(reranking.successMetrics.includes("support-recall@k"));
+    assert.ok(reranking.successMetrics.includes("contradiction-recall@k"));
+    assert.ok(!reranking.successMetrics.includes("ndcg"));
+  }
+});
+
+test("non-claim-verification plans carry no polarity gates", () => {
+  const plan = buildRagEvaluationPlan(
+    {
+      task: { description: { strength: "required" as const, value: "Answer questions from our product manuals." } },
+      corpus: { documentCount: { strength: "required" as const, value: 5000 } },
+      security: { aclStrategy: { strength: "required" as const, value: "none" } }
+    },
+    loadKnowledgeBase()
+  );
+  assert.ok(plan.targets.every(({ metric }) => !metric.includes("support-recall") && !metric.includes("contradiction-recall")));
+});
