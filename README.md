@@ -149,10 +149,10 @@ The additive v0.3 tool returns a compact text summary plus its separately versio
 
 - `visualize_rag_implementation`: visual guidance with selected structured views, deployable alternatives, structural comparisons, walkthroughs, deterministic Mermaid, plain-text fallbacks, and explicit omission metadata. Compact mode defaults to system/query views, the normal walkthrough, and at most two alternatives; full mode defaults to all views and applicable scenarios.
 
-The v0.2 tools return LLM-readable text plus MCP `structuredContent` in a common envelope containing `schemaVersion`, `knowledgeVersion`, `applicationVersion`, and `result`. Focused selectors keep the text compact; `design_rag_implementation` returns an extensive implementation rationale:
+The v0.2 tools return LLM-readable text plus MCP `structuredContent` in a common envelope containing `schemaVersion`, `knowledgeVersion`, `applicationVersion`, and `result`. Every response carries a compact `implementationResolution` reference rather than repeating the full behavioral contracts inline; fetch the contracts once per session with `get_rag_section({ section: "behavioralContracts" })` or from the `rag_mcp_info` guide. Focused selectors keep the text compact; `design_rag_implementation` returns an extensive implementation rationale:
 
-- `analyze_rag_specification`: normalize the full workload, infer typed intent from ordinary-language `task.description` and `task.examples`, and return unknowns, contradictions, assumptions, or a short behavior-level clarification question.
-- `design_rag_implementation`: compose mandatory controls and a retrieval foundation, then return `result.capabilitySelection` schema `1.0` for all processing, storage, retrieval, generation, judging, and operational components. It also traces supplied requirements to each major decision, explains why it won, derives numerical defaults, compares viable and incompatible alternatives, and returns the complete structured blueprint and system selections. Every structured capability requirement is also rendered in the human-readable explanation.
+- `analyze_rag_specification`: normalize the full workload, infer typed intent from ordinary-language `task.description` and `task.examples`, and return unknowns, contradictions, assumptions, or a short behavior-level clarification question. When a metadata-filter ACL co-occurs with compliance signals it adds a non-blocking `acl-complexity` clarification.
+- `design_rag_implementation`: compose mandatory controls and a retrieval foundation, then return `result.capabilitySelection` schema `1.0` for all processing, storage, retrieval, generation, judging, and operational components. It also traces supplied requirements to each major decision, explains why it won, derives numerical defaults, compares viable and incompatible alternatives, and returns the complete structured blueprint and system selections. Every structured capability requirement is also rendered in the human-readable explanation. The response adds a compact `designReview` block with a seven-item adversarial rubric, emits `metadataPrerequisites` (authority-status, applicability-window, party-or-entity-roles, supersession-links) for claim-verification intents, and accepts `capabilityComponents: ["reranker", …]` to return full requirements only for the named components while the rest are summarized under `capabilitySelection.omittedComponents`.
 - `validate_component_artifact`: validate one researched artifact against a returned component requirement. Task objective and primary-source capability evidence are hard gates before language, hardware, benchmark performance, popularity, or convenience. `no-suitable-artifact-found` is valid.
 
 Workload scale can be supplied as documents, total pages, estimated chunks, or tokens.
@@ -162,8 +162,8 @@ Page volume drives storage and index capacity; document boundaries separately dr
 authorization/version fan-out, updates, failure isolation, and retrieval diversity.
 - `recommend_retrieval_stack`: return selected retrieval IDs, brief evidence, source components, and confidence.
 - `recommend_ingestion_pipeline`: return the ingestion DAG, record contracts, indexes, gates, and open decisions.
-- `recommend_chunking_configuration`, `recommend_embedding_configuration`, and `recommend_vector_store`: focused configuration selectors with typed inputs.
-- `build_rag_evaluation_plan`: return explicit gates, monitors, representative slices, experiments, and cadence.
+- `recommend_chunking_configuration`, `recommend_embedding_configuration`, and `recommend_vector_store`: focused configuration selectors with typed inputs. `recommend_chunking_configuration` accepts `contentTraits` and inverts to a structure-first strategy when a `structural-units` trait (clause/statute/regulation-structured corpora) is present.
+- `build_rag_evaluation_plan`: return explicit gates, monitors, representative slices, experiments, and cadence, including polarity-specific retrieval gates and a `cross-language-directions` test slice for claim-verification workloads.
 
 The v0.5 additions preserve the existing v0.2 envelope and are documented in [the v0.5 migration guide](docs/migration-v0.5.md) and [capability-selection contract](docs/capability-selection-v1.md). Existing clients may ignore the additive field; artifact-resolving callers should adopt it.
 
@@ -183,7 +183,7 @@ The tools below are the v0.1 knowledge-exploration surface. The five superseded 
 - `compare_vector_databases`: compare vector DB deployment, filtering, hybrid search, indexing, and operations fit.
 - `ingestion_pipeline_guide`: combine processor, chunking, retrieval, and evaluation guidance for a source mix; format inputs use the same reviewed alias normalization as `document_processing_guide`.
 - `search_rag_knowledge`: keyword/filter search across all curated sections.
-- `get_rag_section`: fetch entries from a top-level section.
+- `get_rag_section`: fetch entries from a top-level section, or the `behavioralContracts` section for the full implementation-resolution and `designReview` contracts referenced compactly by every tool response.
 - `list_rag_categories`: list section names, IDs, and knowledge version metadata.
 
 ## HTTP Endpoints
