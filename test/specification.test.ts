@@ -353,3 +353,23 @@ test("page distribution ordering and total bounds are validated", () => {
   ]);
   assert.equal(analysis.canSelectArchitecture, false);
 });
+
+test("metadata-filter with compliance signals asks the ACL-complexity question", () => {
+  const analysis = analyzeWorkloadSpecification({
+    corpus: { documentCount: required(10000) },
+    security: { aclStrategy: required("metadata-filter"), auditRequired: required(true) }
+  });
+  const question = analysis.clarificationQuestions.find(({ id }) => id === "acl-complexity");
+  assert.ok(question, "acl-complexity question missing");
+  assert.equal(question.blocking, false);
+  assert.match(question.question, /group membership/);
+  assert.ok(analysis.canSelectArchitecture, "the question must not block architecture selection");
+});
+
+test("metadata-filter without compliance signals does not ask the ACL-complexity question", () => {
+  const analysis = analyzeWorkloadSpecification({
+    corpus: { documentCount: required(10000) },
+    security: { aclStrategy: required("metadata-filter") }
+  });
+  assert.ok(!analysis.clarificationQuestions.some(({ id }) => id === "acl-complexity"));
+});

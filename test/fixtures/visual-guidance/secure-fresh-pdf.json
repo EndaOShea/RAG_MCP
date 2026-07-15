@@ -7,19 +7,19 @@
     "status": "architectural-guidance-unvalidated",
     "metricBasis": "caller-supplied-targets-and-qualitative-estimates",
     "measuredResultsPresent": false,
-    "confidenceScore": 82.1,
-    "confidenceLevel": "high",
+    "confidenceScore": 73.35,
+    "confidenceLevel": "medium",
     "informationGainQuestions": [
+      {
+        "question": "Do access rules ever depend on specific matters, clients, patients, or deals, on named individuals, on time windows, or on information barriers, rather than on stable group membership?",
+        "expectedImpact": "Resolving this critical-impact unknown would improve fit certainty and may change component ranking."
+      },
       {
         "question": "Must the system run locally or offline, and which deployment targets are acceptable?",
         "expectedImpact": "Resolving this high-impact unknown would improve fit certainty and may change component ranking."
       },
       {
         "question": "Which query types and languages must the system support?",
-        "expectedImpact": "Resolving this high-impact unknown would improve fit certainty and may change component ranking."
-      },
-      {
-        "question": "What average and peak traffic, concurrency, or daily query volume should the design support?",
         "expectedImpact": "Resolving this high-impact unknown would improve fit certainty and may change component ranking."
       }
     ],
@@ -101,7 +101,7 @@
       "role": "recommended",
       "label": "Recommended",
       "summary": "Recommended uses hybrid-rag with 8 selected components.",
-      "reason": "This complete composition uses the highest-scoring eligible foundation under the existing planner policy. Planner confidence is high.",
+      "reason": "This complete composition uses the highest-scoring eligible foundation under the existing planner policy. Planner confidence is medium.",
       "configuration": {
         "foundationId": "hybrid-rag",
         "selectedComponentIds": [
@@ -116,8 +116,8 @@
         ],
         "addedComponentIds": [],
         "foundationScore": 77.63,
-        "confidenceScore": 82.1,
-        "confidenceLevel": "high"
+        "confidenceScore": 73.35,
+        "confidenceLevel": "medium"
       },
       "hardRequirements": {
         "status": "satisfied",
@@ -1223,6 +1223,7 @@
               "validation:target:leakage-permission-leakage-rate",
               "validation:target:retrieval-recall-at-k",
               "validation:target:throughput-sustained-query-rate",
+              "decision:acl-complexity",
               "decision:latency",
               "decision:locality-and-deployment",
               "decision:operational-context",
@@ -3828,6 +3829,30 @@
                 "sourceType": "policy-default",
                 "sourceId": "provisional-traffic.peakQps",
                 "rationale": "This provisional monitoring threshold requires workload calibration."
+              }
+            ]
+          },
+          {
+            "id": "decision:acl-complexity",
+            "sourceId": "acl-complexity",
+            "label": "Acl Complexity",
+            "kind": "decision",
+            "lane": "operations",
+            "disposition": "unresolved",
+            "summary": "Do access rules ever depend on specific matters, clients, patients, or deals, on named individuals, on time windows, or on information barriers, rather than on stable group membership?",
+            "reason": "critical",
+            "configuration": {
+              "options": [
+                "Supply a measured workload value",
+                "Run a representative benchmark and record the result"
+              ]
+            },
+            "properties": [],
+            "provenance": [
+              {
+                "sourceType": "policy-default",
+                "sourceId": "specification-completeness",
+                "rationale": "This missing input lowers blueprint confidence or affects tuning."
               }
             ]
           },

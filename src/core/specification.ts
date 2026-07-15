@@ -309,6 +309,25 @@ export function analyzeWorkloadSpecification(
     });
     clarificationQuestions.sort((left, right) => right.priority - left.priority || left.id.localeCompare(right.id));
   }
+  const aclStrategy = getKnownValue<string>(normalized, "security.aclStrategy");
+  const auditRequired = getKnownValue<boolean>(normalized, "security.auditRequired");
+  const piiClassification = getKnownValue<string>(normalized, "security.piiClassification");
+  const declaredConstraints = getKnownValue<string[]>(normalized, "constraints") ?? [];
+  const complianceSignals = auditRequired === true ||
+    piiClassification !== undefined ||
+    declaredConstraints.some((value) => ["audit", "pii", "security", "residency"].includes(value));
+  if (aclStrategy === "metadata-filter" && complianceSignals) {
+    clarificationQuestions.push({
+      id: "acl-complexity",
+      question: "Do access rules ever depend on specific matters, clients, patients, or deals, on named individuals, on time windows, or on information barriers, rather than on stable group membership?",
+      reason: "Policy-dependent access rules cannot be expressed as a stable metadata field; a yes escalates the enforcement strategy to a document filter or an external policy engine rather than adding an index field.",
+      fields: ["security.aclStrategy"],
+      impact: "critical",
+      priority: 94,
+      blocking: false
+    });
+    clarificationQuestions.sort((left, right) => right.priority - left.priority || left.id.localeCompare(right.id));
+  }
   const blockingFields = new Set(
     clarificationQuestions.filter((question) => question.blocking).flatMap((question) => question.fields)
   );
