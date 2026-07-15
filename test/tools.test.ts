@@ -624,6 +624,22 @@ test("capabilityComponents filters requirements and summarizes the rest", async 
   assert.ok(result.capabilitySelection.omittedComponents!.every(({ requiredCapabilities }) => Array.isArray(requiredCapabilities)));
 });
 
+test("capabilityComponents filtering leaves the human summary text unfiltered", async () => {
+  const tool = captureTools().get("design_rag_implementation");
+  assert.ok(tool);
+  const unfiltered = await tool.handler({ workload: completeWorkload });
+  const filtered = await tool.handler({
+    workload: completeWorkload,
+    capabilityComponents: ["reranker", "generator"]
+  });
+  const unfilteredText = unfiltered.content[0]?.type === "text" ? unfiltered.content[0].text : "";
+  const filteredText = filtered.content[0]?.type === "text" ? filtered.content[0].text : "";
+  assert.ok(unfilteredText.length > 0);
+  assert.equal(filteredText, unfilteredText, "filtering the structured response must not change the summary text");
+  // The reranker-gating sentence depends on the full selection being visible to the summarizer.
+  assert.match(filteredText, /Reranker selection is gated by the structured task requirement|Reranker intent is unresolved/);
+});
+
 test("capabilityComponents that matches nothing falls back to the full selection", async () => {
   const tool = captureTools().get("design_rag_implementation");
   assert.ok(tool);
