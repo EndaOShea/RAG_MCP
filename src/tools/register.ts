@@ -12,6 +12,8 @@ import { getRagMcpInfo, renderRagMcpInfoText } from "../core/info.js";
 import { registerV02Tools } from "./register-v02.js";
 import { registerV03Tools } from "./register-v03.js";
 import { selectProblemGuides } from "../core/problem-guides.js";
+import { implementationResolutionPolicy } from "../core/implementation-resolution.js";
+import { designReviewContract } from "../core/design-review.js";
 
 export function registerTools(server: McpServer): void {
   server.registerTool("rag_mcp_info", {
@@ -24,6 +26,7 @@ export function registerTools(server: McpServer): void {
       recommendedWorkflow: z.array(z.record(z.string(), z.unknown())),
       toolSelection: z.array(z.record(z.string(), z.unknown())),
       implementationResolution: z.record(z.string(), z.unknown()),
+      designReview: z.record(z.string(), z.unknown()),
       capabilityContract: z.record(z.string(), z.unknown()),
       workloadFields: z.record(z.string(), z.array(z.string())),
       questionTemplate: z.array(z.string()),
@@ -168,13 +171,22 @@ export function registerTools(server: McpServer): void {
         "vocabularies",
         "architectureComponents",
         "architecturePatternClassifications",
-        "taskIntentProfiles"
+        "taskIntentProfiles",
+        "behavioralContracts"
       ]),
       ids: z.array(z.string()).optional()
     },
     async ({ section, ids }) => {
+      if (section === "behavioralContracts") {
+        const contracts = [
+          { id: "implementation-resolution", ...implementationResolutionPolicy },
+          designReviewContract
+        ];
+        const selected = ids?.length ? contracts.filter((entry) => ids.includes(entry.id)) : contracts;
+        return jsonResult({ section, entries: selected });
+      }
       const kb = loadKnowledgeBase();
-      const entries = kb[section];
+      const entries = kb[section as Exclude<typeof section, "behavioralContracts">];
       const selected = ids?.length
         ? entries.filter((entry) => ids.includes("id" in entry ? entry.id : entry.patternId))
         : entries;

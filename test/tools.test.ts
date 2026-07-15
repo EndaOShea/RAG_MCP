@@ -134,10 +134,19 @@ test("every v0.2 tool result carries the implementation-resolution contract", as
     assert.ok(tool);
     assert.match(tool.description, /calling LLM must research current candidates/);
     const envelope = structuredResult(await tool.handler(input)) as {
-      result: { implementationResolution?: { responsibility: string; resolutionRecord: string[] } };
+      result: {
+        implementationResolution?: { responsibility: string; fetch: string };
+        designReview?: { rubric: unknown[] };
+      };
     };
     assert.equal(envelope.result.implementationResolution?.responsibility, "calling-llm", name);
-    assert.ok(envelope.result.implementationResolution?.resolutionRecord.includes("selected concrete artifact and immutable version or revision"), name);
+    assert.match(envelope.result.implementationResolution?.fetch ?? "", /behavioralContracts/, name);
+    assert.ok(!("requiredActions" in (envelope.result.implementationResolution ?? {})), name);
+    if (name === "design_rag_implementation") {
+      assert.equal(envelope.result.designReview?.rubric.length, 7, name);
+    } else {
+      assert.ok(!("designReview" in envelope.result), name);
+    }
   }
 });
 

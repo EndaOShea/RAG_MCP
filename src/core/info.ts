@@ -3,6 +3,7 @@ import {
   implementationResolutionPolicy,
   renderImplementationResolutionPolicy
 } from "./implementation-resolution.js";
+import { designReviewContract } from "./design-review.js";
 
 export function getRagMcpInfo() {
   const version = getVersionInfo();
@@ -32,9 +33,10 @@ export function getRagMcpInfo() {
       { step: 2, tool: "analyze_rag_specification", purpose: "Normalize aliases and identify contradictions, missing inputs, and the highest-value follow-up questions." },
       { step: 3, tool: "design_rag_implementation", purpose: "Receive the complete recommendation: architecture, alternatives, selection reasoning, and configuration selections (chunking sizes, embedding family, vector-store shortlist, evaluation plan) with recorded derivation assumptions." },
       { step: 4, tool: "calling LLM", purpose: "Resolve every provider-neutral selection into a researched, constraint-compliant, pinned concrete implementation and freeze the rationale before evaluation." },
-      { step: 5, tool: "validate_component_artifact", purpose: "Check each researched artifact against its exact component requirement, including task objective and primary-source evidence." },
-      { step: 6, tool: "visualize_rag_implementation", purpose: "Request system/query/deployment views, walkthroughs, and complete constraint-safe alternative designs." },
-      { step: 7, tool: "build_rag_evaluation_plan", purpose: "Turn caller-supplied quality and operational targets into release gates and representative test slices." }
+      { step: 5, tool: "calling LLM", purpose: "Adversarially review the resolved design against the designReview rubric (returned with design_rag_implementation; full contract via get_rag_section section behavioralContracts) and record a finding or explicit pass per item before freezing." },
+      { step: 6, tool: "validate_component_artifact", purpose: "Check each researched artifact against its exact component requirement, including task objective and primary-source evidence." },
+      { step: 7, tool: "visualize_rag_implementation", purpose: "Request system/query/deployment views, walkthroughs, and complete constraint-safe alternative designs." },
+      { step: 8, tool: "build_rag_evaluation_plan", purpose: "Turn caller-supplied quality and operational targets into release gates and representative test slices." }
     ],
     toolSelection: [
       { tool: "analyze_rag_specification", useWhen: "You need to discover missing or contradictory requirements before selecting an architecture." },
@@ -53,6 +55,7 @@ export function getRagMcpInfo() {
       { tool: "search_rag_knowledge", useWhen: "You need to explore curated concepts before supplying a complete workload." }
     ],
     implementationResolution: implementationResolutionPolicy,
+    designReview: designReviewContract,
     capabilityContract: {
       schemaVersion: "1.0",
       instruction: "Describe what a useful result should do in task.description and give representative task.examples. Do not choose model families or technical capability labels.",

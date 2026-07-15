@@ -12,7 +12,7 @@ import { recommendEmbeddingConfiguration } from "../core/embeddings.js";
 import { recommendVectorStore } from "../core/vector-databases.js";
 import { buildRagEvaluationPlan } from "../core/evaluation.js";
 import { buildSystemSelections } from "../core/selections.js";
-import { withImplementationResolution } from "../core/implementation-resolution.js";
+import { withContractReferences } from "../core/implementation-resolution.js";
 import { structuredResult } from "./common.js";
 import { summarizeImplementationDesign } from "./summarize-design.js";
 import { buildCapabilitySelection, validateArtifactCompatibility } from "../core/capability-selection.js";
@@ -129,7 +129,7 @@ function register<I extends Record<string, z.ZodTypeAny>, R>(
   ) => unknown;
   registerTool(name, { description: `${description} ${resolutionDescription}`, inputSchema, outputSchema: VersionedOutputSchema.shape }, async (input) => {
     const result = handler(input as z.infer<z.ZodObject<I>>);
-    const resolvedResult = withImplementationResolution(result as object);
+    const resolvedResult = withContractReferences(result as object, { designReview: name === "design_rag_implementation" });
     const version = getVersionInfo();
     return structuredResult(summarize(result, input as z.infer<z.ZodObject<I>>), {
       schemaVersion: "0.2", knowledgeVersion: version.knowledgeVersion,

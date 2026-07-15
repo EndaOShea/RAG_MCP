@@ -1,3 +1,5 @@
+import { designReviewContract } from "./design-review.js";
+
 export const implementationResolutionPolicy = {
   schemaVersion: "0.1" as const,
   responsibility: "calling-llm" as const,
@@ -43,6 +45,42 @@ export function withImplementationResolution<T extends object>(result: T): T & {
   implementationResolution: ImplementationResolutionPolicy;
 } {
   return { ...result, implementationResolution: implementationResolutionPolicy };
+}
+
+const contractFetchInstruction =
+  "Fetch the full behavioral contracts once per session with get_rag_section({ section: \"behavioralContracts\" }); they are not repeated in every response.";
+
+export type ContractReferenceOptions = { designReview?: boolean };
+
+export function withContractReferences<T extends object>(
+  result: T,
+  options: ContractReferenceOptions = {}
+): T & {
+  implementationResolution: { id: "implementation-resolution"; schemaVersion: string; responsibility: "calling-llm"; rule: string; fetch: string };
+  designReview?: { id: "design-review"; schemaVersion: string; responsibility: "calling-llm"; rule: string; rubric: typeof designReviewContract.rubric; fetch: string };
+} {
+  return {
+    ...result,
+    implementationResolution: {
+      id: "implementation-resolution",
+      schemaVersion: implementationResolutionPolicy.schemaVersion,
+      responsibility: implementationResolutionPolicy.responsibility,
+      rule: implementationResolutionPolicy.rule,
+      fetch: contractFetchInstruction
+    },
+    ...(options.designReview
+      ? {
+          designReview: {
+            id: "design-review",
+            schemaVersion: designReviewContract.schemaVersion,
+            responsibility: designReviewContract.responsibility,
+            rule: designReviewContract.rule,
+            rubric: designReviewContract.rubric,
+            fetch: contractFetchInstruction
+          }
+        }
+      : {})
+  };
 }
 
 export function renderImplementationResolutionPolicy(): string[] {

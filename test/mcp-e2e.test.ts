@@ -109,6 +109,17 @@ test("Streamable HTTP supports initialization, discovery, invocation, and cleanu
     if (name === "visualize_rag_implementation") VisualizeRagImplementationOutputSchema.parse(result.structuredContent);
   }
 
+  const contracts = await client.callTool({
+    name: "get_rag_section",
+    arguments: { section: "behavioralContracts" }
+  });
+  assert.notEqual(contracts.isError, true, "behavioralContracts section returned an MCP error");
+  const contractsPayload = JSON.parse((contracts.content as Array<{ text: string }>)[0].text) as {
+    entries: Array<{ id: string; rubric?: unknown[] }>;
+  };
+  assert.deepEqual(contractsPayload.entries.map(({ id }) => id), ["implementation-resolution", "design-review"]);
+  assert.equal(contractsPayload.entries.find(({ id }) => id === "design-review")?.rubric?.length, 7);
+
   const invalidVisual = await client.callTool({
     name: "visualize_rag_implementation",
     arguments: { workload, views: ["unsupported"] }
