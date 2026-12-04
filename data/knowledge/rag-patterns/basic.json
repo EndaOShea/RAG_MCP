@@ -80,9 +80,9 @@
     "businessSupport": "yes",
     "scaleRange": {
       "minDocuments": 100,
-      "maxDocuments": 500000,
+      "maxDocuments": 10000000,
       "minChunks": 1000,
-      "maxChunks": 10000000
+      "maxChunks": null
     },
     "requiredComponents": [
       "embedding model",
@@ -141,7 +141,7 @@
       }
     ],
     "confidence": "high",
-    "lastReviewed": "2026-07-08"
+    "lastReviewed": "2026-12-04"
   },
   {
     "id": "graph-rag",

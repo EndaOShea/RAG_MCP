@@ -105,6 +105,9 @@ export function evaluateFoundationConstraints(
     reasons.push(`${component.name} indexes document pages and cannot retrieve the required audio or video.`);
   }
 
+  const mismatch = declaredContentMismatch(component, specification, requiredCapabilities);
+  if (mismatch) reasons.push(mismatch);
+
   const documentCount = knownValue<number>(specification.corpus?.documentCount);
   const chunkCount = knownValue<number>(specification.corpus?.estimatedChunkCount) ??
     knownValue<number>(specification.corpus?.totalPageCount);
@@ -136,6 +139,47 @@ export function evaluateFoundationConstraints(
     exclusionReasons: [...new Set(reasons)],
     capabilityCertainty: Math.max(0, capabilityCertainty)
   };
+}
+
+const structuredRecordFormats = ["api_json", "csv", "spreadsheet", "xml"];
+const visualFormats = ["image", "video", "slide_deck", "scanned_pdf", "pdf", "docx", "financial_report", "academic_paper"];
+const textOnlyModalities = ["text", "code", "table", "structured-data"];
+
+// A specialised foundation is excluded only when the workload positively describes content it
+// cannot serve: declared formats with no structured records for the SQL foundation, or declared
+// formats or modalities with nothing visual or audible for the multimodal foundation. A workload
+// that declares neither is left open, because absence of a declaration is not evidence.
+function declaredContentMismatch(
+  component: ArchitectureComponent,
+  specification: WorkloadSpecification,
+  requiredCapabilities: Set<string>
+): string | undefined {
+  const formats = knownValue<string[]>(specification.corpus?.formats) ?? [];
+  const modalities = knownValue<string[]>(specification.corpus?.modalities) ?? [];
+  const traits = knownValue<string[]>(specification.corpus?.contentTraits) ?? [];
+  const queryTypes = knownValue<string[]>(specification.corpus?.queryTypes) ?? [];
+
+  if (component.id === "sql-structured-rag" && !requiredCapabilities.has("structured") && formats.length > 0) {
+    const structuredPercent = knownValue<{ structuredPercent: number }>(specification.corpus?.contentMix)?.structuredPercent ?? 0;
+    const structured = formats.some((format) => structuredRecordFormats.includes(format)) ||
+      traits.includes("sql-structured") || traits.includes("tables") ||
+      modalities.some((value) => ["table", "structured-data"].includes(value)) ||
+      queryTypes.some((value) => ["structured-lookup", "aggregation"].includes(value)) ||
+      structuredPercent > 0;
+    if (!structured) return `${component.name} queries structured records, and the declared formats (${formats.join(", ")}) contain none.`;
+  }
+
+  if (component.id === "multimodal-rag" && !requiredCapabilities.has("multimodal") && (formats.length > 0 || modalities.length > 0)) {
+    const nonText = formats.some((format) => visualFormats.includes(format)) ||
+      modalities.some((value) => !textOnlyModalities.includes(value)) ||
+      traits.includes("multimodal-content") || traits.includes("scanned") ||
+      queryTypes.includes("visual-question-answering");
+    if (!nonText) {
+      const declared = [...formats, ...modalities].join(", ");
+      return `${component.name} retrieves images, audio, or video, and the declared content (${declared}) is text only.`;
+    }
+  }
+  return undefined;
 }
 
 export function requiresStrictLatency(specification: WorkloadSpecification): boolean {

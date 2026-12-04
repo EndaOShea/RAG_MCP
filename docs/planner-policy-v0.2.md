@@ -11,6 +11,8 @@ The compositional planner applies decisions in this order: specification validat
 - A required `low_latency` constraint or p95 target of 500 ms or less rejects patterns with a high qualitative latency declaration.
 - Page-image retrieval satisfies a multimodal requirement only for PDF, scanned, or slide pages, and is rejected when audio or video is required.
 - Full-context prompting is rejected when the estimated corpus exceeds 1,000,000 tokens, in addition to its curated limit of 200 documents. It has no authorization-aware filtering relationship, so any authorization requirement rejects it.
+- The structured retrieval foundation is rejected when the workload declares formats and none of them holds structured records (`api_json`, `csv`, `spreadsheet`, `xml`), and nothing else points to structured data: no `sql-structured` or `tables` trait, no table or structured-data modality, no structured-lookup or aggregation query type, and no structured share in the content mix.
+- The multimodal foundation is rejected when the workload declares formats or modalities and all of them are text only: no image, video, slide, scanned, PDF, Word, financial-report, or academic-paper format, no non-text modality, no `multimodal-content` or `scanned` trait, and no visual question answering. A workload that declares neither formats nor modalities keeps both foundations eligible, because a missing declaration is not evidence.
 - Residency is provider-neutral at this phase and is enforced through the mandatory residency component. Provider-region filtering belongs to the provider catalog and implementation selector.
 
 Every applicable exclusion is returned; evaluation does not stop after the first failure.

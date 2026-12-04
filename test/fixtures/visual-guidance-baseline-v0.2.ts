@@ -98,7 +98,7 @@ export const visualGuidanceBaselinesV02: VisualGuidanceBaselineV02[] = [
     ], {
       mandatoryIds: ["permissioned-rag", "freshness-aware-rag", "audit-control"],
       retrievalPlanIds: ["bm25", "dense-vector", "reciprocal-rank-fusion", "metadata-filtered-retrieval", "auto-merging", "reranker"],
-      eligibleFoundationIds: ["hybrid-rag", "sql-structured-rag", "multimodal-rag", "graph-rag", "visual-document-rag", "agentic-search-rag", "federated-rag"],
+      eligibleFoundationIds: ["hybrid-rag", "multimodal-rag", "graph-rag", "visual-document-rag", "agentic-search-rag", "federated-rag"],
       retrievalStageIds: ["authorize-query", "normalize-query", "retrieve-candidates", "fuse-candidates", "rerank", "deduplicate", "expand-context", "pack-context"],
       releaseGateConcerns: ["freshness"],
       testSliceIds: [...baseSlices, "permission-boundaries", "freshness-deletion", "control-audit-control"],
@@ -204,7 +204,7 @@ export const visualGuidanceBaselinesV02: VisualGuidanceBaselineV02[] = [
       optionalIds: ["cache-aware-rag"],
       retrievalPlanIds: [],
       eligibleFoundationIds: [
-        "full-context-rag", "hybrid-rag", "naive-rag", "colbert-rag", "sql-structured-rag", "multimodal-rag",
+        "full-context-rag", "hybrid-rag", "naive-rag", "colbert-rag",
         "graph-rag", "visual-document-rag", "agentic-search-rag", "federated-rag"
       ],
       indexIds: ["corpus-snapshot", "source-manifest"],
