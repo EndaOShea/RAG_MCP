@@ -178,3 +178,34 @@ test("page volume contributes to capacity without erasing document-boundary sema
 test("every curated scale band is reachable under explicit precedence", () => {
   assert.doesNotThrow(() => assertScaleBandsReachable(loadKnowledgeBase().scaleBands));
 });
+
+const kb = loadKnowledgeBase();
+
+test("cost separates vector stores only when the workload declares cost sensitivity", () => {
+  const base = { vectorCount: 3000000, dimensions: 1024, hybridSearch: "required" as const, metadataFiltering: "required" as const };
+  const undeclared = recommendVectorStore(base, kb).recommendations;
+  assert.equal(new Set(undeclared.map(({ scoreBreakdown }) => scoreBreakdown?.costFit)).size, 1);
+  // With nothing to separate them, the reviewed priority order decides, not the cheapest store.
+  assert.equal(undeclared[0].id, "qdrant");
+
+  const costSensitive = recommendVectorStore({ ...base, costSensitivity: "high" }, kb).recommendations;
+  assert.equal(costSensitive[0].id, "lancedb");
+  assert.ok((costSensitive[0].scoreBreakdown?.costFit ?? 0) > (costSensitive.find(({ id }) => id === "qdrant")?.scoreBreakdown?.costFit ?? 100));
+});
+
+test("a sustained query rate favours stores that run as a service", () => {
+  const quiet = recommendVectorStore({ vectorCount: 500000 }, kb).recommendations;
+  const busy = recommendVectorStore({ vectorCount: 500000, peakQps: 200 }, kb).recommendations;
+  const workloadFit = (list: typeof quiet, id: string) => list.find((candidate) => candidate.id === id)?.scoreBreakdown?.workloadFit;
+  assert.equal(workloadFit(busy, "qdrant"), (workloadFit(quiet, "qdrant") ?? 0) + 15);
+  assert.ok(busy.every(({ deployment }) => deployment.some((target) => target !== "local" && target !== "embedded")));
+});
+
+test("local execution is an embedding advantage only when privacy or local-only is required", () => {
+  const open = recommendEmbeddingConfiguration({}, kb).recommendations;
+  assert.equal(new Set(open.map(({ dimensions }) => dimensions?.privacyFit)).size, 1);
+  assert.equal(open[0].id, "hosted-general-text");
+
+  const local = recommendEmbeddingConfiguration({ localOnly: true }, kb).recommendations;
+  assert.equal(local[0].id, "local-small-text");
+});

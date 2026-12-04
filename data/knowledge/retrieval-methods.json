@@ -1789,5 +1789,69 @@
     ],
     "confidence": "medium",
     "lastReviewed": "2026-12-04"
+  },
+  {
+    "id": "retrieval-fine-tuning",
+    "name": "Retrieval and Generator Fine-Tuning",
+    "summary": "Adapts the models to the corpus instead of changing the pipeline: the embedding model or reranker is fine-tuned on in-domain query and passage pairs with mined hard negatives, or the generator is fine-tuned to answer from relevant passages while ignoring distractors.",
+    "bestFor": [
+      "specialised vocabulary that general embedding models rank poorly",
+      "a stable corpus with a labeled or synthesised query set",
+      "quality gaps that chunking, hybrid search, and reranking have not closed",
+      "generators that are distracted by irrelevant retrieved passages"
+    ],
+    "poorFitFor": [
+      "corpora or base models that change often",
+      "teams without an evaluation set to prove the gain",
+      "hosted embedding models that cannot be fine-tuned",
+      "problems caused by parsing or chunking, which training cannot fix"
+    ],
+    "requiredComponents": [
+      "in-domain query and passage pairs, labeled or synthesised",
+      "hard negative mining",
+      "a fine-tunable embedding model, reranker, or generator",
+      "held-out evaluation set",
+      "re-embedding of the corpus after the embedding model changes"
+    ],
+    "latencyImpact": "low",
+    "scaleNotes": "Adds no query-time cost, but every embedding-model update forces a full re-embedding of the corpus, and the tuned model must be retrained when the domain or base model changes.",
+    "tuningKnobs": [
+      "number and difficulty of hard negatives",
+      "synthetic query generation prompt and filtering",
+      "ratio of relevant to distractor passages in generator training",
+      "loss function and batch size",
+      "how often to retrain"
+    ],
+    "failureModes": [
+      "mined negatives that are actually relevant teach the model the wrong ranking",
+      "synthetic queries that do not resemble real user questions",
+      "overfitting to the training corpus so new documents rank worse",
+      "the tuned model drifts out of date as the corpus changes"
+    ],
+    "traitTags": [
+      "general"
+    ],
+    "costProfile": {
+      "indexing": "high",
+      "query": "low",
+      "infra": "medium",
+      "notes": "Training and the re-embedding that follows are one-off costs repeated at each retrain; serving cost is unchanged."
+    },
+    "citations": [
+      {
+        "title": "RAFT: Adapting Language Model to Domain Specific RAG",
+        "url": "https://arxiv.org/abs/2403.10131"
+      },
+      {
+        "title": "Sentence Transformers Documentation: Training Overview",
+        "url": "https://sbert.net/docs/sentence_transformer/training_overview.html"
+      },
+      {
+        "title": "Fine-tune a BGE embedding model using synthetic data from Amazon Bedrock",
+        "url": "https://aws.amazon.com/blogs/machine-learning/fine-tune-a-bge-embedding-model-using-synthetic-data-from-amazon-bedrock"
+      }
+    ],
+    "confidence": "medium",
+    "lastReviewed": "2026-12-04"
   }
 ]
