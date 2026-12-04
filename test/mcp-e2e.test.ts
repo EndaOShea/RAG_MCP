@@ -31,7 +31,7 @@ test("Streamable HTTP supports initialization, discovery, invocation, and cleanu
   const version = await fetch(new URL("/version", endpoint));
   assert.deepEqual(await version.json(), {
     appVersion: "0.7.0",
-    knowledgeVersion: "2026.12.04-catalog-additions-1",
+    knowledgeVersion: "2026.12.04-catalog-additions-2",
     knowledgeLastReviewed: "2026-12-04",
     buildHash: "dev"
   });

@@ -57,7 +57,8 @@
       "add query rewriting",
       "adjust chunk size",
       "add metadata normalization",
-      "evaluate Recall@K"
+      "evaluate Recall@K",
+      "fine-tune the embedding model or reranker on in-domain queries when vocabulary mismatch persists after hybrid retrieval"
     ],
     "tradeoffs": [
       "hybrid adds index complexity",
@@ -73,10 +74,14 @@
       {
         "title": "Introduction to Information Retrieval",
         "url": "https://nlp.stanford.edu/IR-book/"
+      },
+      {
+        "title": "Sentence Transformers Documentation: Training Overview",
+        "url": "https://sbert.net/docs/sentence_transformer/training_overview.html"
       }
     ],
     "confidence": "high",
-    "lastReviewed": "2026-07-08"
+    "lastReviewed": "2026-12-04"
   },
   {
     "id": "tables-not-retrieved",

@@ -11,7 +11,7 @@ import { jsonResult, readOnlyTool, structuredResult } from "./common.js";
 import { getRagMcpInfo, renderRagMcpInfoText } from "../core/info.js";
 import { registerV02Tools } from "./register-v02.js";
 import { registerV03Tools } from "./register-v03.js";
-import { selectProblemGuides } from "../core/problem-guides.js";
+import { matchProblemGuides } from "../core/problem-guides.js";
 import { implementationResolutionPolicy } from "../core/implementation-resolution.js";
 import { designReviewContract } from "../core/design-review.js";
 
@@ -117,7 +117,7 @@ export function registerTools(server: McpServer): void {
     "retrieval_improvement_plan",
     {
       title: "Retrieval Improvement Plan",
-      description: "Map canonical symptom IDs or natural-language problem descriptions to diagnostics, fixes, tradeoffs, and metrics.",
+      description: "Map canonical symptom IDs or natural-language problem descriptions to diagnostics, fixes, tradeoffs, and metrics. Symptoms that match no guide are listed in unmatchedSymptoms.",
       inputSchema: z.object({
         symptoms: z.array(z.string()).optional()
       }),
@@ -125,7 +125,8 @@ export function registerTools(server: McpServer): void {
     },
     async ({ symptoms = [] }) => {
       const kb = loadKnowledgeBase();
-      return jsonResult({ guides: selectProblemGuides(kb.problemGuides, symptoms) });
+      const { guides, unmatchedSymptoms } = matchProblemGuides(kb.problemGuides, symptoms);
+      return jsonResult({ guides, ...(unmatchedSymptoms.length > 0 ? { unmatchedSymptoms } : {}) });
     }
   );
 
