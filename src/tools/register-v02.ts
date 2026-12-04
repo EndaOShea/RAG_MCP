@@ -14,6 +14,7 @@ import { buildSystemSelections } from "../core/selections.js";
 import { withContractReferences } from "../core/implementation-resolution.js";
 import { readOnlyTool, structuredResult, toolTitle } from "./common.js";
 import { summarizeImplementationDesign } from "./summarize-design.js";
+import { compactDesignSections, compactDesignSummary, compactOmittedDetail } from "./compact-design.js";
 import { buildCapabilitySelection, validateArtifactCompatibility } from "../core/capability-selection.js";
 import { buildMetadataPrerequisites } from "../core/metadata-prerequisites.js";
 import { ArtifactCandidateSchema, ComponentCapabilityRequirementSchema, type CapabilitySelection } from "../../schemas/capabilities.js";
@@ -43,9 +44,11 @@ export function registerV02Tools(server: McpServer): void {
     capabilityComponents: z.array(z.string().min(1)).max(20).optional()
       .describe("Return full capability requirements only for these components; the rest are summarized in capabilitySelection.omittedComponents. Omit for all components inline."),
     include: z.array(z.enum(["architecture", "blueprint", "capabilitySelection", "selections"])).min(1).max(4).optional()
-      .describe("Return only these result sections; dropped sections are listed in omittedSections and can be fetched with another call. Contracts and metadataPrerequisites are always included. Omit for the full response.")
+      .describe("Return only these result sections; dropped sections are listed in omittedSections and can be fetched with another call. Contracts and metadataPrerequisites are always included. Omit for the full response."),
+    detailLevel: z.enum(["compact", "full"]).optional()
+      .describe("compact (the default) returns every decision and its reason, and names what was left out in omittedDetail; full returns all supporting detail and is roughly seven times larger.")
   },
-    ({ workload, capabilityComponents, include }) => {
+    ({ workload, capabilityComponents, include, detailLevel }) => {
       const kb = loadKnowledgeBase();
       const analysis = analyzeWorkloadSpecification(workload, kb);
       const architecture = composeArchitectureFromAnalysis(analysis, kb);
@@ -73,21 +76,38 @@ export function registerV02Tools(server: McpServer): void {
         ...(metadataPrerequisites ? { metadataPrerequisites } : {})
       };
       const included = new Set(include ?? designSections);
+      const compact = detailLevel !== "full";
+      // Components named in capabilityComponents keep their full requirements at compact detail.
+      const compactSections = compactDesignSections({ ...fullResponse, capabilitySelection });
+      const sections = !compact
+        ? fullResponse
+        : requested.size > 0 && kept.length > 0
+          ? { ...compactSections, capabilitySelection: filteredSelection }
+          : compactSections;
+      const detail = compact
+        ? { detailLevel: "compact" as const, omittedDetail: compactOmittedDetail(designSections.filter((section) => included.has(section))) }
+        : {};
       const response = include
         ? {
-            ...Object.fromEntries(designSections.filter((section) => included.has(section)).map((section) => [section, fullResponse[section]])),
+            ...detail,
+            ...Object.fromEntries(designSections.filter((section) => included.has(section)).map((section) => [section, sections[section]])),
             omittedSections: designSections.filter((section) => !included.has(section)),
             ...(metadataPrerequisites ? { metadataPrerequisites } : {})
           }
-        : fullResponse;
+        : compact
+          ? { ...detail, ...sections, ...(metadataPrerequisites ? { metadataPrerequisites } : {}) }
+          : fullResponse;
       summarySources.set(response, { ...fullResponse, capabilitySelection });
       return response;
     },
-    (result, { workload }) => summarizeImplementationDesign(
-      summarySources.get(result) ?? (result as Parameters<typeof summarizeImplementationDesign>[0]),
-      workload,
-      loadKnowledgeBase()
-    ));
+    (result, { workload, detailLevel }) => {
+      const summary = summarizeImplementationDesign(
+        summarySources.get(result) ?? (result as Parameters<typeof summarizeImplementationDesign>[0]),
+        workload,
+        loadKnowledgeBase()
+      );
+      return detailLevel === "full" ? summary : compactDesignSummary(summary);
+    });
 
   register(server, "recommend_retrieval_stack", "Recommend a compact retrieval stack from the compositional architecture planner.", workloadInput,
     ({ workload }) => {

@@ -111,7 +111,7 @@ test("v0.2 tools return compact text and versioned structured content", async ()
   const envelope = structuredResult(response);
   assert.equal(envelope.schemaVersion, "0.2");
   assert.equal(envelope.knowledgeVersion, "2026.12.04-corpus-review-1");
-  assert.equal(envelope.applicationVersion, "0.6.0");
+  assert.equal(envelope.applicationVersion, "0.7.0");
   const result = envelope.result as { implementationResolution?: { responsibility: string } };
   assert.equal(result.implementationResolution?.responsibility, "calling-llm");
 });
@@ -170,7 +170,7 @@ test("design serializes capability schema 1.0 and the validation tool accepts an
   const design = tools.get("design_rag_implementation");
   const validate = tools.get("validate_component_artifact");
   assert.ok(design && validate);
-  const designEnvelope = structuredResult(await design.handler({
+  const designEnvelope = structuredResult(await design.handler({ detailLevel: "full",
     workload: {
       task: { description: { strength: "required", value: "Answer questions from our manuals." } },
       corpus: {
@@ -213,7 +213,7 @@ test("design serializes capability schema 1.0 and the validation tool accepts an
 test("design tool text explains the answer, alternatives, and why the winner ranked first", async () => {
   const tool = captureTools().get("design_rag_implementation");
   assert.ok(tool);
-  const response = await tool.handler({
+  const response = await tool.handler({ detailLevel: "full",
     workload: {
       corpus: {
         documentCount: { strength: "required", value: 25000 },
@@ -276,7 +276,7 @@ test("detailed design remains complete from one document through one million doc
     [1, "Single-Document RAG"],
     [1_000_000, "Mid-Market RAG"]
   ] as const) {
-    const response = await tool.handler({
+    const response = await tool.handler({ detailLevel: "full",
       workload: {
         corpus: {
           documentCount: { strength: "required", value: documentCount },
@@ -304,7 +304,7 @@ test("page count equalizes capacity sizing while preserving document topology gu
   ];
   const texts: string[] = [];
   for (const corpus of cases) {
-    const response = await tool.handler({
+    const response = await tool.handler({ detailLevel: "full",
       workload: {
         corpus: {
           documentCount: { strength: "required", value: corpus.documentCount },
@@ -443,7 +443,7 @@ test("retrieval improvement tool accepts natural-language symptom descriptions",
 test("design tool returns complete system selections with recorded derivations", async () => {
   const tool = captureTools().get("design_rag_implementation");
   assert.ok(tool);
-  const envelope = structuredResult(await tool.handler({ workload: completeWorkload })) as {
+  const envelope = structuredResult(await tool.handler({ detailLevel: "full", workload: completeWorkload })) as {
     result: {
       selections: {
         chunking?: { primary: { childSizeTokens: number; overlapTokens: number } };
@@ -468,7 +468,7 @@ test("design tool returns complete system selections with recorded derivations",
 test("design tool summary presents one configuration: selections and detail sections agree", async () => {
   const tool = captureTools().get("design_rag_implementation");
   assert.ok(tool);
-  const response = await tool.handler({
+  const response = await tool.handler({ detailLevel: "full",
     workload: {
       corpus: {
         documentCount: { strength: "required", value: 120000 },
@@ -577,7 +577,7 @@ test("displayed capacity matches the recorded vectorStore.vectorCount even when 
 test("design tool reports default advisory gates when no required targets are supplied", async () => {
   const tool = captureTools().get("design_rag_implementation");
   assert.ok(tool);
-  const envelope = structuredResult(await tool.handler({ workload: completeWorkload })) as {
+  const envelope = structuredResult(await tool.handler({ detailLevel: "full", workload: completeWorkload })) as {
     result: { selections: { evaluation?: { releaseGates: unknown[]; advisoryGates: Array<{ provenance: Array<{ sourceId: string }> }> } } };
   };
   const evaluation = envelope.result.selections.evaluation;
@@ -586,7 +586,7 @@ test("design tool reports default advisory gates when no required targets are su
   assert.equal(evaluation.advisoryGates.length, 9);
   assert.ok(evaluation.advisoryGates.every(({ provenance }) => provenance[0]?.sourceId === "default-advisory-gates-v0.2"));
 
-  const response = await tool.handler({ workload: completeWorkload });
+  const response = await tool.handler({ detailLevel: "full", workload: completeWorkload });
   const text = response.content[0]?.type === "text" ? response.content[0].text : "";
   assert.match(text, /9 default advisory gates generated \(no required targets supplied\)/);
   assert.match(text, /promote or replace them through the thresholdEstablishment process/i);
@@ -627,8 +627,8 @@ test("capabilityComponents filters requirements and summarizes the rest", async 
 test("capabilityComponents filtering leaves the human summary text unfiltered", async () => {
   const tool = captureTools().get("design_rag_implementation");
   assert.ok(tool);
-  const unfiltered = await tool.handler({ workload: completeWorkload });
-  const filtered = await tool.handler({
+  const unfiltered = await tool.handler({ detailLevel: "full", workload: completeWorkload });
+  const filtered = await tool.handler({ detailLevel: "full",
     workload: completeWorkload,
     capabilityComponents: ["reranker", "generator"]
   });

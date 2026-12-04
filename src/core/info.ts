@@ -61,7 +61,7 @@ export function getRagMcpInfo() {
       instruction: "Describe what a useful result should do in task.description and give representative task.examples. Do not choose model families or technical capability labels.",
       clarificationPolicy: "When a high-impact relationship is ambiguous, the MCP asks whether a useful result should answer, support, contradict, oppose, match exactly, or simply discuss the query. It never asks the user to choose a model family.",
       responsePath: "design_rag_implementation.result.capabilitySelection",
-      onDemand: "Pass capabilityComponents: [\"reranker\", …] to design_rag_implementation to fetch a subset of full component requirements; the rest return as summaries under capabilitySelection.omittedComponents. Pass include: [\"architecture\", …] to return only the named result sections; dropped sections are listed in omittedSections and fetchable with another call.",
+      onDemand: "Pass capabilityComponents: [\"reranker\", …] to design_rag_implementation to fetch a subset of full component requirements; the rest return as summaries under capabilitySelection.omittedComponents. Pass include: [\"architecture\", …] to return only the named result sections; dropped sections are listed in omittedSections and fetchable with another call. The response is compact by default (every decision and its reason, with what was left out named in omittedDetail); pass detailLevel: \"full\" for all supporting detail.",
       resolution: "The calling LLM must reject candidates without primary-source evidence for every required capability and may return no suitable artifact found."
     },
     workloadFields: {

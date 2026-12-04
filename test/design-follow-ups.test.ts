@@ -98,3 +98,61 @@ test("section filtering leaves the human summary text unchanged", async () => {
   assert.ok(fullText.length > 0);
   assert.equal(filteredText, fullText);
 });
+
+test("compact detail keeps every decision and its reason in a fraction of the size", async () => {
+  const tools = captureTools();
+  const design = tools.get("design_rag_implementation");
+  assert.ok(design);
+  const size = (result: { content?: unknown; structuredContent?: unknown }) =>
+    (result.content as Array<{ text: string }>)[0].text.length + JSON.stringify(result.structuredContent).length;
+  const full = await design.handler({ detailLevel: "full", workload: structuralWorkload });
+  const compact = await design.handler({ workload: structuralWorkload, detailLevel: "compact" });
+  const byDefault = await design.handler({ workload: structuralWorkload });
+  assert.deepEqual(byDefault.structuredContent, compact.structuredContent, "compact is the default");
+  assert.deepEqual(byDefault.content, compact.content);
+  assert.ok(size(compact) < size(full) * 0.25, `compact ${size(compact)} should be under a quarter of full ${size(full)}`);
+
+  type Component = { id: string; reasons: string[] };
+  type Architecture = Record<"mandatory" | "recommended" | "optional" | "rejected", Component[]> & { selectedComponentIds: string[] };
+  const fullResult = (full.structuredContent as { result: { architecture: Architecture } }).result;
+  const result = (compact.structuredContent as { result: Record<string, unknown> & { architecture: Architecture } }).result;
+  assert.equal(result.detailLevel, "compact");
+  assert.equal("detailLevel" in fullResult, false);
+  assert.deepEqual(result.architecture.selectedComponentIds, fullResult.architecture.selectedComponentIds);
+  for (const status of ["mandatory", "recommended", "optional", "rejected"] as const) {
+    assert.deepEqual(
+      result.architecture[status].map(({ id, reasons }) => ({ id, reasons })),
+      fullResult.architecture[status].map(({ id, reasons }) => ({ id, reasons })),
+      status
+    );
+  }
+  for (const key of ["blueprint", "capabilitySelection", "selections", "implementationResolution", "designReview"]) {
+    assert.ok(result[key], `${key} missing from compact response`);
+  }
+  const omitted = result.omittedDetail as { howToFetch: string; bySection: Record<string, string> };
+  assert.match(omitted.howToFetch, /detailLevel "full"/);
+  assert.deepEqual(Object.keys(omitted.bySection), ["architecture", "blueprint", "capabilitySelection", "selections"]);
+  assert.doesNotMatch(JSON.stringify(result.architecture), /"provenance"|"dimensions"/);
+
+  const text = (compact.content?.[0] as { text: string }).text;
+  const fullText = (full.content?.[0] as { text: string }).text;
+  for (const heading of ["## Recommended implementation", "## Selected supporting components", "## Request-time implementation path", "## Confidence and validation"]) {
+    assert.ok(text.includes(heading), heading);
+  }
+  assert.ok(!text.includes("## Component capability requirements"));
+  assert.match(text, /## Omitted at compact detail\n\nRequest detailLevel "full" for: .*Component capability requirements/);
+  const recommended = fullText.slice(fullText.indexOf("## Selected supporting components"), fullText.indexOf("## Request-time implementation path")).trim();
+  assert.ok(text.includes(recommended), "kept sections must be unchanged");
+});
+
+test("compact detail combines with the section filter", async () => {
+  const tools = captureTools();
+  const design = tools.get("design_rag_implementation");
+  assert.ok(design);
+  const result = ((await design.handler({ workload: structuralWorkload, detailLevel: "compact", include: ["architecture"] }))
+    .structuredContent as { result: Record<string, unknown> }).result;
+  assert.ok(result.architecture);
+  assert.equal("blueprint" in result, false);
+  assert.deepEqual(result.omittedSections, ["blueprint", "capabilitySelection", "selections"]);
+  assert.deepEqual(Object.keys((result.omittedDetail as { bySection: object }).bySection), ["architecture"]);
+});
