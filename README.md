@@ -433,6 +433,18 @@ Check for stale entries:
 npm run report:stale
 ```
 
+Vendor facts drift fastest, so the vector-database catalog is reviewed every three months. This prints a
+checklist of the entries last reviewed more than 90 days ago, with each recorded fact and its sources, and
+exits non-zero while any are due (`VENDOR_REVIEW_AGE_DAYS` changes the window):
+
+```sh
+npm run report:vendor-review
+```
+
+For each entry, compare the facts with the vendor's current documentation, correct
+`data/knowledge/vector-databases.json` where it differs, and set `lastReviewed` to the review date even when
+nothing changed.
+
 When citation URLs change, run the separate network-dependent link-health check:
 
 ```sh
