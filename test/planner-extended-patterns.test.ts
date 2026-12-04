@@ -390,6 +390,27 @@ test("the four wired components get their own experiments and can be combined", 
   }
 });
 
+test("the temporal trait makes freshness control mandatory and the api_json format adds routing", () => {
+  const temporal = composeArchitecture(traited(["temporal"]), kb);
+  const control = temporal.mandatory.find(({ id }) => id === "freshness-aware-rag");
+  assert.ok(control);
+  assert.match(control.reasons[0], /source event times, validity windows/);
+  assert.deepEqual(control.triggeringRequirements, ["corpus.contentTraits"]);
+  const advisory = composeArchitecture({ corpus: { documentCount: context(50000), contentTraits: context(["temporal"]) }, ...open }, kb);
+  assert.ok(!advisory.selectedComponentIds.includes("freshness-aware-rag"));
+
+  const records = (traits: string[]): WorkloadSpecificationInput => ({
+    corpus: { documentCount: context(50000), formats: required(["api_json"]), contentTraits: required(traits) },
+    ...open
+  });
+  const routed = composeArchitecture(records([]), kb);
+  assert.ok(routed.recommended.some(({ id, reasons }) => id === "router-rag" && /structured lookup/.test(reasons[0])));
+  assert.ok(!composeArchitecture(traited([]), kb).selectedComponentIds.includes("router-rag"));
+  const withAgent = composeArchitecture(records(["agentic-workflow"]), kb);
+  assert.ok(withAgent.selectedComponentIds.includes("router-rag"));
+  assert.match(rejection(withAgent, "agentic-rag"), /Conflicts with selected component router-rag/);
+});
+
 test("blueprints for the extended foundations describe their own store and request path", () => {
   const fullContext = design(smallStableCorpus).blueprint;
   assert.deepEqual(fullContext.indexes.map(({ id }) => id), ["corpus-snapshot", "source-manifest"]);
