@@ -47,7 +47,7 @@ test("user-derived labels cannot inject Mermaid directives, HTML, links, or stat
   const option = result.alternatives.find(({ role }) => role === "recommended")!;
   const view = option.graph.views.find(({ kind }) => kind === "query")!;
   const node = option.graph.nodes.find(({ id }) => view.nodeIds.includes(id))!;
-  node.label = `unsafe\"]\nclick target href \"javascript:alert(1)\" <script> %%{init: {}}%%`;
+  node.label = `unsafe"]\nclick target href "javascript:alert(1)" <script> %%{init: {}}%%`;
   const rendered = renderAlternativeMermaid(option, ["query"])[0].mermaid;
   assert.doesNotMatch(rendered, /<script|javascript:|%%\{|\n\s*click\s|\bhref\b/i);
   assert.match(rendered, /interaction/);

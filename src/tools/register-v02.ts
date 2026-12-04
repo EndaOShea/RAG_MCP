@@ -17,7 +17,7 @@ import { summarizeImplementationDesign } from "./summarize-design.js";
 import { compactDesignSections, compactDesignSummary, compactOmittedDetail } from "./compact-design.js";
 import { buildCapabilitySelection, validateArtifactCompatibility } from "../core/capability-selection.js";
 import { buildMetadataPrerequisites } from "../core/metadata-prerequisites.js";
-import { ArtifactCandidateSchema, ComponentCapabilityRequirementSchema, type CapabilitySelection } from "../../schemas/capabilities.js";
+import { ArtifactCandidateSchema, ComponentCapabilityRequirementSchema, } from "../../schemas/capabilities.js";
 
 const VersionedOutputSchema = z.object({
   schemaVersion: z.literal("0.2"),

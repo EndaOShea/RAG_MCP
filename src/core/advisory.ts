@@ -3,7 +3,6 @@ import type {
   CostProfile,
   DocumentProcessor,
   EmbeddingOption,
-  EvaluationMetric,
   KnowledgeBase,
   RetrievalMethod,
   VectorDatabase

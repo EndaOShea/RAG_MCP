@@ -389,9 +389,12 @@ Use Node 22.12 or newer.
 Run checks:
 
 ```sh
+npm run lint
 npm run validate:data
 npm test
 ```
+
+GitHub Actions runs the same three checks on every pull request and push to `main`. The linter is Biome, configured in `biome.json`; it checks code problems only and does not enforce formatting.
 
 Build:
 

@@ -226,7 +226,7 @@ function sourcePattern(component: ArchitectureComponent, kb: KnowledgeBase): Rag
 }
 
 function policyRank(id: string): number {
-  const rank = scoringPolicy.tieBreakerPriority.findIndex((candidate) => candidate === id);
+  const rank = (scoringPolicy.tieBreakerPriority as readonly string[]).indexOf(id);
   return rank === -1 ? scoringPolicy.tieBreakerPriority.length : rank;
 }
 

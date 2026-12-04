@@ -65,6 +65,6 @@ test("fixture set exercises renderer comparison, grouping, walkthrough, and fall
   assert.ok(fixtures.some(({ comparisons }) => comparisons && comparisons.length > 0));
   assert.ok(fixtures.some(({ alternatives }) => alternatives.some(({ graph }) => graph && graph.groups.length > 0)));
   assert.ok(fixtures.some(({ walkthroughs }) => walkthroughs.some(({ steps }) => steps.some(({ behavior }) => behavior === "fail-closed"))));
-  assert.ok(fixtures.some(({ alternatives }) => alternatives.some(({ graph }) => graph && graph.edges.some(({ relationship }) => relationship === "fallback-to"))));
+  assert.ok(fixtures.some(({ alternatives }) => alternatives.some(({ graph }) => graph?.edges.some(({ relationship }) => relationship === "fallback-to"))));
   assert.ok(fixtures.every(({ walkthroughs }) => walkthroughs.length > 0));
 });
