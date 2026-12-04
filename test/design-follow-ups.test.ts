@@ -93,8 +93,8 @@ test("section filtering leaves the human summary text unchanged", async () => {
   assert.ok(design);
   const full = await design.handler({ workload: structuralWorkload });
   const filtered = await design.handler({ workload: structuralWorkload, include: ["architecture"] });
-  const fullText = (full.content?.[0] as { text: string }).text;
-  const filteredText = (filtered.content?.[0] as { text: string }).text;
+  const fullText = (full.content as Array<{ text: string }>)[0].text;
+  const filteredText = (filtered.content as Array<{ text: string }>)[0].text;
   assert.ok(fullText.length > 0);
   assert.equal(filteredText, fullText);
 });
@@ -134,8 +134,8 @@ test("compact detail keeps every decision and its reason in a fraction of the si
   assert.deepEqual(Object.keys(omitted.bySection), ["architecture", "blueprint", "capabilitySelection", "selections"]);
   assert.doesNotMatch(JSON.stringify(result.architecture), /"provenance"|"dimensions"/);
 
-  const text = (compact.content?.[0] as { text: string }).text;
-  const fullText = (full.content?.[0] as { text: string }).text;
+  const text = (compact.content as Array<{ text: string }>)[0].text;
+  const fullText = (full.content as Array<{ text: string }>)[0].text;
   for (const heading of ["## Recommended implementation", "## Selected supporting components", "## Request-time implementation path", "## Confidence and validation"]) {
     assert.ok(text.includes(heading), heading);
   }

@@ -85,7 +85,7 @@ export function generateComponentArchitectureGraph(
 export function generateSemanticImplementationGraph(
   architecture: CompositionalArchitecturePlan,
   blueprint: ImplementationBlueprint,
-  kb: KnowledgeBase
+  _kb: KnowledgeBase
 ): SemanticImplementationGraph {
   const builder = new SemanticGraphBuilder();
   const recordIds = new Set(blueprint.ingestion.records.map(({ id }) => id));

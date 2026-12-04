@@ -22,11 +22,9 @@ import { buildViewerUrl, resolvePublicBaseUrl } from "../core/viewer-url.js";
 import { designRagVisualGuidance } from "../core/visualization/index.js";
 import {
   renderVisualGuidanceMermaid,
-  type MermaidViewResult
 } from "../core/visualization/mermaid.js";
 import {
   renderVisualGuidanceWalkthroughs,
-  type PlainTextWalkthroughResult
 } from "../core/visualization/text.js";
 import { readOnlyTool, structuredResult } from "./common.js";
 

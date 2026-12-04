@@ -130,7 +130,6 @@ function explicitlySpecifiedConcerns(spec: WorkloadSpecification, supplied: Retu
 }
 
 function buildTestSlices(spec: WorkloadSpecification, architecture: CompositionalArchitecturePlan): EvaluationSlice[] {
-  const selected = [...architecture.mandatory, ...architecture.recommended];
   const controls = architecture.mandatory.map(({ id }) => id);
   const languages = knownValue(spec.corpus?.languages) ?? [];
   const modalities = knownValue(spec.corpus?.modalities) ?? [];

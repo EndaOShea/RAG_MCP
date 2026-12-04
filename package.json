@@ -8,6 +8,7 @@
     "build": "tsc -p tsconfig.json",
     "start": "node dist/src/server.js",
     "dev": "tsx src/server.ts",
+    "lint": "biome lint --error-on-warnings",
     "test": "npm run build && node --test dist/test/*.test.js",
     "validate:data": "npm run build && node dist/src/core/validate-data.js",
     "report:stale": "npm run build && node dist/src/core/report-stale.js",
@@ -23,6 +24,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@biomejs/biome": "2.6.10",
     "@modelcontextprotocol/client": "^2.4.0",
     "@types/express": "^5.0.6",
     "@types/node": "^22.20.7",

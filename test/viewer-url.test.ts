@@ -25,7 +25,7 @@ test("encodeMermaidFragment round-trips ascii and non-ascii mermaid text", () =>
 });
 
 test("encodeMermaidFragment output is base64url (no +, /, =)", () => {
-  const fragment = encodeMermaidFragment("flowchart LR\n" + "  x --> y\n".repeat(500));
+  const fragment = encodeMermaidFragment(`flowchart LR\n${"  x --> y\n".repeat(500)}`);
   assert.doesNotMatch(fragment.slice(2), /[+/=]/);
 });
 

@@ -29,6 +29,7 @@ Generated output goes to `dist/` and should not be edited directly.
 - `npm run build`: compile TypeScript to `dist/`.
 - `npm test`: build and run all tests in `dist/test/*.test.js`.
 - `npm run validate:data`: build and validate `data/knowledge.json` against Zod schemas.
+- `npm run lint`: run Biome's linter over `src`, `schemas`, `test`, and `scripts` (rules in `biome.json`; formatting is not enforced). Warnings fail the run.
 - `npm run report:stale`: report entries whose `lastReviewed` date is too old.
 - `npm run report:links`: perform the separate, network-dependent citation link-health check.
 - `npm start`: run the compiled server from `dist/src/server.js`.
@@ -57,7 +58,7 @@ Tests use Node’s built-in test runner with `node:test` and `node:assert/strict
 - Use `*.test.ts` naming.
 - Add tests for schema changes, rule behavior, and search/category coverage.
 - Keep `rag_mcp_info`, `GET /info`, the MCP initialization instruction, README configuration/deployment guidance, Docker Compose defaults, and their tests aligned whenever tools, minimum workload inputs, workload fields, examples, workflows, or operational limits change.
-- Always run `npm run validate:data` and `npm test` before finishing changes.
+- Always run `npm run lint`, `npm run validate:data`, and `npm test` before finishing changes. GitHub Actions runs the same three on every pull request and push to `main` (`.github/workflows/ci.yml`).
 - Run `npm run report:links` when citation URLs change; keep it separate from deterministic validation because it depends on network availability.
 
 ## Adding Knowledge Entries

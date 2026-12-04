@@ -185,7 +185,7 @@ function checkComponentRelationships(kb: KnowledgeBase, failures: string[]): voi
 function checkIndexFreeFoundations(kb: KnowledgeBase, failures: string[]): void {
   for (const id of indexFreeFoundationIds) {
     const component = kb.architectureComponents.find((candidate) => candidate.id === id);
-    if (!component || component.layer !== "retrieval-foundation") {
+    if (component?.layer !== "retrieval-foundation") {
       failures.push(`index-free foundation "${id}" is not a retrieval-foundation component`);
       continue;
     }

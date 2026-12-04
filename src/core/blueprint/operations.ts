@@ -1,7 +1,7 @@
 import type { LifecycleContract, ObservabilityContract, PolicyContract, ServiceContract } from "../../../schemas/blueprint.js";
 import type { CompositionalArchitecturePlan } from "../../../schemas/architecture.js";
 import type { WorkloadSpecification } from "../../../schemas/workload.js";
-import { componentProvenance, knownValue, policy, policyProvenance, requirementProvenance } from "./shared.js";
+import { componentProvenance, knownValue, policy, policyProvenance, } from "./shared.js";
 
 export interface OperationsBlueprint {
   caching: { policies: PolicyContract[] };

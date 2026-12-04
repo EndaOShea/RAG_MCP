@@ -112,6 +112,7 @@ function structuralChanges(
   );
 }
 
+// biome-ignore lint/suspicious/noExplicitAny: nodes, edges, groups, and views have different shapes and are compared structurally.
 function subjects(graph: VisualGraph, kind: typeof subjectOrder[number]): Map<string, any> {
   if (kind === "node") return new Map(graph.nodes.map((value) => [value.id, value]));
   if (kind === "edge") return new Map(graph.edges.map((value) => [value.id, value]));
@@ -162,6 +163,7 @@ function relevantExperiments(from: VisualizedArchitectureOption, to: VisualizedA
   return visualExperiments(selected);
 }
 
+// biome-ignore lint/suspicious/noExplicitAny: accepts any graph subject and reads only its optional configuration.
 function comparisonConfiguration(before: any, after: any): Record<string, string | number | boolean | string[]> {
   return {
     before: clip(before === undefined ? "absent" : stable(before?.configuration ?? before), 500),

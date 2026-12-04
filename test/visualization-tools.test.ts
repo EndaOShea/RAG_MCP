@@ -180,7 +180,7 @@ test("omits viewerUrl entirely when no public base URL is configured", () => {
 
 test("omits oversized viewer URLs, reports them in optionalDetail, and keeps the summary truthful", async () => {
   const previous = process.env.RAG_MCP_PUBLIC_BASE_URL;
-  process.env.RAG_MCP_PUBLIC_BASE_URL = "https://viewer.test/" + "x".repeat(33_000);
+  process.env.RAG_MCP_PUBLIC_BASE_URL = `https://viewer.test/${"x".repeat(33_000)}`;
   try {
     let handler: ((input: Record<string, unknown>) => Promise<CallToolResult>) | undefined;
     const server = {
