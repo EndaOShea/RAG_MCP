@@ -206,7 +206,15 @@
     var svg = stage.querySelector("svg");
     if(!svg || !naturalW || !naturalH) return;
     var clone = svg.cloneNode(true);
-    clone.removeAttribute("id");
+    // Mermaid scopes its stylesheet to the SVG's id; re-scope the clone's copy so the
+    // minimap keeps its node colours instead of falling back to black fills.
+    clone.id = "minimap-svg";
+    if(svg.id){
+      var scope = new RegExp("#" + svg.id.replace(/[^\w]/g, "\\$&") + "(?![\\w-])", "g");
+      Array.prototype.forEach.call(clone.querySelectorAll("style"), function(styleEl){
+        styleEl.textContent = styleEl.textContent.replace(scope, "#minimap-svg");
+      });
+    }
     var mmScale = Math.min(MM_MAX_W / naturalW, MM_MAX_H / naturalH);
     minimap.style.width = Math.round(naturalW * mmScale) + "px";
     minimap.style.height = Math.round(naturalH * mmScale) + "px";
@@ -241,7 +249,9 @@
     if(!svg) return;
     var entries = [];
     Object.keys(LANES).forEach(function(id){
-      var cluster = svg.querySelector("#" + id) || svg.querySelector('[id^="' + id + '"]');
+      // Mermaid 12 prefixes element IDs with the render ID ("viewer-1-lane_query").
+      var cluster = svg.querySelector("#" + id) || svg.querySelector('[id^="' + id + '"]') ||
+        svg.querySelector('g.cluster[id="' + svg.id + "-" + id + '"]');
       if(cluster) entries.push({id: id, top: cluster.getBoundingClientRect().top});
     });
     if(entries.length === 0){ laneLegend.style.display = "none"; return; }
@@ -265,13 +275,16 @@
     var c = themeColors(dark);
     mermaid.initialize({
       startOnLoad:false, securityLevel:"strict", theme:"base",
+      // Mermaid 12 defaults to ELK layout and the "neo" look, and its root-level
+      // htmlLabels overrides flowchart.htmlLabels; pin the classic rendering.
+      layout:"dagre", look:"classic", htmlLabels:false,
       themeVariables:{
         background:c.bg, primaryColor:c.nodeFill, primaryTextColor:c.text,
         primaryBorderColor:c.nodeBorder, lineColor:c.line, textColor:c.text,
         clusterBkg:c.cluster, clusterBorder:c.clusterBorder, edgeLabelBackground:c.edgeLabelBg,
         fontFamily:"ui-monospace, monospace", fontSize:"12.5px"
       },
-      flowchart:{ htmlLabels:false, curve:"basis" }
+      flowchart:{ curve:"basis" }
     });
     renderCount++;
     mermaid.render("viewer-" + renderCount, decoratedSource(dark)).then(function(res){

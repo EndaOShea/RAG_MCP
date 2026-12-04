@@ -18,6 +18,10 @@ test("serves the diagram viewer and the mermaid runtime as cacheable static asse
     assert.ok(scriptSrcMatch, "viewer must reference a versioned mermaid bundle path");
     const vendorPath = scriptSrcMatch![0];
     assert.ok(html.includes("DecompressionStream"), "viewer must decode deflate-raw fragments");
+    // Mermaid 12 defaults to ELK layout, the "neo" look and HTML labels; the viewer pins the classic rendering.
+    for (const setting of ['layout:"dagre"', 'look:"classic"', "htmlLabels:false", 'securityLevel:"strict"']) {
+      assert.ok(html.includes(setting), `viewer must configure mermaid with ${setting}`);
+    }
 
     const runtime = await fetch(`${endpoint}${vendorPath}`);
     assert.equal(runtime.status, 200);

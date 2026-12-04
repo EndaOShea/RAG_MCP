@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import { assertKnowledgeReferences, loadKnowledgeBase, loadKnowledgeBaseFromPath } from "../src/core/knowledge.js";
-import type { KnowledgeBase } from "../schemas/knowledge.js";
+import { TaskIntentProfileSchema, type KnowledgeBase } from "../schemas/knowledge.js";
 
 const sectionKeys = [
   "ragPatterns",
@@ -323,4 +323,32 @@ test("loads sectioned knowledge fixtures with split section file lists", () => {
 
   assert.deepEqual(loaded.ragPatterns.map((item) => item.id), kb.ragPatterns.map((item) => item.id));
   assert.deepEqual(loaded.documentProcessors.map((item) => item.format), kb.documentProcessors.map((item) => item.format));
+});
+
+test("task-intent capability maps accept any subset of components and reject unknown components", () => {
+  const [profile] = JSON.parse(readFileSync("data/knowledge/task-intent-profiles.json", "utf8")) as Record<string, unknown>[];
+
+  const subset = TaskIntentProfileSchema.safeParse({
+    ...profile,
+    requiredCapabilities: { generator: ["grounded-answering"] },
+    preferredCapabilities: {},
+    unsuitableFamilies: { reranker: [{ family: "none", reason: "Single-stage retrieval is enough." }] }
+  });
+  assert.equal(subset.success, true, subset.success ? undefined : JSON.stringify(subset.error.issues));
+
+  const omitted = TaskIntentProfileSchema.parse({
+    ...profile,
+    requiredCapabilities: undefined,
+    preferredCapabilities: undefined,
+    unsuitableFamilies: undefined
+  });
+  assert.deepEqual(omitted.requiredCapabilities, {});
+  assert.deepEqual(omitted.preferredCapabilities, {});
+  assert.deepEqual(omitted.unsuitableFamilies, {});
+
+  const unknown = TaskIntentProfileSchema.safeParse({
+    ...profile,
+    requiredCapabilities: { "not-a-component": ["anything"] }
+  });
+  assert.equal(unknown.success, false);
 });

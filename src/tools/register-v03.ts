@@ -3,11 +3,12 @@ import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
 import { WorkloadSpecificationSchema } from "../../schemas/workload.js";
 import {
+  RagVisualGuidanceObjectSchema,
   RagVisualGuidanceSchema,
   VisualAlternativeRoleSchema,
   VisualAlternativeSchema,
   VisualComparisonChangeSchema,
-  VisualComparisonSchema,
+  VisualComparisonObjectSchema,
   VisualGraphSchema,
   VisualViewKindSchema,
   VisualWalkthroughScenarioSchema,
@@ -61,12 +62,12 @@ const ResponseComparisonChangeSchema = VisualComparisonChangeSchema.extend({
   change: z.enum(["added", "removed", "changed"])
 });
 
-const ResponseComparisonSchema = VisualComparisonSchema.innerType().extend({
+const ResponseComparisonSchema = VisualComparisonObjectSchema.extend({
   changes: z.array(ResponseComparisonChangeSchema).max(500),
   invariantCount: z.number().int().nonnegative()
 });
 
-const ResponseGuidanceSchema = RagVisualGuidanceSchema.innerType().extend({
+const ResponseGuidanceSchema = RagVisualGuidanceObjectSchema.extend({
   alternatives: z.array(ResponseAlternativeSchema).min(1).max(4),
   comparisons: z.array(ResponseComparisonSchema).max(12).optional()
 });

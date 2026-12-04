@@ -290,9 +290,9 @@ export const TaskIntentProfileSchema = z.object({
     pattern: z.string().min(1),
     weight: z.number().int().positive().max(100)
   }).strict()).min(1),
-  requiredCapabilities: z.record(CapabilityComponentSchema, z.array(z.string().min(1))).default({}),
-  preferredCapabilities: z.record(CapabilityComponentSchema, z.array(z.string().min(1))).default({}),
-  unsuitableFamilies: z.record(CapabilityComponentSchema, z.array(z.object({
+  requiredCapabilities: z.partialRecord(CapabilityComponentSchema, z.array(z.string().min(1))).default({}),
+  preferredCapabilities: z.partialRecord(CapabilityComponentSchema, z.array(z.string().min(1))).default({}),
+  unsuitableFamilies: z.partialRecord(CapabilityComponentSchema, z.array(z.object({
     family: z.string().min(1),
     reason: z.string().min(1)
   }).strict())).default({}),
