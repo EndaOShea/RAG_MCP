@@ -68,7 +68,9 @@ Evaluation metrics require `concernTags`, and retrieval methods require `traitTa
 
 A RAG pattern is selectable by the planner only through an architecture component in `data/knowledge/architecture-components.json`; the pattern's classification names that component. Conflicts between components must be declared on both sides. A retrieval foundation that builds no chunk or embedding index must also be listed in `src/core/planner/foundations.ts` and must declare no chunking strategies.
 
-The `recommend_rag_architecture` tool advertises `contentTraits` from decision rule `when.contentTraits` values plus baseline traits. Keep rule traits stable and deliberate. Architecture hard-fit filtering should only exclude true incompatibilities such as above-maximum scale or local-only conflicts; below-minimum scale is a soft penalty so required security, freshness, or governance patterns can still surface for small corpora.
+The decision rules in `data/knowledge/decision-rules.json` are loaded and validated, but no MCP tool evaluates them; the planner in `src/core/planner/` produces every recommendation. `test/rule-planner-agreement.test.ts` turns each rule into a planner workload and fails when the two disagree. When you add or change a rule or a planner trigger, bring the other side in line, or record an intended difference in `test/fixtures/rule-planner-divergences.ts` with the reason. The planner must never select or offer a pattern that a matching rule says to avoid.
+
+The `ingestion_pipeline_guide` tool advertises `contentTraits` from `data/knowledge/vocabularies.json`, and every trait there must be used by a decision rule or a retrieval method. Keep rule traits stable and deliberate. Architecture hard-fit filtering should only exclude true incompatibilities such as above-maximum scale or local-only conflicts; below-minimum scale is a soft penalty so required security, freshness, or governance patterns can still surface for small corpora.
 
 ## Commit & Pull Request Guidelines
 

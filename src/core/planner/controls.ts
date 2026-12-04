@@ -51,6 +51,13 @@ export function selectMandatoryControls(
       reason: "Fresh content must reach the serving indexes within the required update window."
     });
   }
+  if (traits.includes("temporal")) {
+    triggers.push({
+      id: "freshness-aware-rag",
+      requirement: "corpus.contentTraits",
+      reason: "Time-dependent answers need source event times, validity windows, and recency-aware filtering."
+    });
+  }
   if ((deletions !== undefined && deletions > 0) || deletionSla !== undefined) {
     triggers.push({
       id: "freshness-aware-rag",

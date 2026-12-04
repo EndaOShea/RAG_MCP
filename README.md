@@ -455,7 +455,9 @@ Keep IDs lowercase and stable, using hyphenated IDs for ordinary entries and the
 
 Costed sections must include a qualitative `costProfile` with `indexing`, `query`, `infra`, and `notes`; use `low`, `medium`, or `high`, never dollar figures. RAG patterns, chunking strategies, retrieval methods, embedding options, and vector databases are costed. Retrieval methods also need `traitTags`, and evaluation metrics need `concernTags`, because advisory selectors use those tags instead of hardcoded ID lists.
 
-The `ingestion_pipeline_guide` tool advertises its `contentTraits` vocabulary from the active decision rules plus the baseline advisory traits. When adding or changing a rule, make sure the rule's `when.contentTraits` values are intentional because MCP clients will see them in the tool description.
+The decision rules are reference data: no MCP tool evaluates them, and the planner produces every recommendation. `test/rule-planner-agreement.test.ts` checks each rule against the planner and fails when they drift apart; intended differences are listed, with reasons, in `test/fixtures/rule-planner-divergences.ts`.
+
+The `ingestion_pipeline_guide` tool advertises its `contentTraits` vocabulary from `data/knowledge/vocabularies.json`. When adding a trait there, make sure it is intentional because MCP clients will see it in the tool description. Every trait must be used by a decision rule or a retrieval method's `traitTags`, or data validation fails.
 
 ```json
 {

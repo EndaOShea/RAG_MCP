@@ -43,6 +43,8 @@ Full-context prompting and agentic search build no chunk or embedding index. A d
 
 Context and enhancement components are added from declared formats, traits, and query types, then checked against the selected components. A component is rejected, with the reason returned, when it conflicts with a selected component or duplicates a responsibility that one already owns. Optional components that would be rejected this way are not offered. The design summary lists every rejected context or enhancement component, with its reason, under "Components considered and not selected".
 
+- A required `temporal` trait makes the freshness and deletion control mandatory, the same as a required `freshness` trait.
+- The `routing` and `federated` traits and the `api_json` format add routing orchestration.
 - The `agent-memory` trait adds the agent memory enhancement.
 - The `deep-research` trait adds deep research orchestration.
 - The `synthesis` trait adds the summary hierarchy (RAPTOR) when the document count is unknown or inside the range the pattern was reviewed for, 1,000 to 1,000,000 documents. Outside that range it is rejected with the count in the reason. A `synthesis` query type without the trait offers the summary hierarchy as an optional component instead.

@@ -209,6 +209,7 @@ function selectEnhancements(
 ): ComponentSelection[] {
   const traits = knownValue<string[]>(specification.corpus?.contentTraits) ?? [];
   const queryTypes = knownValue<string[]>(specification.corpus?.queryTypes) ?? [];
+  const formats = knownValue<string[]>(specification.corpus?.formats) ?? [];
   const peakQps = knownValue<number>(specification.traffic?.peakQps);
   const selected: ComponentSelection[] = [];
   if (["hybrid-rag", "multimodal-rag", "federated-rag"].includes(foundationId)) {
@@ -218,6 +219,7 @@ function selectEnhancements(
     selected.push({ id: "cache-aware-rag", reason: "Repeated or high-throughput queries justify tenant- and freshness-aware caching." });
   }
   if (traits.includes("routing") || traits.includes("federated")) selected.push({ id: "router-rag", reason: "Distinct retrieval paths require observable routing and fallback behavior." });
+  else if (formats.includes("api_json")) selected.push({ id: "router-rag", reason: "API and JSON records need routing between passage retrieval and structured lookup." });
   if (traits.includes("abstention")) selected.push({ id: "corrective-rag", reason: "Abstention-sensitive workflows need retrieval grading and bounded recovery." });
   if (traits.includes("dynamic")) selected.push({ id: "adaptive-rag", reason: "Dynamic queries benefit from policy-based retrieval depth." });
   if (traits.includes("conversational") || queryTypes.includes("conversational")) selected.push({ id: "conversational-rag", reason: "Follow-up queries require session-scoped history-aware rewriting." });
