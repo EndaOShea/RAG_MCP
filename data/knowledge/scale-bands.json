@@ -20,7 +20,8 @@
     "retrievalDefaults": [
       "recursive chunking",
       "top-k 4-8",
-      "metadata citations"
+      "metadata citations",
+      "if the whole corpus fits comfortably in the model context window, compare full-context prompting with a cached prefix against retrieval"
     ],
     "operationalRisks": [
       "no evaluation set",
@@ -35,10 +36,14 @@
       {
         "title": "Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks",
         "url": "https://arxiv.org/abs/2005.11401"
+      },
+      {
+        "title": "Don't Do RAG: When Cache-Augmented Generation is All You Need for Knowledge Tasks",
+        "url": "https://arxiv.org/abs/2412.15605"
       }
     ],
     "confidence": "high",
-    "lastReviewed": "2026-07-08"
+    "lastReviewed": "2026-12-04"
   },
   {
     "id": "small-business",
@@ -254,10 +259,11 @@
       "document-aware or page-aware chunks",
       "start with full-document or long-context prompting",
       "retrieve headings and passages for targeted follow-up questions",
-      "preserve stable page and section anchors"
+      "preserve stable page and section anchors",
+      "cache the document prefix when the model provider supports prompt caching"
     ],
     "operationalRisks": [
-      "key facts are lost in the middle of a long prompt",
+      "answer quality drops as the prompt grows and distracting content accumulates",
       "page, table, and figure provenance is discarded",
       "large documents create unexpected token costs"
     ],
@@ -271,10 +277,19 @@
       {
         "title": "Lost in the Middle: How Language Models Use Long Contexts",
         "url": "https://arxiv.org/abs/2307.03172"
+      },
+      {
+        "title": "Context Rot: How Increasing Input Tokens Impacts LLM Performance",
+        "url": "https://research.trychroma.com/context-rot",
+        "evidenceType": "research"
+      },
+      {
+        "title": "Don't Do RAG: When Cache-Augmented Generation is All You Need for Knowledge Tasks",
+        "url": "https://arxiv.org/abs/2412.15605"
       }
     ],
     "confidence": "medium",
-    "lastReviewed": "2026-07-10"
+    "lastReviewed": "2026-12-04"
   },
   {
     "id": "web-scale",

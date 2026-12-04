@@ -11,11 +11,11 @@
       "general prose"
     ],
     "chunkSizeTokens": {
-      "min": 300,
+      "min": 200,
       "max": 900
     },
     "overlapTokens": {
-      "min": 40,
+      "min": 0,
       "max": 120
     },
     "metadataRequired": [
@@ -45,12 +45,21 @@
     },
     "citations": [
       {
-        "title": "LangChain Text Splitters",
-        "url": "https://python.langchain.com/docs/concepts/text_splitters/"
+        "title": "LangChain Text Splitter Integrations",
+        "url": "https://docs.langchain.com/oss/python/integrations/splitters"
+      },
+      {
+        "title": "Evaluating Chunking Strategies for Retrieval",
+        "url": "https://research.trychroma.com/evaluating-chunking",
+        "evidenceType": "research"
+      },
+      {
+        "title": "A Systematic Analysis of Chunking Strategies for Reliable Question Answering",
+        "url": "https://arxiv.org/abs/2601.14123"
       }
     ],
     "confidence": "high",
-    "lastReviewed": "2026-07-08"
+    "lastReviewed": "2026-12-04"
   },
   {
     "id": "parent-child",
@@ -97,8 +106,8 @@
     },
     "citations": [
       {
-        "title": "LangChain Parent Document Retriever",
-        "url": "https://python.langchain.com/docs/how_to/parent_document_retriever/"
+        "title": "LangChain ParentDocumentRetriever Reference",
+        "url": "https://reference.langchain.com/python/langchain-classic/retrievers/parent_document_retriever/ParentDocumentRetriever"
       }
     ],
     "confidence": "high",
@@ -315,8 +324,8 @@
     },
     "citations": [
       {
-        "title": "Sentence-BERT: Sentence Embeddings using Siamese BERT-Networks",
-        "url": "https://arxiv.org/abs/1908.10084"
+        "title": "LlamaIndex Metadata Replacement + Node Sentence Window",
+        "url": "https://developers.llamaindex.ai/python/examples/node_postprocessor/metadatareplacementdemo/"
       }
     ],
     "confidence": "medium",
@@ -339,7 +348,7 @@
       "max": 1200
     },
     "overlapTokens": {
-      "min": 40,
+      "min": 0,
       "max": 160
     },
     "metadataRequired": [
@@ -377,7 +386,7 @@
       }
     ],
     "confidence": "high",
-    "lastReviewed": "2026-07-08"
+    "lastReviewed": "2026-12-04"
   },
   {
     "id": "fixed-size",
@@ -426,8 +435,8 @@
     },
     "citations": [
       {
-        "title": "LangChain Text Splitters",
-        "url": "https://python.langchain.com/docs/concepts/text_splitters/"
+        "title": "LangChain Text Splitter Integrations",
+        "url": "https://docs.langchain.com/oss/python/integrations/splitters"
       }
     ],
     "confidence": "high",
@@ -465,7 +474,8 @@
     "disadvantages": [
       "needs an embedding pass at ingest",
       "boundary quality varies by domain",
-      "less predictable chunk sizes"
+      "less predictable chunk sizes",
+      "often no better than recursive or sentence splitting in controlled comparisons, so benchmark against a simple baseline before paying the ingest cost"
     ],
     "failureModes": [
       "over-segments dense technical text",
@@ -481,11 +491,19 @@
     "citations": [
       {
         "title": "LlamaIndex Semantic Splitter",
-        "url": "https://docs.llamaindex.ai/en/stable/examples/node_parsers/semantic_chunking/"
+        "url": "https://developers.llamaindex.ai/python/examples/node_parsers/semantic_chunking/"
+      },
+      {
+        "title": "Is Semantic Chunking Worth the Computational Cost?",
+        "url": "https://arxiv.org/abs/2410.13070"
+      },
+      {
+        "title": "Beyond Chunk-Then-Embed: A Comprehensive Taxonomy and Evaluation of Document Chunking Strategies for Information Retrieval",
+        "url": "https://arxiv.org/abs/2602.16974"
       }
     ],
     "confidence": "medium",
-    "lastReviewed": "2026-07-09"
+    "lastReviewed": "2026-12-04"
   },
   {
     "id": "late-chunking",
@@ -524,7 +542,8 @@
     "failureModes": [
       "span exceeds embedding model context window",
       "pooling hides small but important facts",
-      "implementation cannot reproduce training-time pooling behavior"
+      "implementation cannot reproduce training-time pooling behavior",
+      "contextualized chunk vectors improve retrieval across a corpus but can make it harder to locate a passage inside a known document"
     ],
     "costProfile": {
       "indexing": "high",
@@ -536,10 +555,18 @@
       {
         "title": "Late Chunking: Contextual Chunk Embeddings Using Long-Context Embedding Models",
         "url": "https://arxiv.org/abs/2409.04701"
+      },
+      {
+        "title": "Beyond Chunk-Then-Embed: A Comprehensive Taxonomy and Evaluation of Document Chunking Strategies for Information Retrieval",
+        "url": "https://arxiv.org/abs/2602.16974"
+      },
+      {
+        "title": "Reconstructing Context: Evaluating Advanced Chunking Strategies for Retrieval-Augmented Generation",
+        "url": "https://arxiv.org/abs/2504.19754"
       }
     ],
     "confidence": "medium",
-    "lastReviewed": "2026-07-09"
+    "lastReviewed": "2026-12-04"
   },
   {
     "id": "propositional",
@@ -668,8 +695,8 @@
       "max": 1200
     },
     "overlapTokens": {
-      "min": 80,
-      "max": 400
+      "min": 25,
+      "max": 240
     },
     "metadataRequired": [
       "source_id",
@@ -679,14 +706,15 @@
       "offset_end"
     ],
     "advantages": [
-      "reduces boundary loss",
+      "can reduce boundary loss when splits ignore sentence and section boundaries",
       "simple and deterministic",
       "keeps local context around facts"
     ],
     "disadvantages": [
       "increases vector count",
       "creates duplicate retrieved evidence",
-      "can inflate reranking and prompt cost"
+      "can inflate reranking and prompt cost",
+      "controlled evaluations found little or no retrieval benefit from overlap when splits follow sentence or structure boundaries"
     ],
     "failureModes": [
       "same passage appears multiple times in context",
@@ -703,10 +731,15 @@
       {
         "title": "A Systematic Analysis of Chunking Strategies for Reliable Question Answering",
         "url": "https://arxiv.org/abs/2601.14123"
+      },
+      {
+        "title": "Evaluating Chunking Strategies for Retrieval",
+        "url": "https://research.trychroma.com/evaluating-chunking",
+        "evidenceType": "research"
       }
     ],
     "confidence": "medium",
-    "lastReviewed": "2026-07-09"
+    "lastReviewed": "2026-12-04"
   },
   {
     "id": "hierarchical-chunking",
@@ -758,7 +791,7 @@
     "citations": [
       {
         "title": "LlamaIndex Auto Merging Retriever",
-        "url": "https://docs.llamaindex.ai/en/stable/examples/retrievers/auto_merging_retriever/"
+        "url": "https://developers.llamaindex.ai/python/framework/integrations/retrievers/auto_merging_retriever/"
       }
     ],
     "confidence": "high",
@@ -875,5 +908,70 @@
     ],
     "confidence": "high",
     "lastReviewed": "2026-07-09"
+  },
+  {
+    "id": "llm-driven-chunking",
+    "name": "LLM-Driven Chunking",
+    "summary": "Asks a language model to choose chunk boundaries, for example by reading a window of paragraphs and marking where the topic changes.",
+    "idealContent": [
+      "long narrative documents",
+      "transcripts without headings",
+      "documents whose structure markup is missing or unreliable"
+    ],
+    "chunkSizeTokens": {
+      "min": 150,
+      "max": 900
+    },
+    "overlapTokens": {
+      "min": 0,
+      "max": 60
+    },
+    "metadataRequired": [
+      "source_id",
+      "chunk_index",
+      "boundary_model",
+      "boundary_prompt_version",
+      "offset_start",
+      "offset_end"
+    ],
+    "advantages": [
+      "boundaries follow meaning rather than length",
+      "handles text with no usable headings",
+      "can reach high recall on narrative content"
+    ],
+    "disadvantages": [
+      "a model call per window makes ingest slow and costly",
+      "boundaries change when the model or prompt changes",
+      "often no better than structure-based splitting when searching across a whole corpus"
+    ],
+    "failureModes": [
+      "the model skips or duplicates text while segmenting",
+      "chunk sizes vary widely and exceed embedding limits",
+      "re-ingestion produces different chunks and breaks stored citations",
+      "cost is paid without a measurable retrieval gain"
+    ],
+    "costProfile": {
+      "indexing": "high",
+      "query": "low",
+      "infra": "low",
+      "notes": "Every document passes through a language model at ingest; query cost is unchanged."
+    },
+    "citations": [
+      {
+        "title": "LumberChunker: Long-Form Narrative Document Segmentation",
+        "url": "https://arxiv.org/abs/2406.17526"
+      },
+      {
+        "title": "Beyond Chunk-Then-Embed: A Comprehensive Taxonomy and Evaluation of Document Chunking Strategies for Information Retrieval",
+        "url": "https://arxiv.org/abs/2602.16974"
+      },
+      {
+        "title": "Evaluating Chunking Strategies for Retrieval",
+        "url": "https://research.trychroma.com/evaluating-chunking",
+        "evidenceType": "research"
+      }
+    ],
+    "confidence": "medium",
+    "lastReviewed": "2026-12-04"
   }
 ]

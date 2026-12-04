@@ -13,6 +13,7 @@ import type { CompositionalArchitecturePlan } from "../../schemas/architecture.j
 import type { ImplementationBlueprint } from "../../schemas/blueprint.js";
 import type { KnowledgeBase, TaskIntentProfile } from "../../schemas/knowledge.js";
 import type { WorkloadField, WorkloadSpecification } from "../../schemas/workload.js";
+import { indexFreeFoundation } from "./planner/foundations.js";
 import type { SpecificationAnalysis } from "./specification.js";
 
 const callerResolutionInstructions = [
@@ -146,7 +147,7 @@ export function buildCapabilitySelection(
       successGate: gate("unmodified user query", "intent-preservation-rate", ">=", "accepted baseline")
     },
     {
-      ...common("embedding", retrievalIds.has("dense-vector")),
+      ...common("embedding", retrievalIds.has("dense-vector") || retrievalIds.has("page-image-retrieval")),
       component: "embedding",
       metadata: {
         retrievalObjective: intent ?? "unresolved—do not select a neutral objective",
@@ -159,7 +160,7 @@ export function buildCapabilitySelection(
       successGate: gate("same retrieval stack with the current embedding", "ndcg@10-uplift", ">", 0)
     },
     {
-      ...common("chunker", true),
+      ...common("chunker", indexFreeFoundation(selectedIds) === undefined),
       component: "chunker",
       metadata: {
         formats,
@@ -195,7 +196,7 @@ export function buildCapabilitySelection(
       successGate: gate("same architecture without the dense branch", "semantic-recall@20-uplift", ">", 0)
     },
     {
-      ...common("vector-search-store", retrievalIds.has("dense-vector")),
+      ...common("vector-search-store", retrievalIds.has("dense-vector") || retrievalIds.has("page-image-retrieval")),
       component: "vector-search-store",
       metadata: {
         denseSupport: retrievalIds.has("dense-vector"),
@@ -432,20 +433,20 @@ function profileCapabilities(
 
 function relevantArchitectureIds(component: CapabilityComponent, selected: string[]): string[] {
   const matches: Partial<Record<CapabilityComponent, string[]>> = {
-    "document-processor": ["parent-child-rag", "multimodal-rag", "contextual-retrieval-rag"],
+    "document-processor": ["parent-child-rag", "multimodal-rag", "visual-document-rag", "contextual-retrieval-rag"],
     ocr: ["multimodal-rag"],
-    "record-store": ["operations-baseline", "freshness-aware-rag", "permissioned-rag"],
-    "query-processor": ["conversational-rag", "multi-hop-rag", "rag-fusion"],
-    embedding: ["hybrid-rag", "multimodal-rag", "colbert-rag"],
-    chunker: ["parent-child-rag", "contextual-retrieval-rag", "long-context-rag"],
+    "record-store": ["operations-baseline", "freshness-aware-rag", "permissioned-rag", "agent-memory-rag"],
+    "query-processor": ["conversational-rag", "multi-hop-rag", "rag-fusion", "agentic-search-rag", "agent-memory-rag", "deep-research-rag", "agentic-rag"],
+    embedding: ["hybrid-rag", "multimodal-rag", "colbert-rag", "visual-document-rag"],
+    chunker: ["parent-child-rag", "contextual-retrieval-rag", "long-context-rag", "raptor"],
     "sparse-retriever": ["hybrid-rag"],
     "dense-retriever": ["hybrid-rag", "multimodal-rag", "federated-rag"],
-    "vector-search-store": ["hybrid-rag", "multimodal-rag"],
+    "vector-search-store": ["hybrid-rag", "multimodal-rag", "visual-document-rag"],
     fusion: ["hybrid-rag", "federated-rag", "rag-fusion"],
     reranker: ["reranking-enhancement"],
-    "context-packer": ["parent-child-rag", "long-context-rag"],
+    "context-packer": ["parent-child-rag", "long-context-rag", "full-context-rag"],
     generator: ["citation-policy", "abstention-policy", "structured-tool-policy"],
-    judge: ["operations-baseline", "self-rag", "corrective-rag"],
+    judge: ["operations-baseline", "self-rag", "corrective-rag", "speculative-rag"],
     operations: ["operations-baseline"]
   };
   const relevant = selected.filter((id) => matches[component]?.includes(id));

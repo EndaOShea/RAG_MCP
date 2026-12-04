@@ -156,5 +156,32 @@
     "citations": [{ "title": "RAG MCP task-intent policy", "note": "Curated operational policy for conversational follow-up retrieval.", "evidenceType": "operational-judgment" }],
     "confidence": "high",
     "lastReviewed": "2026-07-15"
+  },
+  {
+    "id": "cross-document-synthesis",
+    "highImpact": false,
+    "plainLanguageSignals": [
+      { "pattern": "synthesi[sz]e", "weight": 90 },
+      { "pattern": "summari[sz]e", "weight": 85 },
+      { "pattern": "across (multiple|several|many|all) (documents|sources|reports|files|papers)", "weight": 85 },
+      { "pattern": "(overview|digest|briefing) of", "weight": 70 }
+    ],
+    "requiredCapabilities": {
+      "dense-retriever": ["topic-alignment", "multi-source-coverage"],
+      "reranker": ["topic-alignment", "source-diversity-awareness"],
+      "context-packer": ["multi-source-evidence-ordering", "redundancy-removal"],
+      "generator": ["grounded-answering", "citation-support", "multi-source-synthesis"],
+      "judge": ["coverage-evaluation", "groundedness-evaluation"]
+    },
+    "preferredCapabilities": {
+      "query-processor": ["query-decomposition"]
+    },
+    "unsuitableFamilies": {},
+    "citations": [
+      { "title": "RAG MCP task-intent policy", "note": "Curated operational policy for answers that must cover evidence from several sources.", "evidenceType": "operational-judgment" },
+      { "title": "The Great Nugget Recall: Automating Fact Extraction and RAG Evaluation with Large Language Models", "url": "https://arxiv.org/abs/2504.15068" }
+    ],
+    "confidence": "medium",
+    "lastReviewed": "2026-12-04"
   }
 ]

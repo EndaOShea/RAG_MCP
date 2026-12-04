@@ -71,6 +71,7 @@ function expected(
   };
 }
 
+const required = <T>(value: T) => ({ strength: "required" as const, value });
 const inputs = new Map(phase10Workloads.map(({ id, input }) => [id, input]));
 const input = (id: string): WorkloadSpecificationInput => {
   const workload = inputs.get(id);
@@ -84,7 +85,7 @@ export const visualGuidanceBaselinesV02: VisualGuidanceBaselineV02[] = [
     input: input("baseline-business-documents"),
     expected: expected(["hybrid-rag", "reranking-enhancement", "citation-policy", "operations-baseline"], {
       retrievalPlanIds: ["bm25", "dense-vector", "reciprocal-rank-fusion", "reranker"],
-      eligibleFoundationIds: ["hybrid-rag", "naive-rag", "colbert-rag", "sql-structured-rag", "multimodal-rag", "graph-rag", "federated-rag"],
+      eligibleFoundationIds: ["hybrid-rag", "naive-rag", "colbert-rag", "sql-structured-rag", "multimodal-rag", "graph-rag", "visual-document-rag", "agentic-search-rag", "federated-rag"],
       experimentDecisionIds: ["recursive", "reranking-enhancement"]
     })
   },
@@ -97,7 +98,7 @@ export const visualGuidanceBaselinesV02: VisualGuidanceBaselineV02[] = [
     ], {
       mandatoryIds: ["permissioned-rag", "freshness-aware-rag", "audit-control"],
       retrievalPlanIds: ["bm25", "dense-vector", "reciprocal-rank-fusion", "metadata-filtered-retrieval", "auto-merging", "reranker"],
-      eligibleFoundationIds: ["hybrid-rag", "sql-structured-rag", "multimodal-rag", "graph-rag", "federated-rag"],
+      eligibleFoundationIds: ["hybrid-rag", "sql-structured-rag", "multimodal-rag", "graph-rag", "visual-document-rag", "agentic-search-rag", "federated-rag"],
       retrievalStageIds: ["authorize-query", "normalize-query", "retrieve-candidates", "fuse-candidates", "rerank", "deduplicate", "expand-context", "pack-context"],
       releaseGateConcerns: ["freshness"],
       testSliceIds: [...baseSlices, "permission-boundaries", "freshness-deletion", "control-audit-control"],
@@ -144,7 +145,7 @@ export const visualGuidanceBaselinesV02: VisualGuidanceBaselineV02[] = [
     expected: expected(["permissioned-rag", "hybrid-rag", "reranking-enhancement", "router-rag", "citation-policy", "operations-baseline"], {
       mandatoryIds: ["permissioned-rag"],
       retrievalPlanIds: ["bm25", "dense-vector", "reciprocal-rank-fusion", "metadata-filtered-retrieval", "reranker", "fielded-search"],
-      eligibleFoundationIds: ["hybrid-rag", "federated-rag", "sql-structured-rag", "multimodal-rag", "graph-rag"],
+      eligibleFoundationIds: ["hybrid-rag", "federated-rag", "sql-structured-rag", "multimodal-rag", "graph-rag", "visual-document-rag", "agentic-search-rag"],
       testSliceIds: [...baseSlices, "permission-boundaries"],
       experimentDecisionIds: ["recursive", "reranking-enhancement", "router-rag"]
     })
@@ -155,7 +156,7 @@ export const visualGuidanceBaselinesV02: VisualGuidanceBaselineV02[] = [
     expected: expected(["local-execution-control", "hybrid-rag", "reranking-enhancement", "citation-policy", "operations-baseline"], {
       mandatoryIds: ["local-execution-control"],
       retrievalPlanIds: ["bm25", "dense-vector", "reciprocal-rank-fusion", "reranker"],
-      eligibleFoundationIds: ["hybrid-rag", "naive-rag", "colbert-rag", "sql-structured-rag", "multimodal-rag"],
+      eligibleFoundationIds: ["hybrid-rag", "naive-rag", "colbert-rag", "sql-structured-rag", "multimodal-rag", "visual-document-rag"],
       releaseGateConcerns: ["latency"],
       testSliceIds: [...baseSlices, "control-local-execution-control"],
       experimentDecisionIds: ["recursive", "reranking-enhancement"]
@@ -166,7 +167,7 @@ export const visualGuidanceBaselinesV02: VisualGuidanceBaselineV02[] = [
     input: input("multilingual-corpus"),
     expected: expected(["hybrid-rag", "reranking-enhancement", "citation-policy", "operations-baseline"], {
       retrievalPlanIds: ["bm25", "dense-vector", "reciprocal-rank-fusion", "reranker"],
-      eligibleFoundationIds: ["hybrid-rag", "colbert-rag", "sql-structured-rag", "multimodal-rag", "graph-rag", "federated-rag"],
+      eligibleFoundationIds: ["hybrid-rag", "colbert-rag", "sql-structured-rag", "multimodal-rag", "graph-rag", "visual-document-rag", "agentic-search-rag", "federated-rag"],
       testSliceIds: [...baseSlices, "multilingual", "cross-language-directions"],
       experimentDecisionIds: ["recursive", "reranking-enhancement"]
     })
@@ -176,7 +177,7 @@ export const visualGuidanceBaselinesV02: VisualGuidanceBaselineV02[] = [
     input: input("conversational-multi-hop"),
     expected: expected(["hybrid-rag", "reranking-enhancement", "conversational-rag", "multi-hop-rag", "citation-policy", "operations-baseline", "abstention-policy"], {
       retrievalPlanIds: ["bm25", "dense-vector", "reciprocal-rank-fusion", "reranker", "query-decomposition", "metadata-filtered-retrieval", "graph-traversal", "auto-merging"],
-      eligibleFoundationIds: ["hybrid-rag", "naive-rag", "graph-rag", "colbert-rag", "sql-structured-rag", "multimodal-rag", "federated-rag"],
+      eligibleFoundationIds: ["hybrid-rag", "naive-rag", "graph-rag", "colbert-rag", "sql-structured-rag", "multimodal-rag", "visual-document-rag", "agentic-search-rag", "federated-rag"],
       experimentDecisionIds: ["recursive", "reranking-enhancement", "conversational-rag", "multi-hop-rag"]
     })
   },
@@ -186,9 +187,49 @@ export const visualGuidanceBaselinesV02: VisualGuidanceBaselineV02[] = [
     expected: expected(["hybrid-rag", "reranking-enhancement", "cache-aware-rag", "citation-policy", "operations-baseline"], {
       optionalIds: ["contextual-retrieval-rag", "rag-fusion"],
       retrievalPlanIds: ["bm25", "dense-vector", "reciprocal-rank-fusion", "reranker", "semantic-caching", "source-deduplication"],
-      eligibleFoundationIds: ["hybrid-rag", "colbert-rag", "sql-structured-rag", "multimodal-rag", "graph-rag", "federated-rag"],
+      eligibleFoundationIds: ["hybrid-rag", "colbert-rag", "sql-structured-rag", "multimodal-rag", "graph-rag", "visual-document-rag", "agentic-search-rag", "federated-rag"],
       releaseGateConcerns: ["throughput"],
       experimentDecisionIds: ["recursive", "reranking-enhancement", "cache-aware-rag"]
+    })
+  },
+  // The two workloads below are not part of the frozen Phase 10 set. They cover the
+  // foundations whose primary store is not a chunk index.
+  {
+    id: "small-stable-corpus",
+    input: {
+      corpus: { documentCount: required(40), totalTokens: required(120000), formats: required(["html_markdown"]) },
+      security: { aclStrategy: required("none") }
+    },
+    expected: expected(["full-context-rag", "citation-policy", "operations-baseline"], {
+      optionalIds: ["cache-aware-rag"],
+      retrievalPlanIds: [],
+      eligibleFoundationIds: [
+        "full-context-rag", "hybrid-rag", "naive-rag", "colbert-rag", "sql-structured-rag", "multimodal-rag",
+        "graph-rag", "visual-document-rag", "agentic-search-rag", "federated-rag"
+      ],
+      indexIds: ["corpus-snapshot", "source-manifest"],
+      retrievalStageIds: ["authorize-query", "normalize-query", "retrieve-candidates", "deduplicate", "pack-context"],
+      experimentDecisionIds: ["full-context-rag"]
+    })
+  },
+  {
+    id: "scanned-visual-pages",
+    input: {
+      constraints: required(["multimodal"]),
+      corpus: {
+        documentCount: required(10000), formats: required(["scanned_pdf", "slide_deck"]),
+        modalities: required(["text", "image"]), queryTypes: required(["visual-question-answering"])
+      },
+      security: { aclStrategy: required("none") }
+    },
+    expected: expected(["visual-document-rag", "citation-policy", "operations-baseline"], {
+      optionalIds: ["cache-aware-rag", "rag-fusion"],
+      retrievalPlanIds: ["page-image-retrieval", "late-interaction", "reranker"],
+      eligibleFoundationIds: ["visual-document-rag", "multimodal-rag"],
+      indexIds: ["page-images", "source-manifest"],
+      retrievalStageIds: ["authorize-query", "normalize-query", "retrieve-candidates", "deduplicate", "pack-context"],
+      testSliceIds: [...baseSlices, "modality"],
+      experimentDecisionIds: ["page-based", "visual-document-rag"]
     })
   }
 ];

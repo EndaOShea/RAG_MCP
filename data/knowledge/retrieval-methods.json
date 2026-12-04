@@ -108,7 +108,7 @@
   {
     "id": "reranker",
     "name": "Cross-Encoder Reranking",
-    "summary": "Reranks retrieved candidates with a query-document model that jointly scores relevance.",
+    "summary": "Reranks retrieved candidates with a model that scores each query-document pair jointly. Current rerankers range from compact cross-encoders to LLM-based models that accept instructions and long documents.",
     "bestFor": [
       "improving precision",
       "business-critical answers",
@@ -124,17 +124,21 @@
       "candidate limit"
     ],
     "latencyImpact": "medium",
-    "scaleNotes": "Usually applied to the top 20-200 candidates rather than the full corpus.",
+    "scaleNotes": "Usually applied to the top 20-200 candidates rather than the full corpus; deeper candidate lists are not reliably better and can lower quality.",
     "tuningKnobs": [
       "candidate count",
       "reranker model",
       "score threshold",
-      "final top-k"
+      "final top-k",
+      "reranking instruction",
+      "maximum tokens per document"
     ],
     "failureModes": [
       "adds latency",
       "domain mismatch reranks useful evidence down",
-      "too few candidates caps recall"
+      "too few candidates caps recall",
+      "quality falls when the candidate list grows beyond the depth the reranker handles well",
+      "relevance scores are not comparable across queries, so an uncalibrated threshold drops good evidence"
     ],
     "costProfile": {
       "indexing": "low",
@@ -147,12 +151,24 @@
     ],
     "citations": [
       {
-        "title": "Sentence-BERT: Sentence Embeddings using Siamese BERT-Networks",
-        "url": "https://arxiv.org/abs/1908.10084"
+        "title": "Passage Re-ranking with BERT",
+        "url": "https://arxiv.org/abs/1901.04085"
+      },
+      {
+        "title": "Qwen3 Embedding: Advancing Text Embedding and Reranking Through Foundation Models",
+        "url": "https://arxiv.org/abs/2506.05176"
+      },
+      {
+        "title": "Drowning in Documents: Consequences of Scaling Reranker Inference",
+        "url": "https://arxiv.org/abs/2411.11767"
+      },
+      {
+        "title": "Cohere: Best Practices for using Rerank",
+        "url": "https://docs.cohere.com/docs/reranking-best-practices"
       }
     ],
     "confidence": "high",
-    "lastReviewed": "2026-07-08"
+    "lastReviewed": "2026-12-04"
   },
   {
     "id": "mmr",
@@ -587,7 +603,7 @@
       "refresh policy"
     ],
     "latencyImpact": "medium",
-    "scaleNotes": "Moves some query cost to ingestion, but summaries must be refreshed when source clusters change.",
+    "scaleNotes": "Eager approaches move query cost to ingestion and must refresh summaries when source clusters change; lazy approaches build summaries at query time for the communities a query touches, trading ingest cost for query latency.",
     "tuningKnobs": [
       "community granularity",
       "summary length",
@@ -603,7 +619,7 @@
       "indexing": "high",
       "query": "medium",
       "infra": "medium",
-      "notes": "Community detection and summaries add substantial offline processing."
+      "notes": "Tiers describe eager summarization, where community detection and summaries add substantial offline processing; lazy variants index cheaply and pay at query time."
     },
     "traitTags": [
       "relationships"
@@ -612,10 +628,14 @@
       {
         "title": "From Local to Global: A Graph RAG Approach to Query-Focused Summarization",
         "url": "https://arxiv.org/abs/2404.16130"
+      },
+      {
+        "title": "LazyGraphRAG: Setting a new standard for quality and cost",
+        "url": "https://www.microsoft.com/en-us/research/blog/lazygraphrag-setting-a-new-standard-for-quality-and-cost/"
       }
     ],
     "confidence": "medium",
-    "lastReviewed": "2026-07-08"
+    "lastReviewed": "2026-12-04"
   },
   {
     "id": "hierarchical-retrieval",
@@ -673,7 +693,7 @@
   {
     "id": "late-interaction",
     "name": "Late Interaction Retrieval",
-    "summary": "Uses token-level query-document interactions, such as ColBERT-style MaxSim scoring, instead of one vector per chunk.",
+    "summary": "Uses token-level query-document interactions, such as ColBERT-style MaxSim scoring, instead of one vector per chunk. The same scoring applies to page-image models that embed document pages directly.",
     "bestFor": [
       "high-recall passage search",
       "technical corpora",
@@ -681,9 +701,9 @@
       "queries where exact token evidence matters"
     ],
     "poorFitFor": [
-      "minimal infrastructure",
-      "very small corpora",
-      "strictly embedded local apps"
+      "stores without multi-vector support",
+      "very small corpora that a reranker already covers",
+      "workloads where single-vector retrieval meets quality targets"
     ],
     "requiredComponents": [
       "late interaction model",
@@ -697,18 +717,21 @@
       "token compression",
       "top-k",
       "GPU batching",
-      "rerank cutoff"
+      "rerank cutoff",
+      "token pooling factor",
+      "fixed-dimensional encoding for first-stage search with MaxSim rescoring"
     ],
     "failureModes": [
       "index size exceeds operations budget",
       "domain mismatch reduces gains",
-      "serving complexity outweighs quality improvements"
+      "serving complexity outweighs quality improvements",
+      "fixed-dimensional approximations lose recall unless candidates are rescored with full MaxSim"
     ],
     "costProfile": {
       "indexing": "high",
       "query": "medium",
       "infra": "medium",
-      "notes": "Token-level representations increase index size and serving complexity."
+      "notes": "Token-level representations increase index size and serving complexity; token pooling and fixed-dimensional encodings cut both at a small quality cost."
     },
     "traitTags": [
       "general"
@@ -717,10 +740,26 @@
       {
         "title": "ColBERT: Efficient and Effective Passage Search via Contextualized Late Interaction",
         "url": "https://arxiv.org/abs/2004.12832"
+      },
+      {
+        "title": "MUVERA: Multi-Vector Retrieval via Fixed Dimensional Encodings",
+        "url": "https://arxiv.org/abs/2405.19504"
+      },
+      {
+        "title": "Reducing the Footprint of Multi-Vector Retrieval with Minimal Performance Impact via Token Pooling",
+        "url": "https://arxiv.org/abs/2409.14683"
+      },
+      {
+        "title": "ColPali: Efficient Document Retrieval with Vision Language Models",
+        "url": "https://arxiv.org/abs/2407.01449"
+      },
+      {
+        "title": "More efficient multi-vector embeddings with MUVERA",
+        "url": "https://weaviate.io/blog/muvera"
       }
     ],
     "confidence": "high",
-    "lastReviewed": "2026-07-08"
+    "lastReviewed": "2026-12-04"
   },
   {
     "id": "semantic-caching",
@@ -768,8 +807,13 @@
     ],
     "citations": [
       {
-        "title": "Semantic Caching to Accelerate Query Processing",
-        "url": "https://dl.acm.org/doi/10.1145/645923.671005"
+        "title": "GPTCache: An Open-Source Semantic Cache for LLM Applications Enabling Faster Answers and Cost Savings",
+        "url": "https://aclanthology.org/2023.nlposs-1.24/",
+        "evidenceType": "research"
+      },
+      {
+        "title": "vCache: Verified Semantic Prompt Caching",
+        "url": "https://arxiv.org/abs/2502.03771"
       }
     ],
     "confidence": "medium",
@@ -931,8 +975,8 @@
     ],
     "citations": [
       {
-        "title": "LangChain Contextual Compression Retriever",
-        "url": "https://python.langchain.com/docs/how_to/contextual_compression/"
+        "title": "RECOMP: Improving Retrieval-Augmented LMs with Compression and Selective Augmentation",
+        "url": "https://arxiv.org/abs/2310.04408"
       }
     ],
     "confidence": "medium",
@@ -987,7 +1031,7 @@
     "citations": [
       {
         "title": "LlamaIndex Auto Merging Retriever",
-        "url": "https://docs.llamaindex.ai/en/stable/examples/retrievers/auto_merging_retriever/"
+        "url": "https://developers.llamaindex.ai/python/framework/integrations/retrievers/auto_merging_retriever/"
       }
     ],
     "confidence": "high",
@@ -1041,8 +1085,8 @@
     ],
     "citations": [
       {
-        "title": "LangChain Self-Querying Retriever",
-        "url": "https://python.langchain.com/docs/how_to/self_query/"
+        "title": "LlamaIndex Auto-Retrieval from a Vector Database",
+        "url": "https://developers.llamaindex.ai/python/framework/integrations/vector_stores/chroma_auto_retriever/"
       }
     ],
     "confidence": "medium",
@@ -1259,8 +1303,8 @@
     ],
     "citations": [
       {
-        "title": "LlamaIndex Parent Document Retriever",
-        "url": "https://docs.llamaindex.ai/en/stable/examples/retrievers/recursive_retriever_nodes/"
+        "title": "LlamaIndex Recursive Retriever + Node References",
+        "url": "https://developers.llamaindex.ai/python/framework/integrations/retrievers/recursive_retriever_nodes/"
       }
     ],
     "confidence": "medium",
@@ -1279,7 +1323,7 @@
     "poorFitFor": [
       "low-latency interactive search",
       "large candidate lists without batching",
-      "private data that cannot be sent to a hosted model"
+      "private data when only hosted models are available; small open-weight listwise rerankers remove this limit"
     ],
     "requiredComponents": [
       "candidate retriever",
@@ -1315,10 +1359,14 @@
       {
         "title": "Zero-Shot Listwise Document Reranking with a Large Language Model",
         "url": "https://arxiv.org/abs/2305.02156"
+      },
+      {
+        "title": "jina-reranker-v3: Last but Not Late Interaction for Listwise Document Reranking",
+        "url": "https://arxiv.org/abs/2509.25085"
       }
     ],
     "confidence": "medium",
-    "lastReviewed": "2026-07-09"
+    "lastReviewed": "2026-12-04"
   },
   {
     "id": "active-retrieval",
@@ -1374,5 +1422,372 @@
     ],
     "confidence": "medium",
     "lastReviewed": "2026-07-09"
+  },
+  {
+    "id": "learned-sparse",
+    "name": "Learned Sparse Retrieval",
+    "summary": "Scores documents with neural term weights and term expansion stored as sparse vectors in an inverted index, so exact terms and learned synonyms are matched together.",
+    "bestFor": [
+      "exact terms that also need synonym or vocabulary expansion",
+      "the sparse side of hybrid retrieval",
+      "queries where single-vector dense retrieval misses rare terms",
+      "low-latency first-stage retrieval on an inverted index"
+    ],
+    "poorFitFor": [
+      "stores without sparse-vector support",
+      "domains far from the model's training vocabulary",
+      "teams that cannot run a sparse encoder at ingest"
+    ],
+    "requiredComponents": [
+      "sparse encoder model",
+      "sparse-vector or inverted index",
+      "tokenizer matched to the corpus language",
+      "evaluation against BM25"
+    ],
+    "latencyImpact": "low",
+    "scaleNotes": "Document-side-only variants add no query-time model call and serve close to BM25 speed; expansion makes postings lists longer than plain lexical indexes.",
+    "tuningKnobs": [
+      "document-only versus query-and-document encoding",
+      "expansion sparsity",
+      "term pruning threshold",
+      "fusion weight against dense retrieval"
+    ],
+    "failureModes": [
+      "expansion terms drift off topic in an unfamiliar domain",
+      "high-frequency expansion terms bloat the index",
+      "tokenizer mismatch breaks identifiers or non-English text",
+      "no measurable gain over tuned BM25"
+    ],
+    "traitTags": [
+      "exact_terms"
+    ],
+    "costProfile": {
+      "indexing": "medium",
+      "query": "low",
+      "infra": "medium",
+      "notes": "A sparse encoder runs over every chunk at ingest; query cost stays near lexical search when only documents are expanded."
+    },
+    "citations": [
+      {
+        "title": "SPLADE v2: Sparse Lexical and Expansion Model for Information Retrieval",
+        "url": "https://arxiv.org/abs/2109.10086"
+      },
+      {
+        "title": "SPLADE-v3: New baselines for SPLADE",
+        "url": "https://arxiv.org/abs/2403.06789"
+      },
+      {
+        "title": "On the Theoretical Limitations of Embedding-Based Retrieval",
+        "url": "https://arxiv.org/abs/2508.21038"
+      }
+    ],
+    "confidence": "high",
+    "lastReviewed": "2026-12-04"
+  },
+  {
+    "id": "page-image-retrieval",
+    "name": "Page-Image Retrieval",
+    "summary": "Embeds each document page as an image with a vision-language model and retrieves pages by late interaction over patch vectors, with no OCR or text chunking step.",
+    "bestFor": [
+      "scanned documents",
+      "slides, forms, and reports where layout carries meaning",
+      "charts and tables that OCR flattens",
+      "corpora with unreliable text extraction"
+    ],
+    "poorFitFor": [
+      "born-digital text where a text pipeline is cheaper and as accurate",
+      "answers that need passage-level rather than page-level citations",
+      "stores without multi-vector support",
+      "CPU-only ingest at large scale"
+    ],
+    "requiredComponents": [
+      "page rendering",
+      "vision-language document embedding model",
+      "multi-vector index",
+      "vision-capable answer model or a text extraction step for the retrieved pages"
+    ],
+    "latencyImpact": "medium",
+    "scaleNotes": "Each page produces hundreds to about a thousand patch vectors, so pooling and a cheaper first-stage search are needed beyond small corpora; ingest usually needs a GPU.",
+    "tuningKnobs": [
+      "page rendering resolution",
+      "patch pooling factor",
+      "first-stage candidate count before MaxSim rescoring",
+      "fusion with a text retriever",
+      "reranker over retrieved pages"
+    ],
+    "failureModes": [
+      "small print or dense tables are lost at low resolution",
+      "page-level hits give coarse citations",
+      "index size exceeds the storage budget",
+      "a strong OCR pipeline with a reranker would have matched it at lower cost"
+    ],
+    "traitTags": [
+      "scanned",
+      "multimodal-content"
+    ],
+    "costProfile": {
+      "indexing": "high",
+      "query": "medium",
+      "infra": "high",
+      "notes": "Vision-model embedding of every page and multi-vector storage dominate; pooling reduces storage at a small quality cost."
+    },
+    "citations": [
+      {
+        "title": "ColPali: Efficient Document Retrieval with Vision Language Models",
+        "url": "https://arxiv.org/abs/2407.01449"
+      },
+      {
+        "title": "ViDoRe V3: A Comprehensive Evaluation of Retrieval Augmented Generation in Complex Real-World Scenarios",
+        "url": "https://arxiv.org/abs/2601.08620"
+      },
+      {
+        "title": "Visual RAG Toolkit: Scaling Multi-Vector Visual Retrieval with Training-Free Pooling and Multi-Stage Search",
+        "url": "https://arxiv.org/abs/2602.12510"
+      },
+      {
+        "title": "Lost in OCR Translation? Vision-Based Approaches to Robust Document Retrieval",
+        "url": "https://arxiv.org/abs/2505.05666"
+      }
+    ],
+    "confidence": "medium",
+    "lastReviewed": "2026-12-04"
+  },
+  {
+    "id": "agentic-file-search",
+    "name": "Agentic File Search",
+    "summary": "Lets the model find evidence at query time by iterating keyword search, file listing, and targeted reads over the source files, instead of querying a pre-built index.",
+    "bestFor": [
+      "source code and configuration repositories",
+      "small or fast-changing corpora where an index would go stale",
+      "exact identifiers, error strings, and file paths",
+      "tasks an agent already performs with file tools"
+    ],
+    "poorFitFor": [
+      "large corpora that cannot be scanned within the latency budget",
+      "questions phrased in vocabulary that never appears in the sources",
+      "low-latency single-shot answers",
+      "content that is not stored as searchable text"
+    ],
+    "requiredComponents": [
+      "tool-using model",
+      "file search and read tools",
+      "step and token budget",
+      "access-scoped working directory"
+    ],
+    "latencyImpact": "high",
+    "scaleNotes": "Cost grows with the number of search and read turns rather than with index size; results depend heavily on the tools and prompts the agent is given.",
+    "tuningKnobs": [
+      "maximum search turns",
+      "read window size",
+      "query expansion by the model",
+      "fallback to an index for conceptual queries",
+      "result truncation"
+    ],
+    "failureModes": [
+      "the agent never guesses the term the source uses",
+      "many turns are spent reading irrelevant files",
+      "token cost exceeds an indexed lookup",
+      "search tools expose files outside the user's permission scope"
+    ],
+    "traitTags": [
+      "code"
+    ],
+    "costProfile": {
+      "indexing": "low",
+      "query": "high",
+      "infra": "low",
+      "notes": "No index to build or refresh; every question pays for several model turns and file reads."
+    },
+    "citations": [
+      {
+        "title": "Effective context engineering for AI agents",
+        "url": "https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents"
+      },
+      {
+        "title": "Is Grep All You Need? How Agent Harnesses Reshape Agentic Search",
+        "url": "https://arxiv.org/abs/2605.15184"
+      },
+      {
+        "title": "Embeddings vs. Grep: Rethinking the Dense Advantage in Code Search",
+        "url": "https://arxiv.org/abs/2611.20455"
+      },
+      {
+        "title": "BrowseComp-Plus: A More Fair and Transparent Evaluation Benchmark of Deep-Research Agent",
+        "url": "https://arxiv.org/abs/2508.06600"
+      }
+    ],
+    "confidence": "medium",
+    "lastReviewed": "2026-12-04"
+  },
+  {
+    "id": "structured-query-generation",
+    "name": "Structured Query Generation",
+    "summary": "Translates a natural-language question into a database or graph query, such as SQL or Cypher, runs it, and answers from the result set.",
+    "bestFor": [
+      "counts, sums, and other aggregations",
+      "joins across structured records",
+      "questions answered by rows rather than passages",
+      "graph questions with a known schema"
+    ],
+    "poorFitFor": [
+      "unstructured prose",
+      "schemas the model cannot see or understand",
+      "systems without read-only, permission-scoped database access",
+      "graph query languages with little model exposure"
+    ],
+    "requiredComponents": [
+      "schema catalog and descriptions",
+      "query generator",
+      "query validator",
+      "read-only scoped credentials",
+      "result-to-answer step"
+    ],
+    "latencyImpact": "medium",
+    "scaleNotes": "Query cost follows the database, not the corpus size; accuracy falls as schemas grow, so schema linking or a curated semantic layer is needed for large schemas.",
+    "tuningKnobs": [
+      "schema subset shown to the model",
+      "example queries",
+      "validation and retry limit",
+      "row and time limits",
+      "semantic layer definitions"
+    ],
+    "failureModes": [
+      "a syntactically valid query returns a confidently wrong answer",
+      "the wrong table or join is chosen",
+      "an unbounded query overloads the database",
+      "generated queries bypass row-level permissions"
+    ],
+    "traitTags": [
+      "sql-structured"
+    ],
+    "costProfile": {
+      "indexing": "low",
+      "query": "medium",
+      "infra": "medium",
+      "notes": "Little indexing beyond a schema catalog; each question costs a model call plus database execution and validation."
+    },
+    "citations": [
+      {
+        "title": "CypherBench: Towards Precise Retrieval over Full-scale Modern Knowledge Graphs in the LLM Era",
+        "url": "https://arxiv.org/abs/2412.18702"
+      },
+      {
+        "title": "Text2GraphQuery-Bench: A Text to Graph Query Benchmark",
+        "url": "https://arxiv.org/abs/2602.11745"
+      }
+    ],
+    "confidence": "medium",
+    "lastReviewed": "2026-12-04"
+  },
+  {
+    "id": "hypothetical-question-indexing",
+    "name": "Hypothetical Question Indexing",
+    "summary": "Generates the questions each chunk could answer at ingest time and indexes those questions, so user questions are matched against questions rather than against answer text.",
+    "bestFor": [
+      "question-style queries over declarative documents",
+      "FAQ and support content",
+      "closing the gap between question and answer phrasing without a query-time model call"
+    ],
+    "poorFitFor": [
+      "fast-changing corpora where regeneration is costly",
+      "exact identifier lookup",
+      "corpora where generated questions cannot be reviewed for accuracy"
+    ],
+    "requiredComponents": [
+      "question generation model",
+      "question-to-chunk links",
+      "index of generated questions",
+      "regeneration policy for changed chunks"
+    ],
+    "latencyImpact": "low",
+    "scaleNotes": "Moves expansion cost to ingest and multiplies the number of indexed items per chunk; reported gains are mostly self-reported, so validate on your own queries.",
+    "tuningKnobs": [
+      "questions per chunk",
+      "generation prompt",
+      "filtering of low-quality questions",
+      "whether to index questions alongside or instead of chunk text"
+    ],
+    "failureModes": [
+      "generated questions describe content the chunk does not contain",
+      "index size multiplies without a recall gain",
+      "questions go stale after the chunk changes",
+      "near-duplicate questions crowd the top results"
+    ],
+    "traitTags": [
+      "query-ambiguity"
+    ],
+    "costProfile": {
+      "indexing": "high",
+      "query": "low",
+      "infra": "medium",
+      "notes": "A model call per chunk at ingest and a larger index; no added query-time model cost."
+    },
+    "citations": [
+      {
+        "title": "Bridging the Question-Answer Gap in Retrieval-Augmented Generation: Hypothetical Prompt Embeddings",
+        "url": "https://arxiv.org/abs/2607.29402"
+      },
+      {
+        "title": "Doc2Query--: When Less is More",
+        "url": "https://arxiv.org/abs/2301.03266"
+      }
+    ],
+    "confidence": "medium",
+    "lastReviewed": "2026-12-04"
+  },
+  {
+    "id": "drift-search",
+    "name": "DRIFT Search",
+    "summary": "Starts from community-level summaries to frame a question, then issues follow-up local searches over entities and passages, combining global and local graph retrieval.",
+    "bestFor": [
+      "questions that need both corpus-level context and specific supporting detail",
+      "exploratory questions over a graph index",
+      "relationship-heavy corpora where local search alone misses the wider picture"
+    ],
+    "poorFitFor": [
+      "corpora without a graph and community index",
+      "single-fact lookup",
+      "tight latency budgets"
+    ],
+    "requiredComponents": [
+      "entity and relationship graph",
+      "community summaries",
+      "follow-up question generation",
+      "local search over entities and passages"
+    ],
+    "latencyImpact": "high",
+    "scaleNotes": "Needs the same graph and community index as community-summary retrieval and adds several model calls per question for follow-up searches.",
+    "tuningKnobs": [
+      "number of communities used as a primer",
+      "follow-up depth",
+      "follow-up breadth",
+      "local search top-k"
+    ],
+    "failureModes": [
+      "follow-up questions drift away from the user's intent",
+      "cost multiplies with depth and breadth",
+      "stale community summaries steer the search wrongly"
+    ],
+    "traitTags": [
+      "relationships"
+    ],
+    "costProfile": {
+      "indexing": "high",
+      "query": "high",
+      "infra": "medium",
+      "notes": "Requires an eager graph index and spends multiple model calls per question."
+    },
+    "citations": [
+      {
+        "title": "Introducing DRIFT Search: Combining global and local search methods to improve quality and efficiency",
+        "url": "https://www.microsoft.com/en-us/research/blog/introducing-drift-search-combining-global-and-local-search-methods-to-improve-quality-and-efficiency/"
+      },
+      {
+        "title": "From Local to Global: A Graph RAG Approach to Query-Focused Summarization",
+        "url": "https://arxiv.org/abs/2404.16130"
+      }
+    ],
+    "confidence": "medium",
+    "lastReviewed": "2026-12-04"
   }
 ]

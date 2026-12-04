@@ -5,7 +5,9 @@
     "parserGuidance": [
       "Use layout-aware extraction for complex PDFs.",
       "Preserve page number and section headings.",
-      "Detect scanned pages and route them to OCR."
+      "Detect scanned pages and route them to OCR.",
+      "Born-digital PDFs with a text layer rarely need a vision-language parser; reserve one for complex layouts, dense tables, and scanned pages.",
+      "Models that accept PDF pages or page images directly can answer over a few documents without a parsing pipeline; check page and size limits, and keep parsed text for indexing larger collections."
     ],
     "metadataToPreserve": [
       "source_id",
@@ -36,19 +38,37 @@
       {
         "title": "PyMuPDF Documentation",
         "url": "https://pymupdf.readthedocs.io/"
+      },
+      {
+        "title": "OmniDocBench: Benchmarking Diverse PDF Document Parsing with Comprehensive Annotations",
+        "url": "https://arxiv.org/abs/2412.07626"
+      },
+      {
+        "title": "How Far Is Document Parsing from Solved? PureDocBench: A Source-Traceable Benchmark across Clean, Degraded, and Real-World Settings",
+        "url": "https://arxiv.org/abs/2605.07492"
+      },
+      {
+        "title": "OCR Hinders RAG: Evaluating the Cascading Impact of OCR on Retrieval-Augmented Generation",
+        "url": "https://arxiv.org/abs/2412.02592"
+      },
+      {
+        "title": "Claude Platform Docs: PDF support",
+        "url": "https://platform.claude.com/docs/en/build-with-claude/pdf-support"
       }
     ],
     "confidence": "high",
-    "lastReviewed": "2026-07-08"
+    "lastReviewed": "2026-12-04"
   },
   {
     "format": "scanned_pdf",
-    "summary": "Scanned PDFs require OCR and layout reconstruction before normal text retrieval works.",
+    "summary": "Scanned PDFs require OCR, vision-language parsing, or page-image indexing, with layout reconstruction, before normal text retrieval works.",
     "parserGuidance": [
       "Run OCR per page.",
-      "Keep confidence scores.",
+      "Keep confidence scores where the engine exposes them.",
       "Preserve image coordinates.",
-      "Separate handwritten or low-confidence regions."
+      "Separate handwritten or low-confidence regions.",
+      "Vision-language parsers handle complex layouts well but can silently alter values; keep a classic OCR pass or sampled checks where exact numerals matter.",
+      "Models that accept PDF pages or page images directly can answer over a few documents without a parsing pipeline; check page and size limits, and keep parsed text for indexing larger collections."
     ],
     "metadataToPreserve": [
       "source_id",
@@ -68,10 +88,11 @@
       "low OCR quality",
       "rotated pages",
       "columns merged out of order",
-      "tables become incoherent text"
+      "tables become incoherent text",
+      "a vision-language parser silently rewrites a value or drops a region"
     ],
     "localToolingNeeds": [
-      "OCR engine",
+      "OCR engine or vision-language parser",
       "image preprocessing",
       "layout analysis"
     ],
@@ -79,10 +100,26 @@
       {
         "title": "Tesseract OCR",
         "url": "https://github.com/tesseract-ocr/tesseract"
+      },
+      {
+        "title": "OmniDocBench: Benchmarking Diverse PDF Document Parsing with Comprehensive Annotations",
+        "url": "https://arxiv.org/abs/2412.07626"
+      },
+      {
+        "title": "How Far Is Document Parsing from Solved? PureDocBench: A Source-Traceable Benchmark across Clean, Degraded, and Real-World Settings",
+        "url": "https://arxiv.org/abs/2605.07492"
+      },
+      {
+        "title": "OCR Hinders RAG: Evaluating the Cascading Impact of OCR on Retrieval-Augmented Generation",
+        "url": "https://arxiv.org/abs/2412.02592"
+      },
+      {
+        "title": "Claude Platform Docs: PDF support",
+        "url": "https://platform.claude.com/docs/en/build-with-claude/pdf-support"
       }
     ],
     "confidence": "high",
-    "lastReviewed": "2026-07-08"
+    "lastReviewed": "2026-12-04"
   },
   {
     "format": "html_markdown",
@@ -354,7 +391,8 @@
       "Apply orientation correction, deskewing, and quality checks before OCR.",
       "Detect layout regions such as headings, paragraphs, tables, stamps, and handwriting.",
       "Keep OCR confidence at token or region level where the engine exposes it.",
-      "Retain the original image and coordinate references for evidence review."
+      "Retain the original image and coordinate references for evidence review.",
+      "Vision-language parsers can replace separate OCR and layout steps for complex captures, but check them for silently altered values and keep region coordinates for evidence review."
     ],
     "metadataToPreserve": [
       "source_id",
@@ -382,7 +420,7 @@
     ],
     "localToolingNeeds": [
       "image preprocessing",
-      "OCR engine",
+      "OCR engine or vision-language parser",
       "layout analysis",
       "table detector"
     ],
@@ -390,10 +428,22 @@
       {
         "title": "Tesseract OCR Documentation",
         "url": "https://tesseract-ocr.github.io/tessdoc/"
+      },
+      {
+        "title": "OmniDocBench: Benchmarking Diverse PDF Document Parsing with Comprehensive Annotations",
+        "url": "https://arxiv.org/abs/2412.07626"
+      },
+      {
+        "title": "How Far Is Document Parsing from Solved? PureDocBench: A Source-Traceable Benchmark across Clean, Degraded, and Real-World Settings",
+        "url": "https://arxiv.org/abs/2605.07492"
+      },
+      {
+        "title": "OCR Hinders RAG: Evaluating the Cascading Impact of OCR on Retrieval-Augmented Generation",
+        "url": "https://arxiv.org/abs/2412.02592"
       }
     ],
     "confidence": "high",
-    "lastReviewed": "2026-07-10"
+    "lastReviewed": "2026-12-04"
   },
   {
     "format": "academic_paper",

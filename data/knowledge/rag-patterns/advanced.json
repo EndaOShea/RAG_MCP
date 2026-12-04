@@ -68,7 +68,7 @@
     "citations": [
       {
         "title": "NIST SP 800-53 Rev. 5: Security and Privacy Controls",
-        "url": "https://csrc.nist.gov/publications/detail/sp/800-53/rev-5/final"
+        "url": "https://csrc.nist.gov/pubs/sp/800/53/r5/upd1/final"
       }
     ],
     "confidence": "high",
@@ -353,7 +353,8 @@
     "retrievalFit": [
       "multi-query",
       "reranker",
-      "metadata-filtered-retrieval"
+      "metadata-filtered-retrieval",
+      "hyde"
     ],
     "modalityNotes": [
       "Route table, log, transcript, and image questions to modality-aware indexes instead of treating all queries as prose search."
@@ -366,8 +367,8 @@
     },
     "citations": [
       {
-        "title": "Corrective Retrieval Augmented Generation",
-        "url": "https://arxiv.org/abs/2401.15884"
+        "title": "Adaptive-RAG: Learning to Adapt Retrieval-Augmented Large Language Models through Question Complexity",
+        "url": "https://arxiv.org/abs/2403.14403"
       }
     ],
     "confidence": "medium",
@@ -429,7 +430,8 @@
     "retrievalFit": [
       "fielded-search",
       "metadata-filtered-retrieval",
-      "reciprocal-rank-fusion"
+      "reciprocal-rank-fusion",
+      "ensemble-retrieval"
     ],
     "modalityNotes": [
       "Keep source-native IDs and permissions on every derived table row, transcript segment, log event, and page chunk."
@@ -592,8 +594,13 @@
     },
     "citations": [
       {
-        "title": "Semantic Caching to Accelerate Query Processing",
-        "url": "https://dl.acm.org/doi/10.1145/645923.671005"
+        "title": "GPTCache: An Open-Source Semantic Cache for LLM Applications Enabling Faster Answers and Cost Savings",
+        "url": "https://aclanthology.org/2023.nlposs-1.24/",
+        "evidenceType": "research"
+      },
+      {
+        "title": "vCache: Verified Semantic Prompt Caching",
+        "url": "https://arxiv.org/abs/2502.03771"
       }
     ],
     "confidence": "medium",
@@ -649,13 +656,15 @@
     "recommendedChunking": [
       "contextual-headers",
       "document-aware",
-      "parent-child"
+      "parent-child",
+      "late-chunking"
     ],
     "retrievalFit": [
       "bm25",
       "dense-vector",
       "reciprocal-rank-fusion",
-      "reranker"
+      "reranker",
+      "hypothetical-question-indexing"
     ],
     "modalityNotes": [
       "Generate context from document title, section path, page, table headers, figure captions, and source dates rather than from an ungrounded standalone summary."
@@ -731,7 +740,8 @@
       "query-decomposition",
       "graph-traversal",
       "auto-merging",
-      "reranker"
+      "reranker",
+      "step-back"
     ],
     "modalityNotes": [
       "Track source-level citations at every hop, including the entity, table row, or figure that supplied each intermediate claim."
@@ -882,7 +892,8 @@
       "multi-query",
       "query-expansion",
       "reciprocal-rank-fusion",
-      "dense-vector"
+      "dense-vector",
+      "mmr"
     ],
     "modalityNotes": [
       "Generate modality-specific query variants for figure labels, table headers, code identifiers, and transcript speaker turns when those representations use different vocabularies."
@@ -901,5 +912,424 @@
     ],
     "confidence": "medium",
     "lastReviewed": "2026-07-09"
+  },
+  {
+    "id": "agentic-search-rag",
+    "name": "Agentic Search (Index-Free Retrieval)",
+    "summary": "Gives a tool-using model direct search and read access to the source files and lets it gather evidence step by step, with no embedding index to build or refresh.",
+    "decisionGuidance": "Use for code repositories and small or fast-changing corpora where exact terms matter and an agent can afford several search turns per question. Prefer an index when the corpus is too large to scan, queries are conceptual rather than lexical, or latency must be low.",
+    "complexity": "high",
+    "latency": "high",
+    "localSupport": "partial",
+    "businessSupport": "yes",
+    "scaleRange": {
+      "minDocuments": 1,
+      "maxDocuments": 100000,
+      "minChunks": 1,
+      "maxChunks": null
+    },
+    "requiredComponents": [
+      "tool-using model",
+      "file search and read tools",
+      "step and token budget",
+      "permission-scoped file access"
+    ],
+    "goodFor": [
+      "code search and code assistants",
+      "configuration and log directories",
+      "small corpora that change constantly",
+      "exact identifier and error-string lookup"
+    ],
+    "badFor": [
+      "large document collections",
+      "low-latency question answering",
+      "queries whose wording never appears in the sources",
+      "scanned or image-only content"
+    ],
+    "strengths": [
+      "no index to build, version, or keep fresh",
+      "always reads the current file contents",
+      "exact matches on identifiers and paths"
+    ],
+    "weaknesses": [
+      "several model turns per question",
+      "quality depends heavily on the search tools and prompts",
+      "misses content the agent cannot name"
+    ],
+    "failureModes": [
+      "the agent never guesses the vocabulary the source uses",
+      "token cost exceeds an indexed lookup",
+      "search runs past its step budget without converging",
+      "file tools expose content outside the user's permission scope"
+    ],
+    "recommendedChunking": [],
+    "retrievalFit": [
+      "agentic-file-search"
+    ],
+    "modalityNotes": [
+      "Works on searchable text; scanned pages and images need extraction or page-image retrieval first."
+    ],
+    "costProfile": {
+      "indexing": "low",
+      "query": "high",
+      "infra": "low",
+      "notes": "Nothing to index; each question pays for repeated model turns and file reads."
+    },
+    "citations": [
+      {
+        "title": "Effective context engineering for AI agents",
+        "url": "https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents"
+      },
+      {
+        "title": "Is Grep All You Need? How Agent Harnesses Reshape Agentic Search",
+        "url": "https://arxiv.org/abs/2605.15184"
+      },
+      {
+        "title": "Embeddings vs. Grep: Rethinking the Dense Advantage in Code Search",
+        "url": "https://arxiv.org/abs/2611.20455"
+      },
+      {
+        "title": "BrowseComp-Plus: A More Fair and Transparent Evaluation Benchmark of Deep-Research Agent",
+        "url": "https://arxiv.org/abs/2508.06600"
+      }
+    ],
+    "confidence": "medium",
+    "lastReviewed": "2026-12-04"
+  },
+  {
+    "id": "visual-document-rag",
+    "name": "Visual Document RAG",
+    "summary": "Indexes document pages as images with a vision-language embedding model and answers from the retrieved page images, skipping OCR and text chunking.",
+    "decisionGuidance": "Use when pages are scanned or visually rich and text extraction loses layout, tables, or charts. Benchmark against an OCR text pipeline with a reranker before committing, because results are mixed and the index is much larger.",
+    "complexity": "high",
+    "latency": "medium",
+    "localSupport": "partial",
+    "businessSupport": "yes",
+    "scaleRange": {
+      "minDocuments": 10,
+      "maxDocuments": 1000000,
+      "minChunks": 100,
+      "maxChunks": 25000000
+    },
+    "requiredComponents": [
+      "page rendering",
+      "vision-language document embedding model",
+      "multi-vector index",
+      "vision-capable answer model"
+    ],
+    "goodFor": [
+      "scanned reports and forms",
+      "slide decks",
+      "documents where charts and tables carry the answer",
+      "corpora with unreliable OCR"
+    ],
+    "badFor": [
+      "born-digital text corpora",
+      "answers that need passage-level citations",
+      "CPU-only ingest at large scale",
+      "stores without multi-vector support"
+    ],
+    "strengths": [
+      "no OCR, layout analysis, or chunking pipeline to maintain",
+      "keeps layout, tables, and figures intact",
+      "one retrieval path for mixed page content"
+    ],
+    "weaknesses": [
+      "hundreds of vectors per page before pooling",
+      "page-level rather than passage-level evidence",
+      "GPU needed for practical ingest"
+    ],
+    "failureModes": [
+      "small text is unreadable at the chosen rendering resolution",
+      "the answer model misreads a retrieved chart or table",
+      "storage cost grows faster than the corpus",
+      "exact-term queries are missed without a text retriever alongside"
+    ],
+    "recommendedChunking": [
+      "page-based",
+      "image-aware"
+    ],
+    "retrievalFit": [
+      "page-image-retrieval",
+      "late-interaction",
+      "reranker"
+    ],
+    "modalityNotes": [
+      "Keep the page image, page number, and source document for citations; add a text index when exact strings or numerals must be matched."
+    ],
+    "costProfile": {
+      "indexing": "high",
+      "query": "medium",
+      "infra": "high",
+      "notes": "Vision-model embedding and multi-vector storage for every page; answer generation reads images."
+    },
+    "citations": [
+      {
+        "title": "ColPali: Efficient Document Retrieval with Vision Language Models",
+        "url": "https://arxiv.org/abs/2407.01449"
+      },
+      {
+        "title": "ViDoRe V3: A Comprehensive Evaluation of Retrieval Augmented Generation in Complex Real-World Scenarios",
+        "url": "https://arxiv.org/abs/2601.08620"
+      },
+      {
+        "title": "Lost in OCR Translation? Vision-Based Approaches to Robust Document Retrieval",
+        "url": "https://arxiv.org/abs/2505.05666"
+      },
+      {
+        "title": "Visual RAG Toolkit: Scaling Multi-Vector Visual Retrieval with Training-Free Pooling and Multi-Stage Search",
+        "url": "https://arxiv.org/abs/2602.12510"
+      }
+    ],
+    "confidence": "medium",
+    "lastReviewed": "2026-12-04"
+  },
+  {
+    "id": "full-context-rag",
+    "name": "Full-Context Prompting (Cache-Augmented Generation)",
+    "summary": "Loads the whole corpus into the model's context window as a cached prefix and answers without a retrieval step.",
+    "decisionGuidance": "Use when the entire corpus fits comfortably in the context window and changes rarely, so there is no retrieval step to miss evidence. Move to retrieval when the corpus outgrows the window, changes often, needs per-user permissions, or when accuracy falls as the prompt grows.",
+    "complexity": "low",
+    "latency": "medium",
+    "localSupport": "partial",
+    "businessSupport": "partial",
+    "scaleRange": {
+      "minDocuments": 1,
+      "maxDocuments": 200,
+      "minChunks": 1,
+      "maxChunks": 2000
+    },
+    "requiredComponents": [
+      "long-context model",
+      "prompt caching",
+      "corpus size monitoring",
+      "cache refresh on corpus change"
+    ],
+    "goodFor": [
+      "small stable knowledge bases",
+      "single manuals or policy sets",
+      "prototypes that need a baseline before building retrieval"
+    ],
+    "badFor": [
+      "corpora larger than the context window",
+      "per-user access control",
+      "frequently updated content",
+      "strict cost limits at high query volume"
+    ],
+    "strengths": [
+      "no retrieval errors, because nothing is left out",
+      "simplest possible pipeline",
+      "cached prefix lowers repeat-query cost and latency"
+    ],
+    "weaknesses": [
+      "accuracy degrades as the prompt grows",
+      "every corpus change invalidates the cache",
+      "all users see the same context"
+    ],
+    "failureModes": [
+      "the corpus silently outgrows the context window",
+      "distracting content lowers answer accuracy",
+      "a cache miss makes a query unexpectedly slow and expensive",
+      "restricted content is exposed because nothing filters it"
+    ],
+    "recommendedChunking": [],
+    "retrievalFit": [],
+    "modalityNotes": [
+      "Models that accept documents or page images directly can take PDFs without a parsing step; check page and size limits."
+    ],
+    "costProfile": {
+      "indexing": "low",
+      "query": "high",
+      "infra": "low",
+      "notes": "No index; each query reads the full corpus, with prompt caching recovering much of the repeated cost."
+    },
+    "citations": [
+      {
+        "title": "Don't Do RAG: When Cache-Augmented Generation is All You Need for Knowledge Tasks",
+        "url": "https://arxiv.org/abs/2412.15605"
+      },
+      {
+        "title": "Context Rot: How Increasing Input Tokens Impacts LLM Performance",
+        "url": "https://research.trychroma.com/context-rot",
+        "evidenceType": "research"
+      },
+      {
+        "title": "Claude Platform Docs: Prompt caching",
+        "url": "https://platform.claude.com/docs/en/build-with-claude/prompt-caching"
+      }
+    ],
+    "confidence": "medium",
+    "lastReviewed": "2026-12-04"
+  },
+  {
+    "id": "agent-memory-rag",
+    "name": "Agent Memory",
+    "summary": "Stores facts, preferences, and events from past interactions in a store the agent retrieves from and updates, so knowledge persists and changes across sessions.",
+    "decisionGuidance": "Use when an assistant must remember users or tasks across sessions and the remembered facts change over time. Plain conversational RAG is enough when only the current conversation matters.",
+    "complexity": "high",
+    "latency": "medium",
+    "localSupport": "partial",
+    "businessSupport": "yes",
+    "scaleRange": {
+      "minDocuments": 1,
+      "maxDocuments": 10000000,
+      "minChunks": 1,
+      "maxChunks": null
+    },
+    "requiredComponents": [
+      "memory extraction and update step",
+      "memory store with timestamps",
+      "conflict and supersession handling",
+      "per-user scoping and deletion"
+    ],
+    "goodFor": [
+      "long-running assistants",
+      "personalization across sessions",
+      "agents that accumulate task knowledge",
+      "facts that are revised over time"
+    ],
+    "badFor": [
+      "stateless question answering",
+      "single-session chat",
+      "settings where storing user facts is not permitted"
+    ],
+    "strengths": [
+      "keeps knowledge beyond the context window",
+      "tracks how facts change over time",
+      "reduces repeated questions to the user"
+    ],
+    "weaknesses": [
+      "write path needs as much care as retrieval",
+      "stale or wrong memories persist until corrected",
+      "privacy and deletion obligations apply to stored memories"
+    ],
+    "failureModes": [
+      "an outdated fact is recalled after the user corrected it",
+      "one user's memory leaks into another user's session",
+      "memory extraction stores a guess as a fact",
+      "the store grows without consolidation and retrieval degrades"
+    ],
+    "recommendedChunking": [
+      "propositional",
+      "sentence-window",
+      "sliding-window"
+    ],
+    "retrievalFit": [
+      "temporal-retrieval",
+      "metadata-filtered-retrieval",
+      "graph-traversal",
+      "dense-vector"
+    ],
+    "modalityNotes": [
+      "Store the source turn and timestamp with each memory so it can be audited, corrected, or deleted."
+    ],
+    "costProfile": {
+      "indexing": "medium",
+      "query": "medium",
+      "infra": "medium",
+      "notes": "Each interaction adds an extraction and update step; retrieval cost is ordinary."
+    },
+    "citations": [
+      {
+        "title": "Zep: A Temporal Knowledge Graph Architecture for Agent Memory",
+        "url": "https://arxiv.org/abs/2501.13956"
+      },
+      {
+        "title": "Evaluating Memory in LLM Agents via Incremental Multi-Turn Interactions",
+        "url": "https://arxiv.org/abs/2507.05257"
+      },
+      {
+        "title": "From RAG to Memory: Non-Parametric Continual Learning for Large Language Models",
+        "url": "https://arxiv.org/abs/2502.14802"
+      }
+    ],
+    "confidence": "medium",
+    "lastReviewed": "2026-12-04"
+  },
+  {
+    "id": "deep-research-rag",
+    "name": "Deep Research Agent",
+    "summary": "Runs a long, iterative research loop that plans, searches many sources over many steps, reads, and writes a cited report, often with parallel sub-agents.",
+    "decisionGuidance": "Use for open-ended questions that justify minutes of work and a large token budget, where the answer is a synthesized report rather than a lookup. Use single-pass or lightly agentic retrieval for everything else.",
+    "complexity": "very_high",
+    "latency": "high",
+    "localSupport": "partial",
+    "businessSupport": "partial",
+    "scaleRange": {
+      "minDocuments": 1000,
+      "maxDocuments": 10000000,
+      "minChunks": 10000,
+      "maxChunks": null
+    },
+    "requiredComponents": [
+      "planning model",
+      "search and read tools",
+      "step, time, and token budgets",
+      "citation tracking",
+      "report synthesis step"
+    ],
+    "goodFor": [
+      "market, literature, and due-diligence research",
+      "questions that span many sources",
+      "tasks where breadth matters more than speed"
+    ],
+    "badFor": [
+      "interactive question answering",
+      "cost-sensitive workloads",
+      "questions with a single authoritative source",
+      "tasks that need deterministic output"
+    ],
+    "strengths": [
+      "covers far more sources than one retrieval pass",
+      "adapts the search as it learns",
+      "produces a cited synthesis"
+    ],
+    "weaknesses": [
+      "uses many times the tokens of a single-pass answer",
+      "runs for minutes",
+      "hard to evaluate and reproduce"
+    ],
+    "failureModes": [
+      "the loop keeps searching without converging",
+      "an early wrong assumption steers every later step",
+      "citations do not support the claims they are attached to",
+      "sub-agents duplicate each other's work"
+    ],
+    "recommendedChunking": [
+      "document-aware",
+      "parent-child"
+    ],
+    "retrievalFit": [
+      "query-decomposition",
+      "multi-query",
+      "active-retrieval",
+      "reranker",
+      "listwise-llm-rerank"
+    ],
+    "modalityNotes": [
+      "Keep the source and retrieval step for every claim so the final report's citations can be checked."
+    ],
+    "costProfile": {
+      "indexing": "low",
+      "query": "high",
+      "infra": "medium",
+      "notes": "Indexing can be ordinary; each task spends many model and search calls, and multi-agent runs multiply that."
+    },
+    "citations": [
+      {
+        "title": "How we built our multi-agent research system",
+        "url": "https://www.anthropic.com/engineering/multi-agent-research-system"
+      },
+      {
+        "title": "BrowseComp-Plus: A More Fair and Transparent Evaluation Benchmark of Deep-Research Agent",
+        "url": "https://arxiv.org/abs/2508.06600"
+      },
+      {
+        "title": "Quantifying the Accuracy and Cost Impact of Design Decisions in Budget-Constrained Agentic LLM Search",
+        "url": "https://arxiv.org/abs/2603.08877"
+      }
+    ],
+    "confidence": "medium",
+    "lastReviewed": "2026-12-04"
   }
 ]

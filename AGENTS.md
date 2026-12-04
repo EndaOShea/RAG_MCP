@@ -41,7 +41,7 @@ For VPS-style local execution, prefer Docker or Docker Compose.
 Use strict TypeScript with ES modules. Keep code readable and explicit.
 
 - Use 2-space indentation.
-- Target Node.js 22 or newer.
+- Target Node.js 22.12 or newer.
 - Use `camelCase` for variables/functions and `PascalCase` for exported types/schemas.
 - Name schema exports with a `Schema` suffix, for example `RagPatternSchema`.
 - Keep MCP tools small and delegate logic to `src/core/`.
@@ -65,6 +65,8 @@ Tests use Node’s built-in test runner with `node:test` and `node:assert/strict
 Every curated entry needs `citations`, `confidence`, and `lastReviewed`. Costed sections also require a qualitative `costProfile` with `indexing`, `query`, `infra`, and `notes`; use only `low`, `medium`, or `high`, with no dollar figures. The costed sections are RAG patterns, chunking strategies, retrieval methods, embedding options, and vector databases.
 
 Evaluation metrics require `concernTags`, and retrieval methods require `traitTags`; keep those tags aligned with the controlled vocabularies used by the advisory selectors. RAG pattern `recommendedChunking` and `retrievalFit` values, plus decision rule `recommend` and `avoid` values, must reference real existing IDs.
+
+A RAG pattern is selectable by the planner only through an architecture component in `data/knowledge/architecture-components.json`; the pattern's classification names that component. Conflicts between components must be declared on both sides. A retrieval foundation that builds no chunk or embedding index must also be listed in `src/core/planner/foundations.ts` and must declare no chunking strategies.
 
 The `recommend_rag_architecture` tool advertises `contentTraits` from decision rule `when.contentTraits` values plus baseline traits. Keep rule traits stable and deliberate. Architecture hard-fit filtering should only exclude true incompatibilities such as above-maximum scale or local-only conflicts; below-minimum scale is a soft penalty so required security, freshness, or governance patterns can still surface for small corpora.
 

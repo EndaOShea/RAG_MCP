@@ -120,12 +120,13 @@ export function generateSemanticImplementationGraph(
     for (const dependency of step.dependsOn) builder.edge(stepId(dependency), stepId(step.id), "requires", step.disposition, step.provenance);
   }
   if (recordIds.has("acl-record")) builder.edge(stepId("attach-acl"), "record:acl-record", "feeds", "required", blueprint.ingestion.records.find(({ id }) => id === "acl-record")!.provenance);
+  const foundationId = architecture.recommended.find(({ layer }) => layer === "retrieval-foundation")?.id ?? "";
   const ingestionFunctionProvenance = policyProvenance("semantic-ingestion-responsibilities", "The high-level v0.2 ingestion steps expand into explicit parser, normalization, chunking, and embedding responsibilities.");
   for (const [id, name, kind] of [
     ["parse-source", "Parse source content", "parser"],
     ["normalize-document", "Normalize extracted content", "normalizer"],
-    ["chunk-content", "Create deterministic retrieval units", "chunker"],
-    ["embed-content", "Create versioned embedding records", "embedder"]
+    ["chunk-content", ingestionFunctionNames["chunk-content"][foundationId] ?? "Create deterministic retrieval units", "chunker"],
+    ["embed-content", ingestionFunctionNames["embed-content"][foundationId] ?? "Create versioned embedding records", "embedder"]
   ] as const) builder.node({ id: stepId(id), sourceId: id, name, kind, layer: "ingestion", disposition: "required", provenance: ingestionFunctionProvenance });
   builder.edge("record:source-record", stepId("parse-source"), "feeds", "required", ingestionFunctionProvenance);
   builder.edge(stepId("parse-source"), stepId("normalize-document"), "feeds", "required", ingestionFunctionProvenance);
@@ -284,6 +285,21 @@ class SemanticGraphBuilder {
     return { ...base, nodes: [...this.nodes.values()].sort((a, b) => a.id.localeCompare(b.id)), edges: [...this.edges.values()].sort((a, b) => a.id.localeCompare(b.id)) };
   }
 }
+
+// The graph keeps one ingestion shape for every design. Foundations that build no chunk or
+// embedding index reuse the same two positions for the work they do instead.
+const ingestionFunctionNames: Record<"chunk-content" | "embed-content", Record<string, string>> = {
+  "chunk-content": {
+    "visual-document-rag": "Render each page as a retrieval unit",
+    "full-context-rag": "Split sources into citable sections",
+    "agentic-search-rag": "Keep source files addressable by path and line"
+  },
+  "embed-content": {
+    "visual-document-rag": "Create versioned page-image embedding records",
+    "full-context-rag": "Assemble the versioned corpus prefix",
+    "agentic-search-rag": "Publish the permitted file catalog"
+  }
+};
 
 function connectComponents(builder: SemanticGraphBuilder, architecture: CompositionalArchitecturePlan, blueprint: ImplementationBlueprint): void {
   for (const component of [...architecture.mandatory, ...architecture.recommended]) {

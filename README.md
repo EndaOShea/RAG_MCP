@@ -57,20 +57,20 @@ The knowledge base is versioned by the manifest in `data/knowledge.json`. Each t
 
 Current sections:
 
-- `data/knowledge/rag-patterns/basic.json` and `data/knowledge/rag-patterns/advanced.json`: 23 architectures including naive, hybrid, GraphRAG, multimodal, long-context, contextual-retrieval, conversational, SQL/structured, multi-hop, speculative, RAG Fusion, adaptive, federated, self-checking, and cache-aware RAG.
-- `data/knowledge/chunking-strategies.json`: chunking approaches such as recursive, parent-child, semantic, late, layout-aware, propositional, page-based, table-aware, image-aware, sentence-window, and document-aware chunking.
+- `data/knowledge/rag-patterns/basic.json` and `data/knowledge/rag-patterns/advanced.json`: 28 architectures including naive, hybrid, GraphRAG, multimodal, long-context, contextual-retrieval, conversational, SQL/structured, multi-hop, speculative, RAG Fusion, adaptive, federated, self-checking, cache-aware, agentic-search, visual-document, full-context, agent-memory, and deep-research RAG.
+- `data/knowledge/chunking-strategies.json`: chunking approaches such as recursive, parent-child, semantic, late, layout-aware, propositional, page-based, table-aware, image-aware, sentence-window, document-aware, and LLM-driven chunking.
 - `data/knowledge/processors/documents.json` and `data/knowledge/processors/structured.json`: processing guidance for 21 source formats, including PDFs and scans; HTML/Markdown; spreadsheets and CSV; codebases and Jupyter notebooks; email, tickets, and chat; API JSON and XML; slide decks, wikis, and logs; audio, video, and image documents; and academic, legal, and financial reports.
-- `data/knowledge/retrieval-methods.json`: 26 techniques including BM25, dense vectors, reranking, RRF, metadata filtering, semantic caching, fielded search, temporal retrieval, graph traversal, late interaction, self-query, auto-merging, contextual compression, step-back retrieval, query expansion, ensemble retrieval, small-to-big retrieval, listwise reranking, and active retrieval.
-- `data/knowledge/embedding-options.json`: embedding model families by modality, locality, multilingual support, operational cautions, Matryoshka representations, quantization, and hosted large-model APIs.
-- `data/knowledge/vector-databases.json`: 18 vector stores—including FAISS, Qdrant, Pinecone, Redis, MongoDB Atlas Vector Search, Azure AI Search, Vespa, turbopuffer, sqlite-vec, Typesense, SingleStore, and ClickHouse—compared by deployment, filtering, hybrid retrieval, indexing, and operational tradeoffs.
-- `data/knowledge/evaluation-metrics.json`: 22 metrics covering retrieval quality (Recall@K, Precision@K, MRR, nDCG, MAP, hit rate, and context quality), answer quality (faithfulness, groundedness, relevance, and correctness), citations, abstention and negative rejection, noise robustness, latency, throughput, cost, freshness, and permission leakage.
+- `data/knowledge/retrieval-methods.json`: 32 techniques including BM25, learned sparse retrieval, dense vectors, reranking, RRF, metadata filtering, semantic caching, fielded search, temporal retrieval, graph traversal, DRIFT search, late interaction, page-image retrieval, agentic file search, structured query generation, hypothetical question indexing, self-query, auto-merging, contextual compression, step-back retrieval, query expansion, ensemble retrieval, small-to-big retrieval, listwise reranking, and active retrieval.
+- `data/knowledge/embedding-options.json`: embedding model families by modality, locality, multilingual support, operational cautions, Matryoshka representations, quantization, hosted large-model APIs, late-interaction multi-vector models, open-weight LLM-based models, and unified multimodal and visual-document models.
+- `data/knowledge/vector-databases.json`: 28 vector stores and managed retrieval services—including FAISS, Qdrant, pgvector, Pinecone, Redis, MongoDB Atlas Vector Search, Azure AI Search, Vespa, turbopuffer, sqlite-vec, Typesense, SingleStore, ClickHouse, Amazon S3 Vectors, Amazon Bedrock Knowledge Bases, Vertex AI, Databricks, Snowflake Cortex Search, Neo4j, Oracle, Cloudflare Vectorize, Couchbase, and MariaDB—compared by deployment, filtering, hybrid retrieval, indexing, and operational tradeoffs, with optional reviewed fields for multi-vector support, built-in inference, filtered-search strategy, storage tier, licence, and edition-gated features.
+- `data/knowledge/evaluation-metrics.json`: 38 metrics covering retrieval quality (Recall@K, Precision@K, MRR, nDCG, MAP, hit rate, and context quality), answer quality (faithfulness, groundedness, relevance, correctness, nugget recall, and context utilization), citation coverage, precision, and recall, abstention, over-refusal and negative rejection, noise robustness, judge-human agreement, attack success rate, latency, time to first token, timeouts, throughput, cost, tokens and cache hits, agent steps and tool calls, freshness and deletion lag, and permission leakage and ACL sync lag.
 - `data/knowledge/scale-bands.json`: seven architecture and infrastructure defaults for a single document, tiny local and offline-local deployments, small business, mid-market, large enterprise, and web-scale corpora.
 - `data/knowledge/modality-guides.json`: nine modality guides for images, tables, pages/paragraphs, audio/video, structured records, code, mathematical formulas, charts/diagrams, and time series.
 - `data/knowledge/vocabularies.json`: canonical file types, modalities, content traits, query types, constraints, and deployment targets with reviewed aliases for deterministic input normalization.
-- `data/knowledge/architecture-components.json` and `data/knowledge/architecture-pattern-classifications.json`: typed architecture layers, component responsibilities, pattern classifications, compatibility relationships, and traceable chunking/retrieval contributions used by the compositional planner.
-- `data/knowledge/task-intent-profiles.json`: versioned ordinary-language signals, task-specific component capabilities, and unsuitable implementation families for fact lookup, semantic similarity, counterarguments, claim verification, exact identifiers, multi-hop relationships, and conversational follow-ups.
-- `data/knowledge/problem-guides.json`: symptom-driven diagnostics for hallucinations, retrieval and chunk-boundary misses, long-context failures, multilingual retrieval, embedding drift, source conflicts, indirect prompt injection, numeric aggregation, multi-hop reasoning, stale answers, permissions, latency, cost, citation quality, and over-retrieval noise.
-- `data/knowledge/decision-rules.json`: 30 deterministic recommendation rules with explicit `all`, `any`, and `none` conditions that connect workload traits—such as multimodal, conversational, SQL/structured, long-context, and multi-hop requirements—to RAG patterns and required extras.
+- `data/knowledge/architecture-components.json` and `data/knowledge/architecture-pattern-classifications.json`: 36 typed architecture components with their layers, responsibilities, pattern classifications, compatibility relationships, and traceable chunking/retrieval contributions used by the compositional planner.
+- `data/knowledge/task-intent-profiles.json`: versioned ordinary-language signals, task-specific component capabilities, and unsuitable implementation families for fact lookup, semantic similarity, counterarguments, claim verification, exact identifiers, multi-hop relationships, conversational follow-ups, and cross-document synthesis.
+- `data/knowledge/problem-guides.json`: symptom-driven diagnostics for hallucinations, retrieval and chunk-boundary misses, long-context failures, multilingual retrieval, embedding drift, source conflicts, indirect prompt injection, numeric aggregation, multi-hop reasoning, stale answers, permissions, latency, cost, citation quality, over-retrieval noise, corpus poisoning, sensitive-data leakage, a missing evaluation set, parsing and OCR errors, filtered-search recall collapse, runaway agent loops, conversational drift, and over-refusal. Guide `metrics` reference evaluation-metric IDs wherever a catalog entry exists.
+- `data/knowledge/decision-rules.json`: 35 deterministic recommendation rules with explicit `all`, `any`, and `none` conditions that connect workload traits—such as multimodal, conversational, SQL/structured, long-context, and multi-hop requirements—to RAG patterns and required extras.
 
 Runtime behavior is read-only and deterministic.
 
@@ -173,6 +173,27 @@ and reciprocal-rank fusion therefore requires hybrid-search support even when an
 component, such as multimodal retrieval, is the named foundation. The generated
 request-time blueprint exposes the lexical and dense branches plus their fusion stage
 in one contiguous ordered path.
+
+The planner chooses among ten retrieval foundations. Besides the indexed foundations
+(dense, hybrid, graph, late-interaction, multimodal, structured, and federated), it can
+select page-image retrieval for scanned or slide pages, full-context prompting for a
+small stable corpus that is shown to fit one prompt, and agentic search over source
+files. Full-context prompting and agentic search build no chunk or embedding index, so
+a design based on either one omits the chunking, embedding, and vector-store selections
+and says why. The `agent-memory` and `deep-research` content traits add the matching
+memory and research components to whichever foundation is selected. In the same way the
+`synthesis` trait adds a summary hierarchy (RAPTOR), `self_checking` adds evidence
+critique (Self-RAG), `parallel-evidence` adds speculative drafting, and
+`agentic-workflow` adds agentic orchestration. A component is rejected, with the reason
+returned, when it conflicts with a selected component or falls outside its reviewed
+scale.
+
+Under a strict latency requirement (a required `low_latency` constraint or a required
+p95 of 500 ms or less), every enhancement whose pattern is rated high latency is
+rejected: corrective retrieval, multi-hop orchestration, agentic orchestration, evidence
+critique, and deep research. The abstention policy is still selected when the workload
+asks for abstention. The design summary lists each rejected component and its reason
+under "Components considered and not selected".
 
 The tools below are the v0.1 knowledge-exploration surface. The five superseded v0.1 recommenders (`recommend_rag_architecture`, `recommend_chunking`, `recommend_embedding_model_type`, `recommend_vector_database`, `rag_evaluation_plan`) were removed in v0.4.0; their replacements are the v0.2 tools above — see [`docs/migration-v0.2.md`](docs/migration-v0.2.md).
 
@@ -363,7 +384,7 @@ Install dependencies:
 npm install
 ```
 
-Use Node 22 or newer.
+Use Node 22.12 or newer.
 
 Run checks:
 

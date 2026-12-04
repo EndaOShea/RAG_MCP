@@ -1,6 +1,6 @@
 {
-  "version": "2026.07.15-structural-units-1",
-  "lastReviewed": "2026-07-15",
+  "version": "2026.12.04-corpus-review-1",
+  "lastReviewed": "2026-12-04",
   "sections": {
     "ragPatterns": [
       "knowledge/rag-patterns/basic.json",

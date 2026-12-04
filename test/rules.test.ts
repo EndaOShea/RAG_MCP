@@ -145,7 +145,7 @@ test("relationship-heavy corpora rank GraphRAG highly", () => {
   assert.ok(surfacedIds(result).slice(0, 3).includes("graph-rag"));
 });
 
-test("scanned PDFs require OCR and layout extras", () => {
+test("scanned PDFs require a text or page-image extraction path and layout extras", () => {
   const result = recommendArchitecture(
     {
       documentCount: 2000,
@@ -156,7 +156,7 @@ test("scanned PDFs require OCR and layout extras", () => {
   );
 
   const extras = surfacedExtras(result);
-  assert.ok(extras.includes("OCR"));
+  assert.ok(extras.includes("OCR, vision-model parsing, or page-image embeddings"));
   assert.ok(extras.includes("layout analysis"));
 });
 
@@ -362,7 +362,8 @@ test("new content traits surface their dedicated RAG patterns", () => {
     { traits: ["multi-hop"], fileTypes: ["pdf"], expected: "multi-hop-rag" },
     { traits: ["ambiguous-chunks"], fileTypes: ["financial_report"], expected: "contextual-retrieval-rag" },
     { traits: ["query-ambiguity"], fileTypes: ["html_markdown"], expected: "rag-fusion" },
-    { traits: ["parallel-evidence"], fileTypes: ["academic_paper"], expected: "speculative-rag" }
+    { traits: ["parallel-evidence"], fileTypes: ["academic_paper"], expected: "speculative-rag" },
+    { traits: ["agentic-workflow"], fileTypes: ["html_markdown"], expected: "agentic-rag" }
   ];
 
   for (const { traits, fileTypes, expected } of cases) {

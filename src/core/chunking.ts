@@ -103,6 +103,7 @@ function scoreStrategy(
   if (input.documentStructure === "pages" && ["page-based", "layout-aware", "document-aware"].includes(strategy.id)) score += 45;
   if ((input.maximumDocumentTokens ?? 0) > 20000 && strategy.id === "parent-child") score += 45;
   if (retrieval.some((value) => ["auto-merging", "parent-child"].includes(value)) && strategy.id === "parent-child") score += 50;
+  if (retrieval.includes("page-image-retrieval") && strategy.id === "page-based") score += 100;
   if (input.answerGranularity === "fact" && ["sentence-window", "propositional"].includes(strategy.id)) score += 35;
   if (input.answerGranularity === "section" && ["document-aware", "parent-child"].includes(strategy.id)) score += 30;
   if (traits.includes("structural-units") && ["parent-child", "document-aware"].includes(strategy.id)) score += 60;

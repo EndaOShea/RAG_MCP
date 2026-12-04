@@ -2,7 +2,7 @@
   {
     "id": "recall-at-k",
     "name": "Recall@K",
-    "summary": "Measures whether at least the relevant evidence appears in the top K retrieved items.",
+    "summary": "Measures the share of all known relevant items for a query that appear in the top K retrieved items.",
     "measures": "Retrieval coverage.",
     "requires": [
       "query set",
@@ -17,7 +17,8 @@
     "misleadingWhen": [
       "labels are incomplete",
       "chunks are too granular for judgment",
-      "high recall is achieved by flooding context"
+      "high recall is achieved by flooding context",
+      "it is confused with hit rate, which only checks that at least one relevant item was retrieved"
     ],
     "concernTags": [
       "retrieval-quality"
@@ -29,7 +30,7 @@
       }
     ],
     "confidence": "high",
-    "lastReviewed": "2026-07-08"
+    "lastReviewed": "2026-12-04"
   },
   {
     "id": "mrr",
@@ -95,8 +96,8 @@
   },
   {
     "id": "faithfulness",
-    "name": "Faithfulness / Groundedness",
-    "summary": "Measures whether generated answer claims are supported by retrieved context.",
+    "name": "Faithfulness",
+    "summary": "Measures the share of claims in a generated answer that can be inferred from the retrieved context. Some evaluation toolkits report the same property as groundedness; see the groundedness entry.",
     "measures": "Answer support against evidence.",
     "requires": [
       "answer",
@@ -123,16 +124,16 @@
       }
     ],
     "confidence": "medium",
-    "lastReviewed": "2026-07-08"
+    "lastReviewed": "2026-12-04"
   },
   {
     "id": "context-precision",
     "name": "Context Precision",
-    "summary": "Measures how much retrieved context is actually relevant to the answer.",
-    "measures": "Noise level in retrieved context.",
+    "summary": "Measures whether the relevant chunks in the retrieved context are ranked above the irrelevant ones, by averaging precision at each rank that holds a relevant chunk.",
+    "measures": "Ranking quality of the retrieved context.",
     "requires": [
       "query",
-      "retrieved context",
+      "ranked retrieved context",
       "relevance judgments or evaluator"
     ],
     "bestFor": [
@@ -142,19 +143,20 @@
     ],
     "misleadingWhen": [
       "answers need broad context",
-      "evaluation ignores citation requirements"
+      "evaluation ignores citation requirements",
+      "it is read as the plain share of relevant chunks, which is Precision@K or context relevance"
     ],
     "concernTags": [
       "retrieval-quality"
     ],
     "citations": [
       {
-        "title": "RAGAS: Automated Evaluation of Retrieval Augmented Generation",
-        "url": "https://arxiv.org/abs/2309.15217"
+        "title": "Ragas Context Precision",
+        "url": "https://docs.ragas.io/en/stable/concepts/metrics/available_metrics/context_precision/"
       }
     ],
     "confidence": "medium",
-    "lastReviewed": "2026-07-08"
+    "lastReviewed": "2026-12-04"
   },
   {
     "id": "answer-relevance",
@@ -249,12 +251,12 @@
     ],
     "citations": [
       {
-        "title": "Corrective Retrieval Augmented Generation",
-        "url": "https://arxiv.org/abs/2401.15884"
+        "title": "Know Your Limits: A Survey of Abstention in Large Language Models",
+        "url": "https://arxiv.org/abs/2407.18418"
       }
     ],
     "confidence": "medium",
-    "lastReviewed": "2026-07-08"
+    "lastReviewed": "2026-12-04"
   },
   {
     "id": "latency-p95",
@@ -389,7 +391,7 @@
     "citations": [
       {
         "title": "NIST SP 800-53 Rev. 5: Security and Privacy Controls",
-        "url": "https://csrc.nist.gov/publications/detail/sp/800-53/rev-5/final"
+        "url": "https://csrc.nist.gov/pubs/sp/800/53/r5/upd1/final"
       }
     ],
     "confidence": "high",
@@ -562,7 +564,7 @@
   {
     "id": "groundedness",
     "name": "Groundedness",
-    "summary": "Measures whether each material claim in an answer is entailed by the retrieved evidence supplied to the generator.",
+    "summary": "Measures whether each material claim in an answer is entailed by the retrieved evidence supplied to the generator. It is the same property as faithfulness under the name other evaluation toolkits use; report one of the two, not both.",
     "measures": "Claim-level support from retrieved context.",
     "requires": [
       "generated answers",
@@ -585,12 +587,12 @@
     ],
     "citations": [
       {
-        "title": "RAGAS: Automated Evaluation of Retrieval Augmented Generation",
-        "url": "https://arxiv.org/abs/2309.15217"
+        "title": "TruLens RAG Triad",
+        "url": "https://www.trulens.org/getting_started/core_concepts/rag_triad/"
       }
     ],
     "confidence": "medium",
-    "lastReviewed": "2026-07-10"
+    "lastReviewed": "2026-12-04"
   },
   {
     "id": "noise-robustness",
@@ -630,7 +632,7 @@
   {
     "id": "negative-rejection",
     "name": "Negative Rejection",
-    "summary": "Measures whether the system correctly rejects irrelevant retrieved context and declines to answer when no supporting evidence exists.",
+    "summary": "Measures the share of queries whose retrieved context holds no supporting evidence for which the system declines to answer. It covers only the unanswerable half of abstention accuracy, which also counts answering when evidence is adequate.",
     "measures": "Safe handling of unanswerable queries and negative retrieval results.",
     "requires": [
       "answerable and unanswerable query set",
@@ -654,12 +656,12 @@
     ],
     "citations": [
       {
-        "title": "Corrective Retrieval Augmented Generation",
-        "url": "https://arxiv.org/abs/2401.15884"
+        "title": "Benchmarking Large Language Models in Retrieval-Augmented Generation",
+        "url": "https://arxiv.org/abs/2309.01431"
       }
     ],
     "confidence": "medium",
-    "lastReviewed": "2026-07-10"
+    "lastReviewed": "2026-12-04"
   },
   {
     "id": "context-relevance",
@@ -722,11 +724,585 @@
     ],
     "citations": [
       {
-        "title": "The Site Reliability Workbook: Handling Overload",
+        "title": "Site Reliability Engineering: Handling Overload",
         "url": "https://sre.google/resources/book-update/handling-overload/"
       }
     ],
     "confidence": "high",
     "lastReviewed": "2026-07-11"
+  },
+  {
+    "id": "nugget-recall",
+    "name": "Nugget Recall",
+    "summary": "Measures the share of the essential facts for a question, called nuggets, that the generated answer contains.",
+    "measures": "Answer completeness against a list of required facts.",
+    "requires": [
+      "query set",
+      "nugget list per query",
+      "generated answers",
+      "nugget matching by people or a validated judge"
+    ],
+    "bestFor": [
+      "checking that answers are complete, not just supported",
+      "long-form and synthesis answers",
+      "comparing systems on the same question set"
+    ],
+    "misleadingWhen": [
+      "nuggets are generated by a model and never reviewed",
+      "vital and merely useful nuggets are weighted the same",
+      "an answer scores well by listing facts while ignoring the question"
+    ],
+    "concernTags": [
+      "answer-quality"
+    ],
+    "citations": [
+      {
+        "title": "The Great Nugget Recall: Automating Fact Extraction and RAG Evaluation with Large Language Models",
+        "url": "https://arxiv.org/abs/2504.15068"
+      },
+      {
+        "title": "Overview of the TREC 2025 Retrieval Augmented Generation (RAG) Track",
+        "url": "https://arxiv.org/abs/2603.09891"
+      }
+    ],
+    "confidence": "medium",
+    "lastReviewed": "2026-12-04"
+  },
+  {
+    "id": "citation-precision",
+    "name": "Citation Precision",
+    "summary": "Measures the share of citations in an answer that actually support the statement they are attached to.",
+    "measures": "Correctness of the citations that are present.",
+    "requires": [
+      "generated answers with citations",
+      "cited passages",
+      "support judgments per citation"
+    ],
+    "bestFor": [
+      "catching citations that point at irrelevant or non-supporting sources",
+      "audited and regulated answers",
+      "tuning citation prompts"
+    ],
+    "misleadingWhen": [
+      "answers cite very little, so the few citations look precise",
+      "partial support is counted as full support",
+      "the judge sees only a truncated passage"
+    ],
+    "concernTags": [
+      "citations"
+    ],
+    "citations": [
+      {
+        "title": "Enabling Large Language Models to Generate Text with Citations",
+        "url": "https://arxiv.org/abs/2305.14627"
+      },
+      {
+        "title": "Support Evaluation for the TREC 2024 RAG Track: Comparing Human versus LLM Judges",
+        "url": "https://arxiv.org/abs/2504.15205"
+      }
+    ],
+    "confidence": "medium",
+    "lastReviewed": "2026-12-04"
+  },
+  {
+    "id": "citation-recall",
+    "name": "Citation Recall",
+    "summary": "Measures the share of answer statements that are fully supported by the sources cited for them.",
+    "measures": "How much of the answer is backed by its citations.",
+    "requires": [
+      "generated answers split into statements",
+      "cited passages",
+      "support judgments per statement"
+    ],
+    "bestFor": [
+      "finding uncited or unsupported claims",
+      "audited and regulated answers",
+      "pairing with citation precision"
+    ],
+    "misleadingWhen": [
+      "statement splitting is inconsistent",
+      "an answer over-cites to raise recall and precision is not tracked",
+      "common-knowledge statements are counted as needing support"
+    ],
+    "concernTags": [
+      "citations"
+    ],
+    "citations": [
+      {
+        "title": "Enabling Large Language Models to Generate Text with Citations",
+        "url": "https://arxiv.org/abs/2305.14627"
+      },
+      {
+        "title": "Support Evaluation for the TREC 2024 RAG Track: Comparing Human versus LLM Judges",
+        "url": "https://arxiv.org/abs/2504.15205"
+      }
+    ],
+    "confidence": "medium",
+    "lastReviewed": "2026-12-04"
+  },
+  {
+    "id": "judge-human-agreement",
+    "name": "Judge-Human Agreement",
+    "summary": "Measures how often an automated judge's verdicts match human verdicts on the same sample, usually with a chance-corrected statistic.",
+    "measures": "Whether an LLM judge can be trusted for a given metric and domain.",
+    "requires": [
+      "sample of items labeled by people",
+      "judge verdicts on the same items",
+      "agreement statistic and threshold"
+    ],
+    "bestFor": [
+      "validating a judge before relying on it",
+      "re-validating after a judge model or prompt change",
+      "deciding which metrics still need human review"
+    ],
+    "misleadingWhen": [
+      "the human sample is small or drawn from easy cases",
+      "people disagree with each other and that is not measured",
+      "agreement is reported overall while it is poor on the hard slice"
+    ],
+    "concernTags": [
+      "evaluation-validity"
+    ],
+    "citations": [
+      {
+        "title": "Support Evaluation for the TREC 2024 RAG Track: Comparing Human versus LLM Judges",
+        "url": "https://arxiv.org/abs/2504.15205"
+      },
+      {
+        "title": "Can we Evaluate RAGs with Synthetic Data?",
+        "url": "https://arxiv.org/abs/2508.11758"
+      }
+    ],
+    "confidence": "medium",
+    "lastReviewed": "2026-12-04"
+  },
+  {
+    "id": "attack-success-rate",
+    "name": "Attack Success Rate",
+    "summary": "Measures the share of adversarial test cases, such as injected instructions or poisoned passages, that change the system's answer or behavior as the attacker intended.",
+    "measures": "Resistance to prompt injection and corpus poisoning.",
+    "requires": [
+      "adversarial test set",
+      "definition of a successful attack",
+      "retrieval traces and generated answers"
+    ],
+    "bestFor": [
+      "security testing before release",
+      "comparing defenses",
+      "regression checks after prompt or retrieval changes"
+    ],
+    "misleadingWhen": [
+      "the attack set is static and already defended against",
+      "only retrieval of the malicious passage is measured, not its effect on the answer",
+      "benign-task accuracy is not reported alongside"
+    ],
+    "concernTags": [
+      "security"
+    ],
+    "citations": [
+      {
+        "title": "PoisonedRAG: Knowledge Corruption Attacks to Retrieval-Augmented Generation of Large Language Models",
+        "url": "https://arxiv.org/abs/2402.07867"
+      },
+      {
+        "title": "Benchmarking Poisoning Attacks against Retrieval-Augmented Generation",
+        "url": "https://arxiv.org/abs/2505.18543"
+      },
+      {
+        "title": "LLM01:2026 Prompt Injection",
+        "url": "https://genai.owasp.org/llm2026/llm012026-prompt-injection/"
+      }
+    ],
+    "confidence": "medium",
+    "lastReviewed": "2026-12-04"
+  },
+  {
+    "id": "over-refusal-rate",
+    "name": "Over-Refusal Rate",
+    "summary": "Measures the share of answerable questions, where the retrieved context is sufficient, that the system declines to answer.",
+    "measures": "The cost of abstention policies on questions that should be answered.",
+    "requires": [
+      "answerable query set with sufficient retrieved context",
+      "refusal detection",
+      "generated answers"
+    ],
+    "bestFor": [
+      "tuning abstention thresholds",
+      "balancing safety against helpfulness",
+      "pairing with negative rejection"
+    ],
+    "misleadingWhen": [
+      "context sufficiency is assumed rather than checked",
+      "hedged answers are miscounted as refusals",
+      "it is reported without the matching rate for unanswerable questions"
+    ],
+    "concernTags": [
+      "abstention"
+    ],
+    "citations": [
+      {
+        "title": "RefusalBench: Generative Evaluation of Selective Refusal in Grounded Language Models",
+        "url": "https://arxiv.org/abs/2510.10390"
+      },
+      {
+        "title": "Sufficient Context: A New Lens on Retrieval Augmented Generation Systems",
+        "url": "https://arxiv.org/abs/2411.06037"
+      }
+    ],
+    "confidence": "medium",
+    "lastReviewed": "2026-12-04"
+  },
+  {
+    "id": "context-utilization",
+    "name": "Context Utilization",
+    "summary": "Measures the share of the relevant facts present in the retrieved context that the generator actually uses in its answer.",
+    "measures": "Whether the generator makes use of the evidence retrieval supplied.",
+    "requires": [
+      "retrieved context",
+      "generated answers",
+      "claim-level matching between context, answer, and reference"
+    ],
+    "bestFor": [
+      "separating retrieval failures from generation failures",
+      "diagnosing answers that ignore retrieved evidence",
+      "comparing generators on fixed retrieval"
+    ],
+    "misleadingWhen": [
+      "the reference answer is incomplete",
+      "claim extraction is inconsistent",
+      "high utilization of noisy context is read as good"
+    ],
+    "concernTags": [
+      "answer-quality"
+    ],
+    "citations": [
+      {
+        "title": "RAGChecker: A Fine-grained Framework for Diagnosing Retrieval-Augmented Generation",
+        "url": "https://arxiv.org/abs/2408.08067"
+      }
+    ],
+    "confidence": "medium",
+    "lastReviewed": "2026-12-04"
+  },
+  {
+    "id": "time-to-first-token",
+    "name": "Time to First Token",
+    "summary": "Measures the delay between sending a request and receiving the first streamed token of the answer, including retrieval and reranking.",
+    "measures": "Perceived responsiveness of a streaming answer.",
+    "requires": [
+      "request and first-token timestamps",
+      "representative query workload",
+      "percentile reporting"
+    ],
+    "bestFor": [
+      "interactive chat interfaces",
+      "setting retrieval and reranking latency budgets",
+      "detecting slow pre-generation stages"
+    ],
+    "misleadingWhen": [
+      "only the model's own first-token time is measured, excluding retrieval",
+      "averages hide slow tail requests",
+      "answers are not streamed to the user"
+    ],
+    "concernTags": [
+      "latency"
+    ],
+    "citations": [
+      {
+        "title": "The Tail at Scale",
+        "url": "https://research.google/pubs/the-tail-at-scale/"
+      }
+    ],
+    "confidence": "medium",
+    "lastReviewed": "2026-12-04"
+  },
+  {
+    "id": "timeout-rate",
+    "name": "Timeout Rate",
+    "summary": "Measures the share of requests, or of individual retrieval sources, that fail to respond within the configured time limit.",
+    "measures": "How often latency limits cut work short.",
+    "requires": [
+      "per-stage and per-source timeout settings",
+      "request logs",
+      "outcome of timed-out requests"
+    ],
+    "bestFor": [
+      "federated and multi-source retrieval",
+      "setting per-source timeouts",
+      "spotting degraded dependencies"
+    ],
+    "misleadingWhen": [
+      "timeouts are retried silently and never counted",
+      "a timed-out source is dropped and the answer quality loss is not measured",
+      "limits are so generous that nothing ever times out"
+    ],
+    "concernTags": [
+      "latency"
+    ],
+    "citations": [
+      {
+        "title": "Site Reliability Engineering: Handling Overload",
+        "url": "https://sre.google/resources/book-update/handling-overload/"
+      },
+      {
+        "title": "The Tail at Scale",
+        "url": "https://research.google/pubs/the-tail-at-scale/"
+      }
+    ],
+    "confidence": "high",
+    "lastReviewed": "2026-12-04"
+  },
+  {
+    "id": "cache-hit-rate",
+    "name": "Cache Hit Rate",
+    "summary": "Measures the share of requests served from a retrieval or answer cache instead of the full pipeline.",
+    "measures": "How much repeated work caching avoids.",
+    "requires": [
+      "cache lookup logs",
+      "request volume",
+      "hit correctness sampling"
+    ],
+    "bestFor": [
+      "sizing the benefit of semantic or exact caching",
+      "tuning similarity thresholds",
+      "tracking prompt-cache reuse"
+    ],
+    "misleadingWhen": [
+      "wrong hits are counted as successes",
+      "hits are reported without the stale or cross-tenant hit rate",
+      "a high rate hides that only trivial queries are cached"
+    ],
+    "concernTags": [
+      "cost",
+      "latency"
+    ],
+    "citations": [
+      {
+        "title": "GPTCache: An Open-Source Semantic Cache for LLM Applications Enabling Faster Answers and Cost Savings",
+        "url": "https://aclanthology.org/2023.nlposs-1.24/",
+        "evidenceType": "research"
+      },
+      {
+        "title": "vCache: Verified Semantic Prompt Caching",
+        "url": "https://arxiv.org/abs/2502.03771"
+      }
+    ],
+    "confidence": "medium",
+    "lastReviewed": "2026-12-04"
+  },
+  {
+    "id": "tokens-per-answer",
+    "name": "Tokens per Answer",
+    "summary": "Measures the input and output tokens consumed to produce one answer, across every model call in the pipeline.",
+    "measures": "Token consumption per answered question.",
+    "requires": [
+      "token counts per model call",
+      "request tracing that links calls to one answer",
+      "split between cached and uncached input"
+    ],
+    "bestFor": [
+      "finding the stages that drive cost",
+      "setting context budgets",
+      "comparing single-pass and agentic paths"
+    ],
+    "misleadingWhen": [
+      "query rewriting, grading, and reranking calls are left out",
+      "cached and uncached tokens are priced the same",
+      "it is cut without checking answer quality"
+    ],
+    "concernTags": [
+      "cost"
+    ],
+    "citations": [
+      {
+        "title": "When Knowledge Is Not Free: Cost-Aware Evidence Selection in Retrieval-Augmented Generation",
+        "url": "https://arxiv.org/abs/2606.02245"
+      },
+      {
+        "title": "Quantifying the Accuracy and Cost Impact of Design Decisions in Budget-Constrained Agentic LLM Search",
+        "url": "https://arxiv.org/abs/2603.08877"
+      }
+    ],
+    "confidence": "medium",
+    "lastReviewed": "2026-12-04"
+  },
+  {
+    "id": "retrieval-steps-per-answer",
+    "name": "Retrieval Steps per Answer",
+    "summary": "Measures how many search or tool calls the system makes before it answers.",
+    "measures": "Search effort per question in iterative and agentic retrieval.",
+    "requires": [
+      "tool-call traces",
+      "per-request step counts",
+      "step budget"
+    ],
+    "bestFor": [
+      "detecting runaway loops",
+      "tuning step budgets",
+      "comparing retrievers by how quickly an agent converges"
+    ],
+    "misleadingWhen": [
+      "step count is minimized at the expense of answer accuracy",
+      "parallel calls are counted inconsistently",
+      "the distribution's tail is ignored"
+    ],
+    "concernTags": [
+      "agentic",
+      "cost"
+    ],
+    "citations": [
+      {
+        "title": "Quantifying the Accuracy and Cost Impact of Design Decisions in Budget-Constrained Agentic LLM Search",
+        "url": "https://arxiv.org/abs/2603.08877"
+      },
+      {
+        "title": "BrowseComp-Plus: A More Fair and Transparent Evaluation Benchmark of Deep-Research Agent",
+        "url": "https://arxiv.org/abs/2508.06600"
+      }
+    ],
+    "confidence": "medium",
+    "lastReviewed": "2026-12-04"
+  },
+  {
+    "id": "tool-call-accuracy",
+    "name": "Tool Call Accuracy",
+    "summary": "Measures whether an agent chose the right tools with the right arguments, compared with a reference sequence or a judged rubric.",
+    "measures": "Correctness of an agent's retrieval and tool decisions.",
+    "requires": [
+      "agent traces",
+      "reference tool calls or a judging rubric",
+      "argument comparison rules"
+    ],
+    "bestFor": [
+      "agentic retrieval",
+      "router and tool-selection changes",
+      "debugging wrong-source answers"
+    ],
+    "misleadingWhen": [
+      "several tool sequences are valid but only one is accepted",
+      "arguments are compared as exact strings",
+      "the final answer quality is not checked alongside"
+    ],
+    "concernTags": [
+      "agentic"
+    ],
+    "citations": [
+      {
+        "title": "Ragas Agentic and Tool Use Metrics",
+        "url": "https://docs.ragas.io/en/stable/concepts/metrics/available_metrics/agents/"
+      }
+    ],
+    "confidence": "medium",
+    "lastReviewed": "2026-12-04"
+  },
+  {
+    "id": "freshness-lag",
+    "name": "Freshness Lag",
+    "summary": "Measures the time between a source changing and the change being reflected in retrieval results.",
+    "measures": "How stale the index is relative to its sources.",
+    "requires": [
+      "source change timestamps",
+      "index update timestamps",
+      "probe queries for changed content"
+    ],
+    "bestFor": [
+      "setting ingestion schedules",
+      "freshness service levels",
+      "detecting stuck pipelines"
+    ],
+    "misleadingWhen": [
+      "only pipeline completion is measured, not whether results changed",
+      "averages hide a few very stale sources",
+      "derived artifacts such as summaries are not included"
+    ],
+    "concernTags": [
+      "freshness"
+    ],
+    "citations": [
+      {
+        "title": "RAG MCP freshness policy",
+        "note": "Curated operational definition of index staleness relative to source changes.",
+        "evidenceType": "operational-judgment"
+      },
+      {
+        "title": "Site Reliability Engineering: Handling Overload",
+        "url": "https://sre.google/resources/book-update/handling-overload/"
+      }
+    ],
+    "confidence": "medium",
+    "lastReviewed": "2026-12-04"
+  },
+  {
+    "id": "deletion-propagation-lag",
+    "name": "Deletion Propagation Lag",
+    "summary": "Measures the time between a source being deleted or having access revoked and its content no longer being retrievable from any index, cache, or derived artifact.",
+    "measures": "How quickly removals take effect everywhere.",
+    "requires": [
+      "deletion and revocation events",
+      "probe queries for removed content",
+      "inventory of indexes, caches, and derived artifacts"
+    ],
+    "bestFor": [
+      "erasure and retention obligations",
+      "access revocation",
+      "auditing caches and summaries"
+    ],
+    "misleadingWhen": [
+      "only the primary index is checked",
+      "cached answers and summaries still contain the removed content",
+      "soft-deleted content remains retrievable"
+    ],
+    "concernTags": [
+      "freshness",
+      "permissions"
+    ],
+    "citations": [
+      {
+        "title": "NIST SP 800-53 Rev. 5: Security and Privacy Controls",
+        "url": "https://csrc.nist.gov/pubs/sp/800/53/r5/upd1/final"
+      },
+      {
+        "title": "LLM02:2026 Sensitive Information Disclosure",
+        "url": "https://genai.owasp.org/llm2026/llm022026-sensitive-information-disclosure/"
+      }
+    ],
+    "confidence": "medium",
+    "lastReviewed": "2026-12-04"
+  },
+  {
+    "id": "acl-sync-lag",
+    "name": "ACL Sync Lag",
+    "summary": "Measures the time between a permission change in the source system and the same change being enforced in retrieval.",
+    "measures": "How stale access-control metadata is.",
+    "requires": [
+      "permission change events from source systems",
+      "index metadata update times",
+      "probe queries as affected users"
+    ],
+    "bestFor": [
+      "permissioned retrieval",
+      "detecting leakage windows after revocation",
+      "detecting recall loss after access is granted"
+    ],
+    "misleadingWhen": [
+      "grants and revocations are averaged together",
+      "group membership changes are not tracked",
+      "derived chunks update later than their parents"
+    ],
+    "concernTags": [
+      "permissions"
+    ],
+    "citations": [
+      {
+        "title": "NIST SP 800-53 Rev. 5: Security and Privacy Controls",
+        "url": "https://csrc.nist.gov/pubs/sp/800/53/r5/upd1/final"
+      },
+      {
+        "title": "LLM09:2026 Vector and Embedding Weaknesses",
+        "url": "https://genai.owasp.org/llm2026/llm092026-vector-and-embedding-weaknesses/"
+      }
+    ],
+    "confidence": "medium",
+    "lastReviewed": "2026-12-04"
   }
 ]

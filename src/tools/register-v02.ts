@@ -1,6 +1,5 @@
 import { z } from "zod";
-import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
+import type { CallToolResult, McpServer } from "@modelcontextprotocol/server";
 import { WorkloadSpecificationSchema } from "../../schemas/workload.js";
 import { EvaluationTargetsInputSchema } from "../../schemas/evaluation.js";
 import { loadKnowledgeBase, getVersionInfo } from "../core/knowledge.js";
@@ -13,7 +12,7 @@ import { recommendVectorStore } from "../core/vector-databases.js";
 import { buildRagEvaluationPlan } from "../core/evaluation.js";
 import { buildSystemSelections } from "../core/selections.js";
 import { withContractReferences } from "../core/implementation-resolution.js";
-import { structuredResult } from "./common.js";
+import { readOnlyTool, structuredResult, toolTitle } from "./common.js";
 import { summarizeImplementationDesign } from "./summarize-design.js";
 import { buildCapabilitySelection, validateArtifactCompatibility } from "../core/capability-selection.js";
 import { buildMetadataPrerequisites } from "../core/metadata-prerequisites.js";
@@ -166,7 +165,13 @@ function register<I extends Record<string, z.ZodTypeAny>, R>(
     config: Record<string, unknown>,
     callback: (input: Record<string, unknown>) => Promise<CallToolResult>
   ) => unknown;
-  registerTool(name, { description: `${description} ${resolutionDescription}`, inputSchema, outputSchema: VersionedOutputSchema.shape }, async (input) => {
+  registerTool(name, {
+    title: toolTitle(name),
+    description: `${description} ${resolutionDescription}`,
+    inputSchema: z.object(inputSchema),
+    outputSchema: z.object(VersionedOutputSchema.shape),
+    annotations: readOnlyTool(toolTitle(name))
+  }, async (input) => {
     const result = handler(input as z.infer<z.ZodObject<I>>);
     const resolvedResult = withContractReferences(result as object, { designReview: name === "design_rag_implementation" });
     const version = getVersionInfo();

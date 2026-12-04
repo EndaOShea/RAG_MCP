@@ -7,7 +7,8 @@ export const TaskIntentSchema = z.enum([
   "claim-verification",
   "exact-identifier-lookup",
   "multi-hop-relationship",
-  "conversational-followup"
+  "conversational-followup",
+  "cross-document-synthesis"
 ]);
 
 export const InferenceConfidenceSchema = z.enum(["low", "medium", "high"]);

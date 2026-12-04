@@ -15,6 +15,7 @@ import {
   renderCapabilitySelection,
   validateArtifactCompatibility
 } from "../src/core/capability-selection.js";
+import { queryTypeIntent } from "../src/core/task-intent.js";
 import { capabilityWorkloads } from "./fixtures/capability-workloads.js";
 import type { WorkloadSpecificationInput } from "../schemas/workload.js";
 
@@ -236,4 +237,37 @@ test("all structured requirements validate after serialization and are represent
       assert.ok(text.includes(item.successGate.metric));
     }
   }
+});
+
+test("every query type is mapped to a task intent or marked intent-neutral", () => {
+  const queryTypes = kb.vocabularies.find(({ id }) => id === "queryTypes");
+  assert.ok(queryTypes);
+  const intents = new Set<string>(kb.taskIntentProfiles.map(({ id }) => id));
+  for (const { id } of queryTypes.values) {
+    assert.ok(id in queryTypeIntent, `query type "${id}" has no task-intent decision`);
+    const intent = queryTypeIntent[id];
+    if (intent !== null) assert.ok(intent && intents.has(intent), `query type "${id}" maps to unknown intent "${intent}"`);
+  }
+  assert.deepEqual(Object.keys(queryTypeIntent).sort(), queryTypes.values.map(({ id }) => id).sort());
+});
+
+test("synthesis is inferred from ordinary language and from the query type", () => {
+  const base = {
+    corpus: { documentCount: context(5000), languages: required(["en"]) },
+    security: { aclStrategy: required("none" as const) }
+  };
+  const described = selection({
+    ...base,
+    task: { description: required("Summarize what our quarterly reports say across multiple documents.") }
+  });
+  assert.equal(described.intentInference.primaryIntent, "cross-document-synthesis");
+  const packer = described.requirements.find(({ component }) => component === "context-packer");
+  assert.ok(packer?.requiredCapabilities.includes("multi-source-evidence-ordering"));
+
+  const typed = selection({ ...base, corpus: { ...base.corpus, queryTypes: context(["synthesis"]) } });
+  assert.equal(typed.intentInference.status, "inferred");
+  assert.equal(typed.intentInference.primaryIntent, "cross-document-synthesis");
+
+  const code = selection({ ...base, corpus: { ...base.corpus, queryTypes: context(["code-search"]) } });
+  assert.equal(code.intentInference.primaryIntent, "exact-identifier-lookup");
 });

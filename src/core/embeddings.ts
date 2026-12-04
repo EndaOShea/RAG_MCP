@@ -11,6 +11,7 @@ export type EmbeddingConfigurationInput = {
   ingestionDocumentsPerHour?: number;
   storageSensitivity?: "low" | "medium" | "high";
   costSensitivity?: "low" | "medium" | "high";
+  retrievalStrategy?: string[];
 };
 
 export type EmbeddingCandidate = {
@@ -111,7 +112,9 @@ function scoreDimensions(
   const defaultTextPrior = modalities.length === 0 && option.modality.includes("text")
     ? ["hosted-general-text", "local-small-text", "hosted-large-api"].includes(option.id) ? 95 : 72
     : 0;
-  const modalityFit = modalities.length === 0
+  // Page-image retrieval needs a family that embeds whole pages as images.
+  const pageImageFamily = embedsPageImages(option, input);
+  const modalityFit = pageImageFamily ? 100 : modalities.length === 0
     ? defaultTextPrior
     : modalities.every((modality) => option.modality.includes(modality as never) || option.modality.includes("multimodal")) ? 95 : 30;
   const languageCoverage = languageRequired
@@ -143,7 +146,12 @@ function candidateReasons(
   if (languageRequired) reasons.push(`Multilingual support is ${option.multilingualSupport}.`);
   if (input.localOnly || input.privacy === "no-external-processing") reasons.push(`Local support is ${option.localSupport}.`);
   if (input.storageSensitivity === "high") reasons.push("Storage impact is scored from dimension and quantization guidance.");
+  if (embedsPageImages(option, input)) reasons.push("The design retrieves page images, and this family embeds whole pages as images.");
   return reasons;
+}
+
+function embedsPageImages(option: EmbeddingOption, input: EmbeddingConfigurationInput): boolean {
+  return option.id === "visual-document-embedding" && normalize(input.retrievalStrategy).includes("page-image-retrieval");
 }
 
 function supportScore(value: "yes" | "partial" | "no" | "unknown"): number {

@@ -149,3 +149,16 @@ test("vector database comparison includes cost profile", () => {
   assert.ok(out.databases[0].costProfile);
   assert.equal(out.databases[0].costProfile.infra, "low");
 });
+
+test("vector database comparison exposes reviewed optional fields and omits unreviewed ones", () => {
+  const kb = loadKnowledgeBase();
+  assert.ok(kb.vectorDatabases.every((database) => database.license), "every vector database records a licence class");
+  const { databases, notes } = compareVectorDatabases(kb, ["qdrant", "singlestore"]);
+  const qdrant = databases.find(({ id }) => id === "qdrant") as Record<string, unknown>;
+  const singlestore = databases.find(({ id }) => id === "singlestore") as Record<string, unknown>;
+  assert.equal(qdrant.multiVector, "yes");
+  assert.equal(qdrant.filteredSearch, "in-index");
+  assert.equal(qdrant.license, "open-source");
+  assert.equal("multiVector" in singlestore, false);
+  assert.ok(notes.some((note) => note.includes("not reviewed")));
+});

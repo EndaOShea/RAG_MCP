@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
+import type { CallToolResult } from "@modelcontextprotocol/server";
 import { registerTools } from "../src/tools/register.js";
 import { loadKnowledgeBase } from "../src/core/knowledge.js";
 import { composeArchitecture } from "../src/core/planner/compose.js";

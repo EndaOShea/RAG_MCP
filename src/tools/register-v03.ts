@@ -1,6 +1,5 @@
 import { z } from "zod";
-import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
+import type { McpServer } from "@modelcontextprotocol/server";
 import { WorkloadSpecificationSchema } from "../../schemas/workload.js";
 import {
   RagVisualGuidanceObjectSchema,
@@ -29,7 +28,7 @@ import {
   renderVisualGuidanceWalkthroughs,
   type PlainTextWalkthroughResult
 } from "../core/visualization/text.js";
-import { structuredResult } from "./common.js";
+import { readOnlyTool, structuredResult } from "./common.js";
 
 const supportedViews = VisualViewKindSchema.options;
 const supportedScenarios = VisualWalkthroughScenarioSchema.options;
@@ -119,15 +118,12 @@ type VisualizeInput = z.infer<typeof VisualizeRagImplementationInputSchema>;
 export type VisualizeRagImplementationOutput = z.infer<typeof VisualizeRagImplementationOutputSchema>;
 
 export function registerV03Tools(server: McpServer): void {
-  const registerTool = server.registerTool.bind(server) as unknown as (
-    toolName: string,
-    config: Record<string, unknown>,
-    callback: (input: Record<string, unknown>) => Promise<CallToolResult>
-  ) => unknown;
-  registerTool("visualize_rag_implementation", {
+  server.registerTool("visualize_rag_implementation", {
+    title: "Visualize RAG Implementation",
+    annotations: readOnlyTool("Visualize RAG Implementation"),
     description: "Generate constraint-safe RAG visual guidance with selected structured views, deployable alternatives, walkthrough scenarios, deterministic Mermaid, and plain-text fallbacks. Provider-neutral nodes remain actionable and must be resolved by the calling LLM into pinned concrete implementations before evaluation or deployment.",
-    inputSchema: VisualizeRagImplementationInputSchema.shape,
-    outputSchema: VisualizeRagImplementationOutputSchema.shape
+    inputSchema: z.object(VisualizeRagImplementationInputSchema.shape),
+    outputSchema: z.object(VisualizeRagImplementationOutputSchema.shape)
   }, async (rawInput) => {
     const input = VisualizeRagImplementationInputSchema.parse(rawInput);
     const output = visualizeRagImplementation(input);

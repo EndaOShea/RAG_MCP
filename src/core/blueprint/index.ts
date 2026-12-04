@@ -23,7 +23,8 @@ export function designImplementationBlueprintFromAnalysis(
   architecture: CompositionalArchitecturePlan,
   kb: KnowledgeBase
 ): ImplementationBlueprint {
-  const ingestion = generateIngestionBlueprint(analysis.normalized);
+  const foundationId = architecture.recommended.find(({ layer }) => layer === "retrieval-foundation")?.id;
+  const ingestion = generateIngestionBlueprint(analysis.normalized, foundationId);
   const retrieval = generateRetrievalBlueprint(analysis.normalized, architecture);
   const generation = generateGenerationBlueprint(analysis.normalized, architecture);
   const operations = generateOperationsBlueprint(analysis.normalized, architecture);

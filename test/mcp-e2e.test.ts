@@ -3,8 +3,7 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
-import { Client } from "@modelcontextprotocol/sdk/client/index.js";
-import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
+import { Client, StreamableHTTPClientTransport } from "@modelcontextprotocol/client";
 import { z } from "zod";
 import { createRagHttpServer } from "../src/server.js";
 import { VisualizeRagImplementationOutputSchema } from "../src/tools/register-v03.js";
@@ -32,8 +31,8 @@ test("Streamable HTTP supports initialization, discovery, invocation, and cleanu
   const version = await fetch(new URL("/version", endpoint));
   assert.deepEqual(await version.json(), {
     appVersion: "0.6.0",
-    knowledgeVersion: "2026.07.15-structural-units-1",
-    knowledgeLastReviewed: "2026-07-15",
+    knowledgeVersion: "2026.12.04-corpus-review-1",
+    knowledgeLastReviewed: "2026-12-04",
     buildHash: "dev"
   });
   const infoResponse = await fetch(new URL("/info", endpoint));
@@ -103,6 +102,11 @@ test("Streamable HTTP supports initialization, discovery, invocation, and cleanu
     new Set(discovery.tools.map(({ name }) => name)),
     new Set([...Object.keys(representativeCalls), "validate_component_artifact"])
   );
+  for (const tool of discovery.tools) {
+    assert.equal(tool.annotations?.readOnlyHint, true, `${tool.name} must be annotated read-only`);
+    assert.equal(tool.annotations?.destructiveHint, false, `${tool.name} must not be marked destructive`);
+    assert.ok(tool.annotations?.title, `${tool.name} needs a display title`);
+  }
   for (const [name, arguments_] of Object.entries(representativeCalls)) {
     const result = await client.callTool({ name, arguments: arguments_ });
     assert.notEqual(result.isError, true, `${name} returned an MCP error`);

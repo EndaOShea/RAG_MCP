@@ -26,7 +26,7 @@
     "metrics": [
       "faithfulness",
       "groundedness",
-      "context precision"
+      "context-precision"
     ],
     "citations": [
       {
@@ -64,10 +64,10 @@
       "larger top-k increases latency"
     ],
     "metrics": [
-      "Recall@K",
-      "Hit Rate",
-      "MRR",
-      "nDCG"
+      "recall-at-k",
+      "hit-rate",
+      "mrr",
+      "ndcg"
     ],
     "citations": [
       {
@@ -102,8 +102,8 @@
       "whole-table embeddings can be too coarse"
     ],
     "metrics": [
-      "Recall@K",
-      "context precision",
+      "recall-at-k",
+      "context-precision",
       "answer exact match for table QA"
     ],
     "citations": [
@@ -142,7 +142,7 @@
       "incremental indexing adds operational complexity"
     ],
     "metrics": [
-      "freshness lag",
+      "freshness-lag",
       "stale citation rate",
       "Recall@K on current-source test set"
     ],
@@ -159,7 +159,7 @@
     "id": "permission-leakage",
     "symptom": "Retrieved context or generated answers include documents the current user should not be allowed to access.",
     "likelyCauses": [
-      "authorization applied after generation",
+      "authorization applied after retrieval or after generation",
       "missing ACL metadata on chunks",
       "derived artifacts lack source permissions",
       "tenant filters are optional instead of mandatory"
@@ -172,7 +172,7 @@
     ],
     "fixes": [
       "use permissioned RAG",
-      "filter before generation",
+      "enforce access scope inside the retrieval query at chunk level, so unauthorized chunks are never candidates",
       "store ACL and tenant metadata on every chunk",
       "add audit logs and denial tests"
     ],
@@ -181,18 +181,26 @@
       "ACL joins or filters can add latency"
     ],
     "metrics": [
-      "unauthorized retrieval rate",
+      "permission-leakage-rate",
       "permission-filter recall",
       "audit coverage"
     ],
     "citations": [
       {
         "title": "NIST SP 800-53 Rev. 5: Security and Privacy Controls",
-        "url": "https://csrc.nist.gov/publications/detail/sp/800-53/rev-5/final"
+        "url": "https://csrc.nist.gov/pubs/sp/800/53/r5/upd1/final"
+      },
+      {
+        "title": "LLM09:2026 Vector and Embedding Weaknesses",
+        "url": "https://genai.owasp.org/llm2026/llm092026-vector-and-embedding-weaknesses/"
+      },
+      {
+        "title": "LLM02:2026 Sensitive Information Disclosure",
+        "url": "https://genai.owasp.org/llm2026/llm022026-sensitive-information-disclosure/"
       }
     ],
     "confidence": "high",
-    "lastReviewed": "2026-07-08"
+    "lastReviewed": "2026-12-04"
   },
   {
     "id": "duplicate-context",
@@ -222,7 +230,7 @@
     ],
     "metrics": [
       "unique source count in top-k",
-      "context precision",
+      "context-precision",
       "duplicate chunk rate"
     ],
     "citations": [
@@ -261,7 +269,7 @@
       "extra retrieval checks add latency"
     ],
     "metrics": [
-      "abstention accuracy",
+      "abstention-accuracy",
       "faithfulness",
       "unsupported answer rate"
     ],
@@ -299,14 +307,14 @@
     ],
     "tradeoffs": [
       "lower latency can reduce recall",
-      "caching requires invalidation and permission-aware keys",
+      "caching requires invalidation and tenant- and permission-scoped keys; a semantic cache can also serve a wrong answer to a merely similar query, and a shared cache can be seeded with bad entries",
       "aggressive timeouts may hide slow but relevant sources"
     ],
     "metrics": [
-      "latency p95",
-      "cache hit rate",
+      "latency-p95",
+      "cache-hit-rate",
       "reranker candidate count",
-      "timeout rate"
+      "timeout-rate"
     ],
     "citations": [
       {
@@ -315,7 +323,7 @@
       }
     ],
     "confidence": "high",
-    "lastReviewed": "2026-07-08"
+    "lastReviewed": "2026-12-04"
   },
   {
     "id": "cost-too-high",
@@ -343,13 +351,13 @@
     "tradeoffs": [
       "cost caps can lower answer quality",
       "smaller models may misroute edge cases",
-      "caching needs correctness and freshness controls"
+      "caching needs correctness, freshness, and tenant-scoping controls, because a semantic cache can serve a wrong or planted answer to a similar query"
     ],
     "metrics": [
-      "cost per answer",
-      "tokens per answer",
-      "retrieval calls per answer",
-      "cache hit rate"
+      "cost-per-answer",
+      "tokens-per-answer",
+      "retrieval-steps-per-answer",
+      "cache-hit-rate"
     ],
     "citations": [
       {
@@ -358,7 +366,7 @@
       }
     ],
     "confidence": "medium",
-    "lastReviewed": "2026-07-08"
+    "lastReviewed": "2026-12-04"
   },
   {
     "id": "bad-citations",
@@ -388,9 +396,9 @@
       "strict citation rules may increase abstentions"
     ],
     "metrics": [
-      "citation coverage",
-      "citation precision",
-      "source freshness",
+      "citation-coverage",
+      "citation-precision",
+      "source-freshness",
       "faithfulness"
     ],
     "citations": [
@@ -428,22 +436,26 @@
     "tradeoffs": [
       "fallback expansion can raise leakage risk if policy is unclear",
       "fine-grained ACLs increase index size",
-      "strict prefilters can reduce semantic recall"
+      "filtering inside approximate search can lose recall for highly selective filters unless the index uses a filter-aware strategy; filtering after retrieval loses more"
     ],
     "metrics": [
       "permission-filtered recall",
-      "permission leakage rate",
+      "permission-leakage-rate",
       "empty-result rate",
-      "ACL sync lag"
+      "acl-sync-lag"
     ],
     "citations": [
       {
         "title": "NIST SP 800-53 Rev. 5: Security and Privacy Controls",
-        "url": "https://csrc.nist.gov/publications/detail/sp/800-53/rev-5/final"
+        "url": "https://csrc.nist.gov/pubs/sp/800/53/r5/upd1/final"
+      },
+      {
+        "title": "ACORN: Performant and Predicate-Agnostic Search Over Vector Embeddings and Structured Data",
+        "url": "https://arxiv.org/abs/2403.04871"
       }
     ],
     "confidence": "high",
-    "lastReviewed": "2026-07-08"
+    "lastReviewed": "2026-12-04"
   },
   {
     "id": "lost-in-the-middle",
@@ -452,7 +464,8 @@
       "too many chunks are passed to the generator without prioritization",
       "the best evidence is placed in the middle of a long prompt",
       "parent-document expansion creates context that is much larger than the answer needs",
-      "retrieval ranking and final prompt order differ"
+      "retrieval ranking and final prompt order differ",
+      "answer quality degrades as total context length and distractor count grow, wherever the evidence sits"
     ],
     "diagnostics": [
       "move the same gold evidence between the beginning, middle, and end of a controlled prompt",
@@ -462,7 +475,7 @@
     ],
     "fixes": [
       "rerank and trim context before generation",
-      "place the strongest evidence near prompt boundaries with clear source labels",
+      "trim and deduplicate context first; treat moving evidence toward prompt boundaries as an experiment, since controlled studies found reordering no better than random order in realistic retrieval settings",
       "use contextual compression or focused child chunks instead of whole documents",
       "split complex questions into evidence-specific retrieval steps"
     ],
@@ -480,10 +493,19 @@
       {
         "title": "Lost in the Middle: How Language Models Use Long Contexts",
         "url": "https://arxiv.org/abs/2307.03172"
+      },
+      {
+        "title": "Do RAG Systems Really Suffer From Positional Bias?",
+        "url": "https://arxiv.org/abs/2505.15561"
+      },
+      {
+        "title": "Context Rot: How Increasing Input Tokens Impacts LLM Performance",
+        "url": "https://research.trychroma.com/context-rot",
+        "evidenceType": "research"
       }
     ],
-    "confidence": "high",
-    "lastReviewed": "2026-07-10"
+    "confidence": "medium",
+    "lastReviewed": "2026-12-04"
   },
   {
     "id": "chunk-boundary-loss",
@@ -678,8 +700,8 @@
     ],
     "citations": [
       {
-        "title": "LLM01:2025 Prompt Injection",
-        "url": "https://genai.owasp.org/llmrisk/llm01-prompt-injection/"
+        "title": "LLM01:2026 Prompt Injection",
+        "url": "https://genai.owasp.org/llm2026/llm012026-prompt-injection/"
       }
     ],
     "confidence": "high",
@@ -772,7 +794,8 @@
       "top-k is tuned for recall without a precision guardrail",
       "hybrid or multi-query results are fused without deduplication or reranking",
       "broad queries retrieve many related but non-answering passages",
-      "context budgeting does not reserve space for the most relevant evidence"
+      "context budgeting does not reserve space for the most relevant evidence",
+      "longer prompts lower model accuracy even when the relevant evidence is present"
     ],
     "diagnostics": [
       "plot answer quality and context precision as top-k increases",
@@ -801,9 +824,410 @@
       {
         "title": "The Use of MMR, Diversity-Based Reranking for Reordering Documents and Producing Summaries",
         "url": "https://dl.acm.org/doi/10.1145/290941.291025"
+      },
+      {
+        "title": "Context Rot: How Increasing Input Tokens Impacts LLM Performance",
+        "url": "https://research.trychroma.com/context-rot",
+        "evidenceType": "research"
       }
     ],
     "confidence": "high",
-    "lastReviewed": "2026-07-10"
+    "lastReviewed": "2026-12-04"
+  },
+  {
+    "id": "corpus-poisoning",
+    "symptom": "Answers repeat false or attacker-chosen content because malicious or manipulated documents entered the corpus and are retrieved for targeted questions.",
+    "likelyCauses": [
+      "ingestion accepts content from untrusted or user-writable sources",
+      "a few crafted passages are written to rank highly for specific questions",
+      "no provenance or trust level is stored with chunks",
+      "retrieval favors passages that restate the question"
+    ],
+    "diagnostics": [
+      "trace which source and ingestion path supplied the retrieved passage",
+      "search the corpus for near-duplicate passages that mirror likely questions",
+      "run a poisoning test set and measure attack success rate",
+      "compare answers with the suspect sources excluded"
+    ],
+    "fixes": [
+      "restrict and review who can add content, and record provenance on every chunk",
+      "weight or filter retrieval by source trust",
+      "require agreement across independent sources for high-stakes answers",
+      "monitor for bursts of new content aimed at specific queries",
+      "keep the ability to remove a source and everything derived from it"
+    ],
+    "tradeoffs": [
+      "trust filtering can hide legitimate new or minority sources",
+      "cross-source agreement adds retrieval and generation cost",
+      "review slows ingestion"
+    ],
+    "metrics": [
+      "attack-success-rate",
+      "faithfulness",
+      "citation-precision"
+    ],
+    "citations": [
+      {
+        "title": "PoisonedRAG: Knowledge Corruption Attacks to Retrieval-Augmented Generation of Large Language Models",
+        "url": "https://arxiv.org/abs/2402.07867"
+      },
+      {
+        "title": "Benchmarking Poisoning Attacks against Retrieval-Augmented Generation",
+        "url": "https://arxiv.org/abs/2505.18543"
+      },
+      {
+        "title": "LLM05:2026 Data and Model Poisoning",
+        "url": "https://genai.owasp.org/llm2026/llm052026-data-and-model-poisoning/"
+      },
+      {
+        "title": "LLM09:2026 Vector and Embedding Weaknesses",
+        "url": "https://genai.owasp.org/llm2026/llm092026-vector-and-embedding-weaknesses/"
+      }
+    ],
+    "confidence": "medium",
+    "lastReviewed": "2026-12-04"
+  },
+  {
+    "id": "sensitive-data-leakage",
+    "symptom": "Personal or confidential data appears in answers, logs, caches, or embeddings, or cannot be fully removed when deletion is required.",
+    "likelyCauses": [
+      "sensitive fields are indexed without classification or redaction",
+      "embeddings are treated as anonymous although text can be recovered from them",
+      "deletions do not reach caches, summaries, or backups",
+      "prompts and retrieved context are logged in full",
+      "a shared cache serves one user's content to another"
+    ],
+    "diagnostics": [
+      "inventory every place source text and vectors are stored, including caches and logs",
+      "delete a test record and probe every index and cache for it",
+      "scan indexed content and logs for sensitive patterns",
+      "test whether cached answers cross user or tenant boundaries"
+    ],
+    "fixes": [
+      "classify and redact sensitive fields before chunking and embedding",
+      "protect vectors with the same controls as the source text",
+      "propagate deletions to every index, cache, and derived artifact, and measure the lag",
+      "scope caches and logs by tenant and minimize what is logged",
+      "record source lineage so derived content can be found and removed"
+    ],
+    "tradeoffs": [
+      "redaction can remove details that answers need",
+      "full deletion propagation complicates caching and summaries",
+      "less logging makes debugging harder"
+    ],
+    "metrics": [
+      "deletion-propagation-lag",
+      "permission-leakage-rate",
+      "acl-sync-lag"
+    ],
+    "citations": [
+      {
+        "title": "LLM02:2026 Sensitive Information Disclosure",
+        "url": "https://genai.owasp.org/llm2026/llm022026-sensitive-information-disclosure/"
+      },
+      {
+        "title": "LLM09:2026 Vector and Embedding Weaknesses",
+        "url": "https://genai.owasp.org/llm2026/llm092026-vector-and-embedding-weaknesses/"
+      },
+      {
+        "title": "Text Embeddings Reveal (Almost) As Much As Text",
+        "url": "https://arxiv.org/abs/2310.06816"
+      },
+      {
+        "title": "NIST SP 800-53 Rev. 5: Security and Privacy Controls",
+        "url": "https://csrc.nist.gov/pubs/sp/800/53/r5/upd1/final"
+      }
+    ],
+    "confidence": "high",
+    "lastReviewed": "2026-12-04"
+  },
+  {
+    "id": "missing-evaluation-set",
+    "symptom": "Changes are shipped on impressions because there is no representative test set, or the automated judge that scores answers has never been checked against people.",
+    "likelyCauses": [
+      "no one owns evaluation data",
+      "test questions are synthetic and unlike real user queries",
+      "an LLM judge is used without measuring agreement with human labels",
+      "the test set never includes unanswerable or adversarial questions",
+      "metrics are reported only as one aggregate number"
+    ],
+    "diagnostics": [
+      "compare the test questions with a sample of real queries by topic, length, and difficulty",
+      "have people label a sample and measure judge-human agreement",
+      "check that results change when a known-bad configuration is tested",
+      "break scores down by query type, language, and source"
+    ],
+    "fixes": [
+      "build a small test set from real queries with expected sources before tuning anything",
+      "use synthetic questions to extend coverage, not to replace real ones",
+      "validate the judge on a human-labeled sample and re-validate when the judge model or prompt changes",
+      "include unanswerable, adversarial, permission, and freshness cases",
+      "track slices rather than a single score"
+    ],
+    "tradeoffs": [
+      "human labeling costs time",
+      "a small real-query set has wide error bars",
+      "test sets go stale as the corpus and users change"
+    ],
+    "metrics": [
+      "judge-human-agreement",
+      "recall-at-k",
+      "nugget-recall",
+      "negative-rejection"
+    ],
+    "citations": [
+      {
+        "title": "Beyond Benchmark Scores: How Synthetic and Authentic Query Distributions Diverge in RAG Evaluation",
+        "url": "https://arxiv.org/abs/2609.14579"
+      },
+      {
+        "title": "Can we Evaluate RAGs with Synthetic Data?",
+        "url": "https://arxiv.org/abs/2508.11758"
+      },
+      {
+        "title": "Support Evaluation for the TREC 2024 RAG Track: Comparing Human versus LLM Judges",
+        "url": "https://arxiv.org/abs/2504.15205"
+      }
+    ],
+    "confidence": "high",
+    "lastReviewed": "2026-12-04"
+  },
+  {
+    "id": "parsing-ocr-errors",
+    "symptom": "Answers are wrong or evidence is missing because text extraction corrupted the source: misread characters, scrambled reading order, flattened tables, or dropped regions.",
+    "likelyCauses": [
+      "scanned or photographed pages are processed with a weak OCR path",
+      "multi-column or complex layouts are read in the wrong order",
+      "tables are flattened into unstructured text",
+      "a vision-language parser altered or dropped content without any error",
+      "extraction quality is never measured"
+    ],
+    "diagnostics": [
+      "compare extracted text with the page image for a sample of documents",
+      "search for a known value from a table or figure and check whether it was indexed",
+      "track extraction confidence or sampled error rates by source and document type",
+      "re-run failing questions with corrected text to confirm extraction is the cause"
+    ],
+    "fixes": [
+      "route documents by type: text layer for born-digital files, stronger OCR or a vision-language parser for scans and complex layouts",
+      "extract tables and figures as their own structured records",
+      "keep the page image and coordinates so answers can be checked and re-extracted",
+      "consider page-image retrieval where text extraction stays unreliable",
+      "add extraction checks to ingestion so failures are caught before indexing"
+    ],
+    "tradeoffs": [
+      "better parsers cost more and often need a GPU",
+      "page-image retrieval enlarges the index and gives page-level citations",
+      "routing adds pipeline complexity"
+    ],
+    "metrics": [
+      "recall-at-k",
+      "answer-correctness",
+      "faithfulness"
+    ],
+    "citations": [
+      {
+        "title": "OCR Hinders RAG: Evaluating the Cascading Impact of OCR on Retrieval-Augmented Generation",
+        "url": "https://arxiv.org/abs/2412.02592"
+      },
+      {
+        "title": "OmniDocBench: Benchmarking Diverse PDF Document Parsing with Comprehensive Annotations",
+        "url": "https://arxiv.org/abs/2412.07626"
+      },
+      {
+        "title": "How Far Is Document Parsing from Solved? PureDocBench: A Source-Traceable Benchmark across Clean, Degraded, and Real-World Settings",
+        "url": "https://arxiv.org/abs/2605.07492"
+      }
+    ],
+    "confidence": "high",
+    "lastReviewed": "2026-12-04"
+  },
+  {
+    "id": "filtered-search-recall-collapse",
+    "symptom": "Vector search with a metadata, tenant, or permission filter returns too few or poor results even though matching documents exist.",
+    "likelyCauses": [
+      "the filter is applied after approximate search, so most candidates are discarded",
+      "a highly selective filter disconnects the graph index and search stops early",
+      "the candidate count is too low for the filter's selectivity",
+      "filter fields are not indexed"
+    ],
+    "diagnostics": [
+      "compare filtered approximate results with exact filtered search on the same queries",
+      "measure recall against filter selectivity",
+      "count candidates before and after filtering",
+      "check whether the store filters before, during, or after the vector search"
+    ],
+    "fixes": [
+      "use a store or index mode that applies filters during the search, or iterative scanning that keeps searching until enough results pass",
+      "raise the candidate count for selective filters",
+      "partition by tenant or another coarse filter so each search runs in a smaller index",
+      "fall back to exact search when the filtered set is small",
+      "index the fields used in filters"
+    ],
+    "tradeoffs": [
+      "filter-aware search and larger candidate counts add latency",
+      "per-tenant partitions increase operational overhead",
+      "exact search does not scale to large filtered sets"
+    ],
+    "metrics": [
+      "recall-at-k",
+      "latency-p95",
+      "permission-leakage-rate"
+    ],
+    "citations": [
+      {
+        "title": "ACORN: Performant and Predicate-Agnostic Search Over Vector Embeddings and Structured Data",
+        "url": "https://arxiv.org/abs/2403.04871"
+      },
+      {
+        "title": "pgvector README: Filtering and Iterative Index Scans",
+        "url": "https://github.com/pgvector/pgvector"
+      }
+    ],
+    "confidence": "high",
+    "lastReviewed": "2026-12-04"
+  },
+  {
+    "id": "runaway-agent-loops",
+    "symptom": "An agentic or iterative retrieval flow keeps searching, retrying, or spawning sub-tasks, so latency and token cost grow without a better answer.",
+    "likelyCauses": [
+      "no limit on steps, time, or tokens",
+      "the agent cannot tell when evidence is sufficient",
+      "weak retrieval forces repeated reformulation",
+      "tool errors trigger unbounded retries",
+      "sub-agents duplicate each other's work"
+    ],
+    "diagnostics": [
+      "plot retrieval steps and tokens per answer, including the tail",
+      "inspect traces of the longest runs for repeated or near-identical queries",
+      "compare answer quality at different step budgets",
+      "check how tool errors and empty results are handled"
+    ],
+    "fixes": [
+      "set hard budgets for steps, time, and tokens, with a defined fallback answer",
+      "give the agent an explicit sufficiency check before it searches again",
+      "improve first-pass retrieval so fewer steps are needed",
+      "deduplicate queries and cache tool results within a run",
+      "route simple questions to a single-pass path"
+    ],
+    "tradeoffs": [
+      "tight budgets cut off hard questions that needed more steps",
+      "sufficiency checks add a model call",
+      "routing can misclassify a hard question as simple"
+    ],
+    "metrics": [
+      "retrieval-steps-per-answer",
+      "tokens-per-answer",
+      "latency-p95",
+      "cost-per-answer"
+    ],
+    "citations": [
+      {
+        "title": "LLM06:2026 Unbounded Consumption",
+        "url": "https://genai.owasp.org/llm2026/llm062026-unbounded-consumption/"
+      },
+      {
+        "title": "Quantifying the Accuracy and Cost Impact of Design Decisions in Budget-Constrained Agentic LLM Search",
+        "url": "https://arxiv.org/abs/2603.08877"
+      },
+      {
+        "title": "How we built our multi-agent research system",
+        "url": "https://www.anthropic.com/engineering/multi-agent-research-system"
+      }
+    ],
+    "confidence": "medium",
+    "lastReviewed": "2026-12-04"
+  },
+  {
+    "id": "conversational-drift",
+    "symptom": "Answers get worse later in a conversation: follow-up questions are misread, earlier context is lost, or retrieval keeps returning material for an earlier topic.",
+    "likelyCauses": [
+      "follow-up questions are sent to retrieval without resolving what they refer to",
+      "the whole conversation is used as the query and dilutes the current question",
+      "topic changes are not detected",
+      "history is truncated or summarized in a way that drops needed details",
+      "unanswerable follow-ups are answered from earlier context"
+    ],
+    "diagnostics": [
+      "evaluate by turn position rather than only on first turns",
+      "compare retrieval using the raw last turn, the full history, and a rewritten standalone question",
+      "inspect conversations with topic switches",
+      "check answers to follow-ups that the corpus cannot answer"
+    ],
+    "fixes": [
+      "rewrite each follow-up into a standalone question before retrieval",
+      "retrieve for the current turn and carry forward only the context it needs",
+      "detect topic changes and reset retrieval scope",
+      "keep a structured summary of established facts instead of raw history",
+      "apply abstention checks on every turn"
+    ],
+    "tradeoffs": [
+      "query rewriting adds a model call and can change the user's intent",
+      "dropping history can lose a needed constraint",
+      "per-turn checks add latency"
+    ],
+    "metrics": [
+      "recall-at-k",
+      "faithfulness",
+      "negative-rejection"
+    ],
+    "citations": [
+      {
+        "title": "MTRAG: A Multi-Turn Conversational Benchmark for Evaluating Retrieval-Augmented Generation Systems",
+        "url": "https://arxiv.org/abs/2501.03468"
+      },
+      {
+        "title": "MTRAG-UN: A Benchmark for Open Challenges in Multi-Turn RAG Conversations",
+        "url": "https://arxiv.org/abs/2602.23184"
+      }
+    ],
+    "confidence": "medium",
+    "lastReviewed": "2026-12-04"
+  },
+  {
+    "id": "over-refusal",
+    "symptom": "The system declines or hedges on questions it could answer from the retrieved evidence.",
+    "likelyCauses": [
+      "abstention threshold or instructions are too strict",
+      "retrieval returned sufficient evidence but ranked it low or split it across chunks",
+      "the sufficiency check is weaker than the generator",
+      "safety instructions are applied to ordinary questions",
+      "conflicting sources are treated as no answer"
+    ],
+    "diagnostics": [
+      "measure refusals separately on answerable and unanswerable questions",
+      "check whether the retrieved context was sufficient when the system refused",
+      "compare refusal rates across prompt and threshold settings",
+      "review a sample of refusals with a domain expert"
+    ],
+    "fixes": [
+      "tune the abstention threshold against both over-refusal and negative rejection",
+      "separate the sufficiency decision from answer generation and validate it",
+      "improve ranking and context assembly so sufficient evidence is visible",
+      "let the system answer partially and state what is missing",
+      "report conflicting sources instead of refusing"
+    ],
+    "tradeoffs": [
+      "lowering refusals raises the risk of unsupported answers",
+      "partial answers need careful wording",
+      "a separate sufficiency step adds latency"
+    ],
+    "metrics": [
+      "over-refusal-rate",
+      "negative-rejection",
+      "abstention-accuracy"
+    ],
+    "citations": [
+      {
+        "title": "RefusalBench: Generative Evaluation of Selective Refusal in Grounded Language Models",
+        "url": "https://arxiv.org/abs/2510.10390"
+      },
+      {
+        "title": "Sufficient Context: A New Lens on Retrieval Augmented Generation Systems",
+        "url": "https://arxiv.org/abs/2411.06037"
+      }
+    ],
+    "confidence": "medium",
+    "lastReviewed": "2026-12-04"
   }
 ]

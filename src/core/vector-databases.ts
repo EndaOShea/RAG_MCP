@@ -17,6 +17,7 @@ export type VectorStoreRecommendationInput = {
   metadataFiltering?: Requirement;
   hybridSearch?: Requirement;
   quantization?: Requirement;
+  multiVector?: Requirement;
   deploymentRequired?: string[];
   deploymentPreferred?: string[];
   costSensitivity?: "low" | "medium" | "high";
@@ -112,6 +113,11 @@ function hardExclusions(database: VectorDatabase, input: VectorStoreRecommendati
   if (input.metadataFiltering === "required" && database.metadataFiltering !== "yes") reasons.push("Required metadata filtering is not fully supported.");
   if (input.hybridSearch === "required" && database.hybridSearch !== "yes") reasons.push("Required hybrid search is not fully supported.");
   if (input.quantization === "required" && database.quantization !== "yes") reasons.push("Required quantization is not fully supported.");
+  if (input.multiVector === "required" && database.multiVector !== "yes") {
+    reasons.push(database.multiVector === undefined
+      ? "Required multi-vector support is not established in the curated data."
+      : "Required multi-vector support is not fully supported.");
+  }
   if (input.deploymentRequired?.length && !input.deploymentRequired.some((target) => database.deployment.includes(target as never))) {
     reasons.push(`Does not support any required deployment target: ${input.deploymentRequired.join(", ")}.`);
   }
@@ -142,6 +148,7 @@ function capabilityFit(database: VectorDatabase, input: VectorStoreRecommendatio
   if (input.metadataFiltering === "preferred" && database.metadataFiltering === "yes") score += 12;
   if (input.hybridSearch === "preferred" && database.hybridSearch === "yes") score += 12;
   if (input.quantization === "preferred" && database.quantization === "yes") score += 10;
+  if (input.multiVector === "preferred" && database.multiVector === "yes") score += 10;
   if (input.deploymentPreferred?.some((target) => database.deployment.includes(target as never))) score += 12;
   return clamp(score);
 }
@@ -172,7 +179,7 @@ function buildCapacityNotes(database: VectorDatabase, input: VectorStoreRecommen
   ];
 }
 
-function vectorStorePriority(id: string): number {
+export function vectorStorePriority(id: string): number {
   const order = ["pgvector", "qdrant", "elasticsearch-opensearch", "weaviate", "milvus", "lancedb", "faiss"];
   const rank = order.indexOf(id);
   return rank === -1 ? order.length : rank;
