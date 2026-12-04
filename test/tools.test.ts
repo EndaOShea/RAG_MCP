@@ -110,7 +110,7 @@ test("v0.2 tools return compact text and versioned structured content", async ()
   assert.doesNotMatch(response.content[0]?.type === "text" ? response.content[0].text : "", /^\s*\{/);
   const envelope = structuredResult(response);
   assert.equal(envelope.schemaVersion, "0.2");
-  assert.equal(envelope.knowledgeVersion, "2026.12.04-catalog-additions-2");
+  assert.equal(envelope.knowledgeVersion, "2026.12.04-catalog-additions-3");
   assert.equal(envelope.applicationVersion, "0.7.0");
   const result = envelope.result as { implementationResolution?: { responsibility: string } };
   assert.equal(result.implementationResolution?.responsibility, "calling-llm");
@@ -418,6 +418,34 @@ test("legacy format guides normalize reviewed file-type aliases", async () => {
     processors: Array<{ format: string }>;
   };
   assert.deepEqual(pipeline.processors.map(({ format }) => format), ["spreadsheet"]);
+});
+
+test("format guides list formats that match no processor", async () => {
+  const tools = captureTools();
+  const processing = parseResult(await tools.get("document_processing_guide")!.handler({ formats: ["eml", "dwg", "pdff"] })) as {
+    processors: Array<{ format: string }>;
+    unmatchedFormats?: Array<{ format: string; suggestion?: string }>;
+  };
+  assert.deepEqual(processing.processors.map(({ format }) => format), ["email_ticket"]);
+  assert.deepEqual(processing.unmatchedFormats?.map(({ format }) => format), ["dwg", "pdff"]);
+  assert.equal(processing.unmatchedFormats?.find(({ format }) => format === "pdff")?.suggestion, "pdf");
+
+  const pipeline = parseResult(await tools.get("ingestion_pipeline_guide")!.handler({ formats: ["xlsx", "dwg"] })) as {
+    unmatchedFormats?: Array<{ format: string }>;
+  };
+  assert.deepEqual(pipeline.unmatchedFormats?.map(({ format }) => format), ["dwg"]);
+  const clean = parseResult(await tools.get("document_processing_guide")!.handler({ formats: ["pdf"] })) as Record<string, unknown>;
+  assert.equal("unmatchedFormats" in clean, false);
+});
+
+test("the embedding tool applies its privacy and input-length fields", async () => {
+  const tool = captureTools().get("recommend_embedding_configuration");
+  assert.ok(tool);
+  const result = (structuredResult(await tool.handler({ privacyRequired: true, maximumInputTokens: 16000 })) as {
+    result: { recommendations: Array<{ id: string; dimensions: { contextFit: number } }>; excluded: Array<{ id: string }> };
+  }).result;
+  assert.ok(result.excluded.some(({ id }) => id === "hosted-general-text"), "privacyRequired must exclude hosted-only options");
+  assert.ok(result.recommendations.some(({ dimensions }) => dimensions.contextFit !== 75), "maximumInputTokens must reach context scoring");
 });
 
 test("retrieval improvement tool accepts natural-language symptom descriptions", async () => {

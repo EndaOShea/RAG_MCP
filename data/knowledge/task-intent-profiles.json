@@ -3,9 +3,12 @@
     "id": "fact-lookup",
     "highImpact": false,
     "plainLanguageSignals": [
-      { "pattern": "answer (a |the )?(question|questions)", "weight": 80 },
+      { "pattern": "answer(s|ing)? (\\w+ ){0,3}(question|questions)", "weight": 80 },
       { "pattern": "find (a |the )?(fact|facts|answer)", "weight": 75 },
-      { "pattern": "from (our |the )?(manual|manuals|documentation|handbook)", "weight": 65 }
+      { "pattern": "look(s|ing)? up", "weight": 75 },
+      { "pattern": "(ask|asks|asking|questions) (about|how|what|which|when|where|whether)", "weight": 70 },
+      { "pattern": "^(what|when|where|who|which|how (do|does|did|can|much|many|long|often)|is there|are there|can i|do i|does)\\b", "weight": 70 },
+      { "pattern": "(from|in|about) (our |the |a )?(\\w+[- ]){0,3}(manual|manuals|documentation|docs|handbook|policy|policies|faq|faqs|knowledge base|help (centre|center))", "weight": 65 }
     ],
     "requiredCapabilities": {
       "dense-retriever": ["topic-alignment", "question-answer-evidence-retrieval"],
@@ -17,7 +20,7 @@
     "unsuitableFamilies": {},
     "citations": [{ "title": "RAG MCP task-intent policy", "note": "Curated operational policy for ordinary-language fact lookup.", "evidenceType": "operational-judgment" }],
     "confidence": "high",
-    "lastReviewed": "2026-07-15"
+    "lastReviewed": "2026-12-04"
   },
   {
     "id": "semantic-similarity",

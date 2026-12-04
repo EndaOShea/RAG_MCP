@@ -11,6 +11,8 @@ export type EmbeddingConfigurationInput = {
   ingestionDocumentsPerHour?: number;
   storageSensitivity?: "low" | "medium" | "high";
   costSensitivity?: "low" | "medium" | "high";
+  throughputPriority?: "low" | "medium" | "high";
+  commercialUseRequired?: boolean;
   retrievalStrategy?: string[];
 };
 
@@ -28,6 +30,7 @@ export type EmbeddingCandidate = {
     privacyFit: number;
     licensingFit: number;
     storageFit: number;
+    costFit: number;
   };
   reasons: string[];
 };
@@ -53,14 +56,17 @@ export function recommendEmbeddingConfiguration(input: EmbeddingConfigurationInp
     }
 
     const dimensions = scoreDimensions(option, input, modalities, languageRequired);
+    // Cost takes a tenth of the score. With no stated cost sensitivity every option scores the
+    // same on cost, so the order of the other dimensions is unchanged.
     const score = round(
-      dimensions.modalityFit * 0.25 +
+      (dimensions.modalityFit * 0.25 +
       dimensions.languageCoverage * 0.15 +
       dimensions.contextFit * 0.15 +
       dimensions.throughputFit * 0.1 +
       dimensions.privacyFit * 0.15 +
       dimensions.licensingFit * 0.05 +
-      dimensions.storageFit * 0.15
+      dimensions.storageFit * 0.15) * 0.9 +
+      dimensions.costFit * 0.1
     );
     const reasons = candidateReasons(option, input, modalities, languageRequired);
     // No embedding family natively declares a "table" modality in the knowledge base
@@ -80,9 +86,19 @@ export function recommendEmbeddingConfiguration(input: EmbeddingConfigurationInp
       reasons
     };
   });
+  // Multilingual support is a requirement, not a preference: when several languages are required,
+  // every family with full support ranks above those with partial support, whatever cost or storage
+  // preferences add to a partial family's score.
+  const languageRank = (id: string) => {
+    const support = kb.embeddingOptions.find((option) => option.id === id)?.multilingualSupport;
+    return languageRequired && support !== "yes" ? 1 : 0;
+  };
   const eligible = candidates
     .filter((candidate) => candidate.eligible)
-    .sort((left, right) => (right.score ?? 0) - (left.score ?? 0) || embeddingPriority(left.id) - embeddingPriority(right.id));
+    .sort((left, right) =>
+      languageRank(left.id) - languageRank(right.id) ||
+      (right.score ?? 0) - (left.score ?? 0) ||
+      embeddingPriority(left.id) - embeddingPriority(right.id));
 
   return {
     recommendations: eligible.slice(0, 5),
@@ -109,32 +125,55 @@ function scoreDimensions(
   modalities: string[],
   languageRequired: boolean
 ) {
+  // General-purpose text families get the default prior; when several languages are required, the
+  // family built for multilingual retrieval is a default choice too.
+  const priorFamilies = ["hosted-general-text", "local-small-text", "hosted-large-api", ...(languageRequired ? ["dedicated-multilingual"] : [])];
   const defaultTextPrior = modalities.length === 0 && option.modality.includes("text")
-    ? ["hosted-general-text", "local-small-text", "hosted-large-api"].includes(option.id) ? 95 : 72
+    ? priorFamilies.includes(option.id) ? 95 : 72
     : 0;
   // Page-image retrieval needs a family that embeds whole pages as images.
   const pageImageFamily = embedsPageImages(option, input);
   const modalityFit = pageImageFamily ? 100 : modalities.length === 0
     ? defaultTextPrior
     : modalities.every((modality) => option.modality.includes(modality as never) || option.modality.includes("multimodal")) ? 95 : 30;
+  // When several languages are required, partial support means only some models in the family
+  // cover them, so it scores well below full support.
   const languageCoverage = languageRequired
-    ? supportScore(option.multilingualSupport)
+    ? option.multilingualSupport === "partial" ? 40 : supportScore(option.multilingualSupport)
     : option.multilingualSupport === "yes" ? 80 : 70;
   const contextFit = (input.maxInputTokens ?? 0) > 8000
     ? option.id === "long-context-text" || /longer inputs|long documents/i.test(option.contextNotes) ? 95 : 55
     : 75;
-  const throughputFit = (input.ingestionDocumentsPerHour ?? 0) > 10000
+  const throughputFit = (input.ingestionDocumentsPerHour ?? 0) > 10000 || input.throughputPriority === "high"
     ? /small|binary|sparse/i.test(option.id) ? 90 : /large|multimodal|long-context/i.test(option.id) ? 45 : 65
     : 75;
   const privacyFit = input.localOnly || input.privacy === "no-external-processing"
     ? supportScore(option.localSupport)
     // With no privacy requirement, local execution is not an advantage: every option scores the same.
     : 75;
-  const licensingFit = /provider terms|data retention|data-use/i.test(option.licenseNotes) ? 55 : 75;
+  const licensingFit = input.commercialUseRequired && nonCommercialRisk(option)
+    ? 40
+    : /provider terms|data retention|data-use/i.test(option.licenseNotes) ? 55 : 75;
   const storageFit = input.storageSensitivity === "high"
     ? /binary|matryoshka|lower dimensional|sparse/i.test(`${option.id} ${option.dimensionNotes}`) ? 95 : 50
     : input.targetDimensions && /configurable|nested dimensions/i.test(option.dimensionNotes) ? 90 : 70;
-  return { modalityFit, languageCoverage, contextFit, throughputFit, privacyFit, licensingFit, storageFit };
+  const costFit = embeddingCostFit(option, input.costSensitivity);
+  return { modalityFit, languageCoverage, contextFit, throughputFit, privacyFit, licensingFit, storageFit, costFit };
+}
+
+const costLevelScore = { low: 95, medium: 70, high: 40 } as const;
+const neutralCostFit = 75;
+
+function embeddingCostFit(option: EmbeddingOption, sensitivity: EmbeddingConfigurationInput["costSensitivity"]): number {
+  const { indexing, query, infra } = option.costProfile;
+  const base = (costLevelScore[indexing] + costLevelScore[query] + costLevelScore[infra]) / 3;
+  if (sensitivity === "high") return base;
+  if (sensitivity === "medium") return (base + neutralCostFit) / 2;
+  return neutralCostFit;
+}
+
+function nonCommercialRisk(option: EmbeddingOption): boolean {
+  return /non-commercial/i.test(option.licenseNotes);
 }
 
 function candidateReasons(
@@ -144,7 +183,18 @@ function candidateReasons(
   languageRequired: boolean
 ): string[] {
   const reasons = [modalities.length === 0 ? "Receives the provider-neutral general-text prior." : `Covers required modalities: ${modalities.join(", ")}.`];
-  if (languageRequired) reasons.push(`Multilingual support is ${option.multilingualSupport}.`);
+  if (languageRequired) {
+    reasons.push(option.multilingualSupport === "partial"
+      ? "Multilingual support is partial: confirm the chosen model covers every required language."
+      : `Multilingual support is ${option.multilingualSupport}.`);
+  }
+  if (input.costSensitivity === "high" || input.costSensitivity === "medium") {
+    const { indexing, query, infra } = option.costProfile;
+    reasons.push(`Cost is scored from indexing ${indexing}, query ${query}, and infrastructure ${infra} cost.`);
+  }
+  if (input.commercialUseRequired && nonCommercialRisk(option)) {
+    reasons.push("Some models in this family are licensed for non-commercial use only; choose a commercially licensed one.");
+  }
   if (input.localOnly || input.privacy === "no-external-processing") reasons.push(`Local support is ${option.localSupport}.`);
   if (input.storageSensitivity === "high") reasons.push("Storage impact is scored from dimension and quantization guidance.");
   if (embedsPageImages(option, input)) reasons.push("The design retrieves page images, and this family embeds whole pages as images.");

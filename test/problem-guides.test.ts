@@ -63,7 +63,11 @@ test("everyday phrasings reach the guide a practitioner would expect", () => {
     "it cannot link facts across documents": ["multi-hop-fail"],
     "the same paragraph shows up five times": ["duplicate-context"],
     "we have no way to measure quality": ["missing-evaluation-set"],
-    "deleted customer data still shows up": ["sensitive-data-leakage"]
+    "deleted customer data still shows up": ["sensitive-data-leakage"],
+    "it makes things up": ["hallucinations"],
+    "users see other customers' documents": ["permission-leakage"],
+    "the same chunk appears three times": ["duplicate-context"],
+    "we don't know if it's getting better": ["missing-evaluation-set"]
   };
   for (const [symptom, ids] of Object.entries(expected)) {
     assert.deepEqual(selectProblemGuides(problemGuides, [symptom]).map(({ id }) => id), ids, symptom);

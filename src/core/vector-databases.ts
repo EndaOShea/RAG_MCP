@@ -93,8 +93,18 @@ export function recommendVectorStore(input: VectorStoreRecommendationInput, kb: 
     .filter(({ eligible }) => eligible)
     .sort((left, right) => (right.score ?? 0) - (left.score ?? 0) || vectorStorePriority(left.id) - vectorStorePriority(right.id));
 
+  const recommendations = eligible.slice(0, recommendationLimit);
+  const topScore = eligible[0]?.score;
+  const tiedAtTop = eligible.filter(({ score }) => score === topScore).map(({ id }) => id);
   return {
-    recommendations: eligible.slice(0, 5),
+    recommendations,
+    // Equal scores mean the curated facts do not separate these stores for this workload. Say so,
+    // so the first entry is not read as a measured winner, and list every eligible store that did
+    // not fit in the recommendations rather than dropping it silently.
+    ...(tiedAtTop.length > 1 ? {
+      tieNote: `${tiedAtTop.length} stores share the top score of ${topScore}: ${tiedAtTop.join(", ")}. The curated facts do not separate them for this workload, so their order is the fixed tie-break order, not a measured difference; choose among them on team familiarity, existing infrastructure, and a benchmark.`
+    } : {}),
+    otherEligible: eligible.slice(recommendationLimit).map(({ id, name, score }) => ({ id, name, score })),
     excluded: candidates.filter(({ eligible }) => !eligible),
     assumptions: [
       "Capacity guidance is qualitative until production-like vectors, filters, concurrency, and recall targets are benchmarked.",
@@ -134,13 +144,17 @@ function hardExclusions(database: VectorDatabase, input: VectorStoreRecommendati
 
 function workloadFit(database: VectorDatabase, input: VectorStoreRecommendationInput): number {
   let score = 65;
-  if ((input.vectorCount ?? 0) > 10000000 && database.deployment.includes("distributed")) score += 25;
+  if ((input.vectorCount ?? 0) > 10000000 && scalesOut(database)) score += 25;
   if ((input.vectorCount ?? 0) < 100000 && database.deployment.some((target) => target === "local" || target === "embedded")) score += 15;
   // Sustained load needs a store that runs as a service; an in-process library does not earn this.
   const underLoad = (input.peakConcurrency ?? 0) > 100 || (input.peakQps ?? input.averageQps ?? 0) >= 50;
   if (underLoad && database.deployment.some((target) => target === "server" || target === "managed" || target === "distributed")) score += 15;
   if ((input.filterSelectivityPercent ?? 100) < 5 && database.metadataFiltering === "yes") score += 10;
   if ((input.tenantCount ?? 1) > 100 && database.metadataFiltering === "yes") score += 10;
+  // A selective filter (one tenant among many, or under 5% of vectors) applied after the vector
+  // search leaves too few results: the filtered-search-recall-collapse failure.
+  const selectiveFilter = (input.tenantCount ?? 1) > 100 || (input.filterSelectivityPercent ?? 100) < 5;
+  if (selectiveFilter && database.filteredSearch === "post-filter") score -= 10;
   if ((input.dimensions ?? 0) > 1536 && database.quantization === "yes") score += 5;
   return clamp(score);
 }
@@ -184,8 +198,24 @@ function buildCapacityNotes(database: VectorDatabase, input: VectorStoreRecommen
   return [
     `${input.vectorCount ?? "Unknown"} vectors at ${input.dimensions ?? "unknown"} dimensions must be benchmarked with the selected index and precision.`,
     `Test ${input.peakQps ?? input.averageQps ?? "unknown"} QPS and ${input.peakConcurrency ?? "unknown"} peak concurrency with production-like filter selectivity.`,
-    `${database.name} deployment options: ${database.deployment.join(", ")}.`
+    `${database.name} deployment options: ${database.deployment.join(", ")}.`,
+    ...((input.vectorCount ?? 0) > 10000000 && isServiceOnly(database)
+      ? [`${database.name} scales inside the provider's service; check its current per-index and per-account limits against ${input.vectorCount} vectors.`]
+      : [])
   ];
+}
+
+const recommendationLimit = 5;
+
+// A store scales out if it can be run as a distributed cluster, or if it is offered only as a
+// managed service. A service-only store has no self-run mode to mark "distributed": the provider
+// scales it, within service limits that the capacity notes ask the reader to check.
+function scalesOut(database: VectorDatabase): boolean {
+  return database.deployment.includes("distributed") || isServiceOnly(database);
+}
+
+function isServiceOnly(database: VectorDatabase): boolean {
+  return database.deployment.length > 0 && database.deployment.every((target) => target === "managed");
 }
 
 export function vectorStorePriority(id: string): number {

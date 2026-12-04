@@ -234,8 +234,10 @@ export function buildIngestionPipelineGuide(input: IngestionPipelineInput, kb: K
     kb
   ).metrics;
 
+  const unmatched = unmatchedFormats(kb, input.formats);
   return {
     processors,
+    ...(unmatched.length > 0 ? { unmatchedFormats: unmatched } : {}),
     chunking,
     retrieval,
     evaluation,
@@ -253,6 +255,28 @@ export function selectDocumentProcessors(kb: KnowledgeBase, formats?: string[]):
   const suppliedFormats = normalize(formats);
   if (suppliedFormats.length === 0) return kb.documentProcessors;
   return selectProcessors(kb.documentProcessors, normalizeFileTypes(suppliedFormats, kb));
+}
+
+export type UnmatchedFormat = { format: string; reason: string; suggestion?: string };
+
+// Formats that produced no processor guidance, so a caller is told rather than left to notice a
+// missing entry: a value outside the file-type vocabulary, or a known type with no processor.
+export function unmatchedFormats(kb: KnowledgeBase, formats?: string[]): UnmatchedFormat[] {
+  const { diagnostics } = normalizeVocabularyValues(kb, "fileTypes", normalize(formats));
+  const known = new Set(kb.documentProcessors.map(({ format }) => format.toLowerCase()));
+  return diagnostics.flatMap((diagnostic): UnmatchedFormat[] => {
+    if (diagnostic.status === "unknown") {
+      return [{
+        format: diagnostic.originalValue,
+        reason: "Not a known file type or reviewed alias.",
+        ...(diagnostic.suggestion ? { suggestion: diagnostic.suggestion } : {})
+      }];
+    }
+    const canonical = diagnostic.canonicalValue ?? diagnostic.originalValue;
+    return known.has(canonical.toLowerCase())
+      ? []
+      : [{ format: diagnostic.originalValue, reason: `Recognized as ${canonical}, but no processor guidance exists for it yet.` }];
+  });
 }
 
 function selectProcessors(processors: DocumentProcessor[], formats: string[]): DocumentProcessor[] {

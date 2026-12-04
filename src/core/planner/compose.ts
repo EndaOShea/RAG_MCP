@@ -54,8 +54,10 @@ export function prepareArchitectureComposition(
     throw new Error(`Cannot compose contradictory workload: ${analysis.contradictions.map(({ code }) => code).join(", ")}`);
   }
   if (!analysis.canSelectArchitecture) {
-    const blocking = analysis.clarificationQuestions.filter(({ blocking }) => blocking).map(({ id }) => id);
-    throw new Error(`Cannot compose incomplete workload: ${blocking.join(", ")}`);
+    const blocking = analysis.clarificationQuestions.filter(({ blocking }) => blocking);
+    // Say what to supply, not only which check failed: the caller has to answer each question.
+    const questions = blocking.map(({ question, fields }) => `${question} (set ${fields.join(" or ")})`);
+    throw new Error(`Cannot compose incomplete workload: ${blocking.map(({ id }) => id).join(", ")}. ${questions.join(" ")}`);
   }
 
   const specification = analysis.normalized;

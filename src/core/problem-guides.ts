@@ -1,7 +1,10 @@
 import type { ProblemGuide } from "../../schemas/knowledge.js";
 
 const guideAliases: Partial<Record<string, string[]>> = {
-  hallucinations: ["hallucinate", "hallucinated", "made up answer", "fabricated answer", "unsupported claim"],
+  hallucinations: [
+    "hallucinate", "hallucinated", "made up answer", "fabricated answer", "unsupported claim", "makes things up", "made up",
+    "makes up", "invents", "invented", "not in the documents", "confidently wrong"
+  ],
   "poor-retrieval": [
     "low recall", "poor recall", "missing relevant document", "relevant source not retrieved", "cannot find document",
     "vocabulary mismatch", "domain vocabulary", "domain terms", "jargon", "acronym", "ranked badly", "poor ranking",
@@ -11,9 +14,13 @@ const guideAliases: Partial<Record<string, string[]>> = {
   "stale-answers": ["stale answer", "outdated answer", "old document cited", "superseded document", "updates not reflected", "out of date", "wrong year", "old version"],
   "permission-leakage": [
     "permission leak", "unauthorized document", "cross tenant", "data leakage", "access control failure", "other customer data",
-    "other user data", "another tenant", "should not see"
+    "other user data", "another tenant", "should not see", "see other customer", "other customer document",
+    "other user document", "wrong user sees"
   ],
-  "duplicate-context": ["duplicate context", "repeated chunk", "same source repeated", "duplicate", "same paragraph", "same passage", "shows up twice"],
+  "duplicate-context": [
+    "duplicate context", "repeated chunk", "same source repeated", "duplicate", "same paragraph", "same passage", "shows up twice",
+    "same chunk", "appears twice", "appears three times", "appears multiple times", "repeated"
+  ],
   "missing-abstention": ["missing abstention", "will not abstain", "answers without evidence", "answers when evidence is missing"],
   "latency-too-high": ["slow answer", "high latency", "takes too long", "response too slow", "slow", "latency", "timeout", "times out"],
   "cost-too-high": ["too expensive", "high cost", "cost per answer", "token cost", "expensive", "cost", "bill", "budget"],
@@ -39,7 +46,10 @@ const guideAliases: Partial<Record<string, string[]>> = {
   "over-retrieval-noise": ["too much context", "over retrieval", "retrieval noise", "higher top k makes answers worse"],
   "corpus-poisoning": ["corpus poisoning", "poisoned document", "malicious document", "knowledge base poisoning", "planted content"],
   "sensitive-data-leakage": ["sensitive data leak", "pii in answers", "personal data exposed", "right to erasure", "deleted data still retrievable", "deleted data still", "embedding inversion"],
-  "missing-evaluation-set": ["no evaluation set", "no test set", "no golden questions", "judge not validated", "cannot measure quality", "measure quality", "no benchmark"],
+  "missing-evaluation-set": [
+    "no evaluation set", "no test set", "no golden questions", "judge not validated", "cannot measure quality", "measure quality",
+    "no benchmark", "getting better", "getting worse", "is it improving", "no way to measure", "know if it works", "how good"
+  ],
   "parsing-ocr-errors": ["ocr error", "parsing error", "garbled text", "wrong reading order", "extraction error", "table flattened", "garbled", "ocr", "scrambled"],
   "filtered-search-recall-collapse": [
     "filtered search returns few results", "filter kills recall", "filtered vector search", "post filtering", "too few results with filter",

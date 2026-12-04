@@ -11,7 +11,7 @@
       { "id": "confluence_notion_wiki", "aliases": ["confluence", "notion", "wiki"] },
       { "id": "csv", "aliases": ["text/csv", ".csv"] },
       { "id": "docx", "aliases": ["application/vnd.openxmlformats-officedocument.wordprocessingml.document", ".docx"] },
-      { "id": "email_ticket", "aliases": ["email", "support-ticket", "ticket"] },
+      { "id": "email_ticket", "aliases": ["email", "support-ticket", "ticket", "eml", ".eml", "msg", ".msg", "mbox", "message/rfc822"] },
       { "id": "financial_report", "aliases": ["financial-report"] },
       { "id": "html_markdown", "aliases": ["html", "markdown", "md", ".html", ".md", "text/html", "text/markdown"] },
       { "id": "image", "aliases": ["image_document", "bmp", "gif", "jpeg", "jpg", "png", "tiff", "webp", ".gif", ".jpeg", ".jpg", ".png", ".tiff", ".webp", "image/gif", "image/jpeg", "image/png", "image/tiff", "image/webp"] },
@@ -25,7 +25,7 @@
       { "id": "video", "aliases": ["video-file"] },
       { "id": "xml", "aliases": ["application/xml", "text/xml", ".xml"] }
     ],
-    "lastReviewed": "2026-07-13"
+    "lastReviewed": "2026-12-04"
   },
   {
     "id": "modalities",
