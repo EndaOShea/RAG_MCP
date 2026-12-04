@@ -23,7 +23,7 @@ const ConfigurationValueSchema = z.union([
   z.boolean(),
   z.array(SafeVisualTextSchema(200)).max(50)
 ]);
-const ConfigurationSchema = z.record(ConfigurationValueSchema).refine(
+const ConfigurationSchema = z.record(z.string(), ConfigurationValueSchema).refine(
   (configuration) => Object.keys(configuration).length <= 50,
   "Configuration may contain at most 50 entries"
 );
@@ -259,7 +259,9 @@ export const VisualComparisonChangeSchema = z.object({
   provenance: ProvenanceListSchema
 }).strict();
 
-export const VisualComparisonSchema = z.object({
+// Unrefined object shapes, exported so tool response schemas can extend them.
+// Zod 4 refuses `.extend()` on objects that carry refinements.
+export const VisualComparisonObjectSchema = z.object({
   id: StableIdSchema,
   fromAlternativeId: StableIdSchema,
   toAlternativeId: StableIdSchema,
@@ -269,12 +271,14 @@ export const VisualComparisonSchema = z.object({
   tradeOffs: z.array(VisualTradeOffSchema).min(1).max(20),
   validationExperiments: z.array(VisualValidationExperimentSchema).min(1).max(20),
   provenance: ProvenanceListSchema
-}).strict().refine(
+}).strict();
+
+export const VisualComparisonSchema = VisualComparisonObjectSchema.refine(
   ({ fromAlternativeId, toAlternativeId }) => fromAlternativeId !== toAlternativeId,
   { path: ["toAlternativeId"], message: "A comparison must reference two different alternatives" }
 );
 
-export const RagVisualGuidanceSchema = z.object({
+export const RagVisualGuidanceObjectSchema = z.object({
   visualizationSchemaVersion: z.literal("0.1"),
   id: StableIdSchema,
   label: HumanLabelSchema,
@@ -286,7 +290,11 @@ export const RagVisualGuidanceSchema = z.object({
   walkthroughs: z.array(VisualWalkthroughSchema).max(20),
   comparisons: z.array(VisualComparisonSchema).max(12),
   provenance: ProvenanceListSchema
-}).strict().superRefine((guidance, context) => validateVisualGuidance(guidance, context));
+}).strict();
+
+export const RagVisualGuidanceSchema = RagVisualGuidanceObjectSchema.superRefine(
+  (guidance, context) => validateVisualGuidance(guidance, context)
+);
 
 function validateVisualGraph(graph: z.infer<typeof VisualGraphBaseSchema>, context: z.RefinementCtx): void {
   const nodeIds = uniqueIds(graph.nodes, "nodes", context);

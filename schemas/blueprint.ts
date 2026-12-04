@@ -47,7 +47,7 @@ export const SemanticGraphNodeSchema = ProvenancedSchema.extend({
   name: z.string().min(1),
   kind: SemanticGraphNodeKindSchema,
   layer: z.string().min(1),
-  configuration: z.record(z.union([z.string(), z.number(), z.boolean(), z.array(z.string())])).optional()
+  configuration: z.record(z.string(), z.union([z.string(), z.number(), z.boolean(), z.array(z.string())])).optional()
 }).strict();
 
 export const SemanticGraphEdgeSchema = ProvenancedSchema.extend({
