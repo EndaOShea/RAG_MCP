@@ -1589,5 +1589,307 @@
     ],
     "confidence": "medium",
     "lastReviewed": "2026-12-04"
+  },
+  {
+    "id": "openai-vector-stores",
+    "name": "OpenAI Vector Stores (File Search)",
+    "summary": "Managed retrieval service from a model provider: files are uploaded, chunked, embedded, and searched through one API, with attribute filters and optional hybrid ranking.",
+    "deployment": [
+      "managed"
+    ],
+    "metadataFiltering": "yes",
+    "hybridSearch": "yes",
+    "quantization": "unknown",
+    "hnsw": "unknown",
+    "gpuSupport": "unknown",
+    "builtInInference": "yes",
+    "storageTier": "service-managed",
+    "license": "proprietary",
+    "bestFor": [
+      "teams already building on the OpenAI API",
+      "small and medium document sets where a managed pipeline is acceptable",
+      "prototypes that should not operate a vector database"
+    ],
+    "cautions": [
+      "chunking, embedding model, and index internals are controlled by the provider",
+      "documents leave your infrastructure, so it cannot satisfy local-only or no-external-processing requirements",
+      "portability to another store means re-ingesting source files"
+    ],
+    "operationsNotes": [
+      "Set file attributes at upload so searches can be filtered by tenant, source, or date.",
+      "Tune the hybrid embedding and text weights and the chunking strategy against a labeled relevance set.",
+      "Keep the source files and their metadata outside the service so the corpus can be rebuilt elsewhere."
+    ],
+    "costProfile": {
+      "indexing": "low",
+      "query": "medium",
+      "infra": "medium",
+      "notes": "No infrastructure to run; storage is billed by size over time and retrieval is billed through the API."
+    },
+    "citations": [
+      {
+        "title": "OpenAI API Documentation: Retrieval",
+        "url": "https://developers.openai.com/api/docs/guides/retrieval"
+      }
+    ],
+    "confidence": "medium",
+    "lastReviewed": "2026-12-04"
+  },
+  {
+    "id": "azure-cosmos-db",
+    "name": "Azure Cosmos DB for NoSQL Vector Search",
+    "summary": "Managed operational document database with vector indexes stored beside the application data, DiskANN and quantized index types, and hybrid search that fuses vector and full-text scores.",
+    "deployment": [
+      "managed"
+    ],
+    "metadataFiltering": "yes",
+    "hybridSearch": "yes",
+    "quantization": "yes",
+    "hnsw": "no",
+    "gpuSupport": "unknown",
+    "storageTier": "service-managed",
+    "license": "proprietary",
+    "bestFor": [
+      "applications whose operational data already lives in Cosmos DB",
+      "vectors that must be queried with the same filters and partitioning as the source documents",
+      "globally distributed Azure workloads"
+    ],
+    "cautions": [
+      "the flat index type is limited to 505 dimensions; quantized and DiskANN indexes allow up to 4096",
+      "index types are flat, quantizedFlat, and DiskANN, not HNSW",
+      "request-unit cost and partition design need workload-specific planning"
+    ],
+    "operationsNotes": [
+      "Combine vector search with ordinary WHERE filters for tenant, permission, and lifecycle constraints.",
+      "Choose between quantizedFlat and DiskANN from measured recall, latency, and request-unit cost.",
+      "Use the reciprocal rank fusion function to combine vector and full-text scores, and evaluate the fusion on labeled queries."
+    ],
+    "costProfile": {
+      "indexing": "medium",
+      "query": "medium",
+      "infra": "high",
+      "notes": "A managed, throughput-billed database; vector indexing and queries consume request units alongside the operational workload."
+    },
+    "citations": [
+      {
+        "title": "Azure Cosmos DB for NoSQL: Vector Search",
+        "url": "https://learn.microsoft.com/en-us/azure/cosmos-db/vector-search"
+      },
+      {
+        "title": "Azure Cosmos DB for NoSQL: Hybrid Search",
+        "url": "https://learn.microsoft.com/en-us/azure/cosmos-db/gen-ai/hybrid-search"
+      }
+    ],
+    "confidence": "medium",
+    "lastReviewed": "2026-12-04"
+  },
+  {
+    "id": "sql-server-azure-sql",
+    "name": "SQL Server 2025 / Azure SQL Vector Search",
+    "summary": "Relational database engine with a native vector type, distance functions, and DiskANN-based approximate vector indexes queried through SQL.",
+    "deployment": [
+      "local",
+      "server",
+      "managed"
+    ],
+    "metadataFiltering": "yes",
+    "hybridSearch": "unknown",
+    "quantization": "unknown",
+    "hnsw": "no",
+    "gpuSupport": "unknown",
+    "builtInInference": "partial",
+    "license": "proprietary",
+    "editionNotes": [
+      "Vector indexes and the VECTOR_SEARCH function are generally available in Azure SQL Database, SQL database in Fabric, and Azure SQL Managed Instance on the always-up-to-date policy, and are preview features in SQL Server 2025 itself.",
+      "AI_GENERATE_EMBEDDINGS calls an external embedding model that you register; the engine does not host the model."
+    ],
+    "bestFor": [
+      "teams that already run SQL Server or Azure SQL",
+      "vectors that must be joined and filtered with relational data in one query",
+      "organisations standardised on Microsoft data tooling"
+    ],
+    "cautions": [
+      "approximate vector indexes are still preview in the boxed SQL Server 2025 product",
+      "the index is DiskANN, not HNSW",
+      "combining keyword and vector relevance is not documented as a built-in hybrid mode in the pages reviewed"
+    ],
+    "operationsNotes": [
+      "Use ordinary SQL predicates and joins for permission, tenant, and lifecycle filtering.",
+      "Check which update policy and edition you run before relying on vector indexes in production.",
+      "Benchmark exact distance search against the approximate index for your table size before adopting the index."
+    ],
+    "costProfile": {
+      "indexing": "medium",
+      "query": "medium",
+      "infra": "high",
+      "notes": "Reuses existing SQL Server or Azure SQL capacity and licensing; vector indexes add storage and build cost."
+    },
+    "citations": [
+      {
+        "title": "SQL Server Documentation: Vector Search and Vector Indexes",
+        "url": "https://learn.microsoft.com/en-us/sql/sql-server/ai/vectors?view=sql-server-ver17"
+      },
+      {
+        "title": "SQL Server Documentation: CREATE VECTOR INDEX",
+        "url": "https://learn.microsoft.com/en-us/sql/t-sql/statements/create-vector-index-transact-sql?view=sql-server-ver17"
+      }
+    ],
+    "confidence": "medium",
+    "lastReviewed": "2026-12-04"
+  },
+  {
+    "id": "paradedb",
+    "name": "ParadeDB",
+    "summary": "Postgres extension that adds a custom index for BM25 full-text and vector search, filters, facets, and aggregations, so search runs in the same database as the application data.",
+    "deployment": [
+      "local",
+      "server"
+    ],
+    "metadataFiltering": "yes",
+    "hybridSearch": "yes",
+    "quantization": "unknown",
+    "hnsw": "unknown",
+    "gpuSupport": "unknown",
+    "license": "open-source",
+    "licenseNotes": "ParadeDB Community is AGPL-3.0.",
+    "editionNotes": [
+      "ParadeDB Enterprise is sold under a commercial licence.",
+      "ParadeDB Cloud, the managed service, is in private preview."
+    ],
+    "bestFor": [
+      "teams outgrowing Postgres full-text search or pgvector",
+      "hybrid keyword and vector search that must stay inside Postgres",
+      "search with filters, facets, and joins over application tables"
+    ],
+    "cautions": [
+      "AGPL-3.0 obligations apply to the community edition",
+      "the managed service is not yet generally available",
+      "a newer project than pgvector, with a smaller operational track record"
+    ],
+    "operationsNotes": [
+      "Runs as a Postgres extension, so backup, replication, and access control follow the Postgres deployment.",
+      "Evaluate BM25 and vector result fusion on labeled queries before replacing an external search engine.",
+      "Confirm the extension is supported by your Postgres host before planning around it."
+    ],
+    "costProfile": {
+      "indexing": "medium",
+      "query": "low",
+      "infra": "medium",
+      "notes": "Uses PostgreSQL infrastructure and avoids a separate search cluster; you operate the extension yourself."
+    },
+    "citations": [
+      {
+        "title": "ParadeDB Documentation: Introduction",
+        "url": "https://www.paradedb.com/docs/start/introduction"
+      },
+      {
+        "title": "ParadeDB README",
+        "url": "https://github.com/paradedb/paradedb"
+      }
+    ],
+    "confidence": "medium",
+    "lastReviewed": "2026-12-04"
+  },
+  {
+    "id": "meilisearch",
+    "name": "Meilisearch",
+    "summary": "Search engine for full-text, semantic, and hybrid search with typo tolerance, filtering, and faceting, and configurable embedders that generate vectors at indexing and query time.",
+    "deployment": [
+      "local",
+      "server",
+      "managed"
+    ],
+    "metadataFiltering": "yes",
+    "hybridSearch": "yes",
+    "quantization": "yes",
+    "hnsw": "unknown",
+    "gpuSupport": "unknown",
+    "builtInInference": "yes",
+    "license": "mixed",
+    "licenseNotes": "Most of the code is MIT; Enterprise Edition parts are under the Business Source License 1.1.",
+    "bestFor": [
+      "user-facing search that needs typo tolerance, facets, and semantic matching together",
+      "small teams that want hybrid search without operating a search cluster",
+      "product and documentation search"
+    ],
+    "cautions": [
+      "hybrid ranking is controlled by one semantic ratio, which needs tuning per workload",
+      "embedders call external providers unless a local model is configured",
+      "some features are licensed separately in the Enterprise Edition"
+    ],
+    "operationsNotes": [
+      "Configure an embedder and a document template so the fields that matter are embedded.",
+      "Tune the semantic ratio against labeled queries; keyword-heavy and concept-heavy queries want different values.",
+      "Binary quantization reduces vector storage at a recall cost; measure before enabling."
+    ],
+    "costProfile": {
+      "indexing": "medium",
+      "query": "low",
+      "infra": "medium",
+      "notes": "A single-binary engine with a hosted option; embedding calls to an external provider add indexing and query cost."
+    },
+    "citations": [
+      {
+        "title": "Meilisearch Documentation: Getting Started with AI-Powered Search",
+        "url": "https://www.meilisearch.com/docs/learn/ai_powered_search/getting_started_with_ai_search"
+      },
+      {
+        "title": "Meilisearch README",
+        "url": "https://github.com/meilisearch/meilisearch"
+      },
+      {
+        "title": "Meilisearch License",
+        "url": "https://github.com/meilisearch/meilisearch/blob/main/LICENSE"
+      }
+    ],
+    "confidence": "medium",
+    "lastReviewed": "2026-12-04"
+  },
+  {
+    "id": "vectorchord",
+    "name": "VectorChord",
+    "summary": "Postgres extension for disk-friendly vector search that compresses vectors with RaBitQ and reranks automatically; the successor to pgvecto.rs.",
+    "deployment": [
+      "local",
+      "server"
+    ],
+    "metadataFiltering": "yes",
+    "hybridSearch": "partial",
+    "quantization": "yes",
+    "hnsw": "unknown",
+    "gpuSupport": "unknown",
+    "multiVector": "yes",
+    "storageTier": "disk",
+    "license": "open-source",
+    "licenseNotes": "Dual licence: AGPLv3 or Elastic License v2.",
+    "bestFor": [
+      "large vector collections that should stay in Postgres at low storage cost",
+      "teams migrating from pgvecto.rs",
+      "multi-vector retrieval with MaxSim operators inside Postgres"
+    ],
+    "cautions": [
+      "keyword search comes from a separate extension, VectorChord-bm25, so hybrid retrieval is assembled in SQL",
+      "AGPLv3 or Elastic License v2 terms need a licence review",
+      "scale and cost figures in the project documentation are the vendor's own"
+    ],
+    "operationsNotes": [
+      "Runs as a Postgres extension, so backup, replication, and access control follow the Postgres deployment.",
+      "Measure recall after choosing quantization and index settings; reranking trades latency for accuracy.",
+      "Confirm the extension is available on your Postgres host; managed providers may not offer it."
+    ],
+    "costProfile": {
+      "indexing": "medium",
+      "query": "low",
+      "infra": "low",
+      "notes": "Compressed vectors on disk in an existing Postgres instance keep storage and infrastructure cost low."
+    },
+    "citations": [
+      {
+        "title": "VectorChord README",
+        "url": "https://github.com/tensorchord/VectorChord"
+      }
+    ],
+    "confidence": "medium",
+    "lastReviewed": "2026-12-04"
   }
 ]

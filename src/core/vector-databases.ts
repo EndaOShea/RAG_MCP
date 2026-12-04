@@ -136,7 +136,9 @@ function workloadFit(database: VectorDatabase, input: VectorStoreRecommendationI
   let score = 65;
   if ((input.vectorCount ?? 0) > 10000000 && database.deployment.includes("distributed")) score += 25;
   if ((input.vectorCount ?? 0) < 100000 && database.deployment.some((target) => target === "local" || target === "embedded")) score += 15;
-  if ((input.peakConcurrency ?? 0) > 100 && database.deployment.some((target) => target === "server" || target === "managed" || target === "distributed")) score += 15;
+  // Sustained load needs a store that runs as a service; an in-process library does not earn this.
+  const underLoad = (input.peakConcurrency ?? 0) > 100 || (input.peakQps ?? input.averageQps ?? 0) >= 50;
+  if (underLoad && database.deployment.some((target) => target === "server" || target === "managed" || target === "distributed")) score += 15;
   if ((input.filterSelectivityPercent ?? 100) < 5 && database.metadataFiltering === "yes") score += 10;
   if ((input.tenantCount ?? 1) > 100 && database.metadataFiltering === "yes") score += 10;
   if ((input.dimensions ?? 0) > 1536 && database.quantization === "yes") score += 5;
@@ -161,10 +163,17 @@ function operationalFit(database: VectorDatabase, input: VectorStoreRecommendati
   return clamp(score);
 }
 
+const neutralCostFit = 67.5;
+
 function costFit(database: VectorDatabase, sensitivity: VectorStoreRecommendationInput["costSensitivity"]): number {
   const tier = database.costProfile?.infra ?? "medium";
   const base = tier === "low" ? 90 : tier === "medium" ? 60 : 30;
-  return sensitivity === "high" ? base : sensitivity === "medium" ? (base + 60) / 2 : (base + 75) / 2;
+  // Cost separates candidates only when the workload says cost matters. With no declared
+  // sensitivity every store scores the same, so the reviewed priority order breaks the tie
+  // and a cheap store is not preferred for a reason nobody gave.
+  if (sensitivity === "high") return base;
+  if (sensitivity === "medium") return (base + 60) / 2;
+  return neutralCostFit;
 }
 
 function supportsBackup(database: VectorDatabase): boolean {

@@ -49,7 +49,7 @@ test("compact output uses bounded defaults and reports every omission or truncat
   assert.ok(output.omissions.optionalDetail.includes("Structural comparisons omitted; set includeComparisons=true to include them."));
   assert.equal(output.visualizationSchemaVersion, "0.1");
   assert.equal(output.applicationVersion, "0.7.0");
-  assert.equal(output.knowledgeVersion, "2026.12.04-vendor-review-1");
+  assert.equal(output.knowledgeVersion, "2026.12.04-catalog-additions-1");
   assert.equal(output.detailLevel, "compact");
   assert.ok(output.guidance.alternatives.length <= 2);
   assert.deepEqual(output.guidance.walkthroughs.map(({ scenario }) => scenario), ["normal-query"]);

@@ -128,7 +128,8 @@ function scoreDimensions(
     : 75;
   const privacyFit = input.localOnly || input.privacy === "no-external-processing"
     ? supportScore(option.localSupport)
-    : option.localSupport === "no" ? 65 : 80;
+    // With no privacy requirement, local execution is not an advantage: every option scores the same.
+    : 75;
   const licensingFit = /provider terms|data retention|data-use/i.test(option.licenseNotes) ? 55 : 75;
   const storageFit = input.storageSensitivity === "high"
     ? /binary|matryoshka|lower dimensional|sparse/i.test(`${option.id} ${option.dimensionNotes}`) ? 95 : 50
