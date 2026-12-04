@@ -128,7 +128,7 @@ export function registerV02Tools(server: McpServer): void {
       return { ingestion: blueprint.ingestion, indexes: blueprint.indexes, openDecisions: blueprint.openDecisions };
     }, (result) => `Generated an ingestion DAG with ${result.ingestion.dag.length} ordered steps.`);
 
-  register(server, "recommend_chunking_configuration", "Recommend concrete chunk sizes, overlap, boundaries, metadata, alternatives, and a tuning experiment.", {
+  register(server, "recommend_chunking_configuration", "Recommend concrete chunk sizes, overlap, boundaries, metadata, alternatives, and a tuning experiment. averageDocumentTokens caps chunks at the typical document length and, above 8,000 tokens, favours parent-child chunking.", {
     formats: z.array(z.string()).optional(), modalities: z.array(z.string()).optional(),
     documentStructure: z.enum(["none", "weak", "headings", "pages", "hierarchical"]).optional(),
     averageDocumentTokens: z.number().nonnegative().optional(), maximumDocumentTokens: z.number().nonnegative().optional(),
@@ -152,14 +152,16 @@ export function registerV02Tools(server: McpServer): void {
   }, loadKnowledgeBase()),
   (result) => `Recommended ${result.recommendations[0]?.id ?? "no embedding option"}.`);
 
-  register(server, "recommend_vector_store", "Recommend vector stores using hard deployment and capability requirements before scored preferences. Stores that share the top score are named in tieNote, and eligible stores beyond the first five are listed in otherEligible.", {
+  register(server, "recommend_vector_store", "Recommend vector stores using hard deployment and capability requirements before scored preferences. multiVector set to required excludes stores without reviewed multi-vector support; deploymentPreferred raises stores offering a preferred deployment without excluding others. Stores that share the top score are named in tieNote, and eligible stores beyond the first five are listed in otherEligible.", {
     vectorCount: z.number().int().nonnegative().optional(), dimensions: z.number().int().positive().optional(),
     averageQps: z.number().nonnegative().optional(), peakQps: z.number().nonnegative().optional(), peakConcurrency: z.number().int().nonnegative().optional(),
     filterSelectivityPercent: z.number().min(0).max(100).optional(), tenantCount: z.number().int().nonnegative().optional(),
     replicationFactor: z.number().int().positive().optional(), availabilityTargetPercent: z.number().min(0).max(100).optional(),
     backupRequired: z.boolean().optional(), migrationRequired: z.boolean().optional(),
     metadataFiltering: z.enum(["required", "preferred", "not-needed"]).optional(), hybridSearch: z.enum(["required", "preferred", "not-needed"]).optional(),
-    quantization: z.enum(["required", "preferred", "not-needed"]).optional(), deploymentRequired: z.array(z.enum(["local", "embedded", "server", "managed", "distributed"])).optional(),
+    quantization: z.enum(["required", "preferred", "not-needed"]).optional(), multiVector: z.enum(["required", "preferred", "not-needed"]).optional(),
+    deploymentRequired: z.array(z.enum(["local", "embedded", "server", "managed", "distributed"])).optional(),
+    deploymentPreferred: z.array(z.enum(["local", "embedded", "server", "managed", "distributed"])).optional(),
     costSensitivity: z.enum(["low", "medium", "high"]).optional()
   }, (input) => recommendVectorStore(input, loadKnowledgeBase()),
   (result) => [

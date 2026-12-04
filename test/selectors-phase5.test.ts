@@ -59,6 +59,34 @@ test("chunking has specialized table, image, code, transcript, and structured-re
   }
 });
 
+test("average document length caps short documents and favours parent-child for long ones", () => {
+  const kb = loadKnowledgeBase();
+  const unstated = recommendChunkingConfiguration({ formats: ["html_markdown"] }, kb);
+  const short = recommendChunkingConfiguration({ formats: ["html_markdown"], averageDocumentTokens: 300 }, kb);
+  const long = recommendChunkingConfiguration({ formats: ["html_markdown"], averageDocumentTokens: 12000 }, kb);
+
+  assert.equal(unstated.primary.id, "recursive");
+  assert.equal(short.primary.childSizeTokens, 300);
+  assert.ok(short.primary.childSizeTokens < unstated.primary.childSizeTokens);
+  assert.ok(short.primary.reasons.some((reason) => reason.includes("fit in one chunk")));
+  assert.equal(long.primary.id, "parent-child");
+  assert.ok(long.primary.reasons.some((reason) => reason.includes("chunks per document")));
+  assert.ok(!unstated.primary.reasons.some((reason) => reason.includes("average document")));
+});
+
+test("a parent chunk never exceeds the average document", () => {
+  const result = recommendChunkingConfiguration({
+    formats: ["pdf"],
+    documentStructure: "hierarchical",
+    maximumDocumentTokens: 50000,
+    averageDocumentTokens: 600,
+    answerGranularity: "section"
+  }, loadKnowledgeBase());
+
+  assert.equal(result.primary.id, "parent-child");
+  assert.ok(result.primary.parentSizeTokens !== undefined && result.primary.parentSizeTokens <= 600);
+});
+
 test("empty embedding input deliberately favors general text families", () => {
   const result = recommendEmbeddingConfiguration({}, loadKnowledgeBase());
   const top = result.recommendations.slice(0, 3).map(({ id }) => id);

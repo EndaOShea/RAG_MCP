@@ -101,7 +101,7 @@ function scoreStrategy(
   if (input.documentStructure === "hierarchical" && ["parent-child", "hierarchical-chunking"].includes(strategy.id)) score += 50;
   if (input.documentStructure === "headings" && ["document-aware", "contextual-headers"].includes(strategy.id)) score += 45;
   if (input.documentStructure === "pages" && ["page-based", "layout-aware", "document-aware"].includes(strategy.id)) score += 45;
-  if ((input.maximumDocumentTokens ?? 0) > 20000 && strategy.id === "parent-child") score += 45;
+  if (isLongDocument(input) && strategy.id === "parent-child") score += 45;
   if (retrieval.some((value) => ["auto-merging", "parent-child"].includes(value)) && strategy.id === "parent-child") score += 50;
   if (retrieval.includes("page-image-retrieval") && strategy.id === "page-based") score += 100;
   if (input.answerGranularity === "fact" && ["sentence-window", "propositional"].includes(strategy.id)) score += 35;
@@ -121,8 +121,12 @@ function configure(strategy: ChunkingStrategy, input: ChunkingRecommendationInpu
   }[input.answerGranularity ?? "paragraph"];
   const embeddingCap = input.embeddingContextTokens ? Math.floor(input.embeddingContextTokens * 0.6) : Number.POSITIVE_INFINITY;
   const generatorCap = context ? Math.floor(context * 0.15) : Number.POSITIVE_INFINITY;
+  const averageDocument = input.averageDocumentTokens && input.averageDocumentTokens > 0 ? input.averageDocumentTokens : undefined;
+  // A chunk larger than the typical document only pads the index with whole documents of mixed size,
+  // so short documents cap the child size at their average length.
+  const documentCap = averageDocument ?? Number.POSITIVE_INFINITY;
   const childSizeTokens = clamp(
-    Math.min(granularityTarget, embeddingCap, generatorCap),
+    Math.min(granularityTarget, embeddingCap, generatorCap, documentCap),
     strategy.chunkSizeTokens.min,
     strategy.chunkSizeTokens.max
   );
@@ -132,7 +136,7 @@ function configure(strategy: ChunkingStrategy, input: ChunkingRecommendationInpu
     strategy.overlapTokens.max
   );
   const parentSizeTokens = strategy.id === "parent-child"
-    ? Math.max(childSizeTokens, Math.min(childSizeTokens * 4, context ? Math.floor(context * 0.35) : childSizeTokens * 4))
+    ? Math.max(childSizeTokens, Math.min(childSizeTokens * 4, context ? Math.floor(context * 0.35) : childSizeTokens * 4, documentCap))
     : undefined;
   const tuningRange = {
     min: clamp(Math.round(childSizeTokens * 0.75), strategy.chunkSizeTokens.min, strategy.chunkSizeTokens.max),
@@ -156,9 +160,24 @@ function configure(strategy: ChunkingStrategy, input: ChunkingRecommendationInpu
         : []),
       `Sized for ${input.answerGranularity ?? "paragraph"}-level answers.`,
       input.embeddingContextTokens ? `Capped against a ${input.embeddingContextTokens}-token embedding context.` : "No embedding context limit was supplied; the token sizes are defaults, not measurements.",
-      context ? `Capped against a ${context}-token generator context.` : "No generator context limit was supplied; the token sizes are defaults, not measurements."
+      context ? `Capped against a ${context}-token generator context.` : "No generator context limit was supplied; the token sizes are defaults, not measurements.",
+      ...(averageDocument ? [documentSizeReason(averageDocument, childSizeTokens, granularityTarget)] : [])
     ]
   };
+}
+
+// Long documents need a small unit to match on and a larger parent to answer from. The maximum is the
+// stronger signal; a long average implies many long documents even when the maximum is not stated.
+function isLongDocument(input: ChunkingRecommendationInput): boolean {
+  return (input.maximumDocumentTokens ?? 0) > 20000 || (input.averageDocumentTokens ?? 0) > 8000;
+}
+
+function documentSizeReason(averageDocument: number, childSizeTokens: number, granularityTarget: number): string {
+  if (averageDocument <= granularityTarget) {
+    return `The average document is ${averageDocument} tokens, no longer than the ${granularityTarget}-token target, so most documents fit in one chunk: index short documents whole and split only longer ones.`;
+  }
+  const perDocument = Math.ceil(averageDocument / childSizeTokens);
+  return `The average document is ${averageDocument} tokens, about ${perDocument} chunks per document at this size.`;
 }
 
 function boundaryPolicy(id: string): string {

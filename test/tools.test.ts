@@ -448,6 +448,21 @@ test("the embedding tool applies its privacy and input-length fields", async () 
   assert.ok(result.recommendations.some(({ dimensions }) => dimensions.contextFit !== 75), "maximumInputTokens must reach context scoring");
 });
 
+test("the vector-store tool accepts multi-vector and preferred-deployment inputs", async () => {
+  const tool = captureTools().get("recommend_vector_store");
+  assert.ok(tool);
+  const shape = (tool.schema as unknown as { shape: Record<string, unknown> }).shape;
+  assert.ok("multiVector" in shape && "deploymentPreferred" in shape);
+  const multi = (structuredResult(await tool.handler({ vectorCount: 1000000, multiVector: "required" })) as {
+    result: { excluded: Array<{ id: string; exclusionReasons: string[] }> };
+  }).result;
+  assert.ok(multi.excluded.some(({ exclusionReasons }) => exclusionReasons.some((reason) => reason.includes("multi-vector"))));
+  const preferred = (structuredResult(await tool.handler({ vectorCount: 1000000, deploymentPreferred: ["managed"] })) as {
+    result: { recommendations: Array<{ deployment: string[] }> };
+  }).result;
+  assert.ok(preferred.recommendations[0]?.deployment.includes("managed"));
+});
+
 test("retrieval improvement tool accepts natural-language symptom descriptions", async () => {
   const tool = captureTools().get("retrieval_improvement_plan");
   assert.ok(tool);
