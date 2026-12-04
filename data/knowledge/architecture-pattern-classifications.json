@@ -21,5 +21,10 @@
   { "patternId": "contextual-retrieval-rag", "classification": "compatible-combination", "componentId": "contextual-retrieval-rag", "rationale": "Adds document context to indexed chunks." },
   { "patternId": "multi-hop-rag", "classification": "orchestration-strategy", "componentId": "multi-hop-rag", "rationale": "Orchestrates multi-step evidence retrieval." },
   { "patternId": "speculative-rag", "classification": "enhancement", "componentId": "speculative-rag", "rationale": "Adds bounded parallel drafts and verification." },
-  { "patternId": "rag-fusion", "classification": "enhancement", "componentId": "rag-fusion", "rationale": "Adds query variants and rank fusion." }
+  { "patternId": "rag-fusion", "classification": "enhancement", "componentId": "rag-fusion", "rationale": "Adds query variants and rank fusion." },
+  { "patternId": "agentic-search-rag", "classification": "foundation", "componentId": "agentic-search-rag", "rationale": "Index-free agentic search stands in for the index as the retrieval foundation: the model gathers evidence through search and read tools." },
+  { "patternId": "visual-document-rag", "classification": "foundation", "componentId": "visual-document-rag", "rationale": "Page-image retrieval is a retrieval foundation of its own, with a page-level multi-vector index in place of text chunks." },
+  { "patternId": "full-context-rag", "classification": "foundation", "componentId": "full-context-rag", "rationale": "Full-context prompting stands in for the retrieval foundation when the whole corpus fits in the prompt." },
+  { "patternId": "agent-memory-rag", "classification": "enhancement", "componentId": "agent-memory-rag", "rationale": "Persistent memory is an enhancement that adds a per-user store beside the document retrieval foundation." },
+  { "patternId": "deep-research-rag", "classification": "orchestration-strategy", "componentId": "deep-research-rag", "rationale": "Deep research is a long-running orchestration strategy over an ordinary retrieval foundation." }
 ]

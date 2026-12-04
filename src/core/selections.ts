@@ -4,6 +4,7 @@ import { recommendChunkingConfiguration, type ChunkingRecommendationInput } from
 import { recommendEmbeddingConfiguration, type EmbeddingConfigurationInput } from "./embeddings.js";
 import { recommendVectorStore, type VectorStoreRecommendationInput } from "./vector-databases.js";
 import { buildRagEvaluationPlan } from "./evaluation.js";
+import { indexFreeFoundation } from "./planner/foundations.js";
 import { normalizeWorkloadSpecification } from "./specification.js";
 
 const TOKENS_PER_PAGE = 500;
@@ -207,6 +208,11 @@ export function deriveSelectorInputs(
     record("embedding", "ingestionDocumentsPerHour", embedding.ingestionDocumentsPerHour, "ingestion.createsPerHour + ingestion.updatesPerHour", "Combined ingestion rate drives embedding throughput needs.");
   }
   if (costSensitivity) embedding.costSensitivity = costSensitivity;
+  const pageImageRetrieval = retrievalPlanIds.includes("page-image-retrieval");
+  if (pageImageRetrieval) {
+    embedding.retrievalStrategy = [...retrievalPlanIds];
+    record("embedding", "retrievalStrategy", embedding.retrievalStrategy, "composed architecture", "Page-image retrieval needs an embedding family that embeds whole pages as images.");
+  }
 
   // Vector store. The capacity estimate uses the shared conservative-floor chain so one
   // design response never carries two different vector counts.
@@ -235,6 +241,10 @@ export function deriveSelectorInputs(
       ? "The composed retrieval plan combines lexical and dense retrieval, so hybrid-search support is required."
       : "The retrieval plan does not require combined lexical and dense search; capability remains preferred."
   );
+  if (pageImageRetrieval) {
+    vectorStore.multiVector = "required";
+    record("vectorStore", "multiVector", "required", "composed architecture", "Page-image retrieval stores many vectors per page and scores them by late interaction, so multi-vector support is required.");
+  }
   if (businessCritical) {
     vectorStore.backupRequired = true;
     record("vectorStore", "backupRequired", true, "operational.businessCritical", "Business-critical workloads require restorable backups.");
@@ -294,6 +304,20 @@ export function buildSystemSelections(
       return undefined;
     }
   };
+  // A foundation that builds no chunk or embedding index has nothing for these selectors
+  // to size. Say so rather than recommend a chunk size, embedding, or store it will not use.
+  const indexFree = indexFreeFoundation(selectedComponentIds);
+  if (indexFree) {
+    const name = kb.architectureComponents.find(({ id }) => id === indexFree)?.name ?? indexFree;
+    for (const selector of ["chunking", "embedding", "vectorStore"]) {
+      omissions.push(`${selector} selection omitted: ${name} builds no chunk or embedding index.`);
+    }
+    return {
+      evaluation: attempt("evaluation", () => buildRagEvaluationPlan(workload, kb)),
+      derivedInputs: derivedInputs.filter(({ selector }) => !["chunking", "embedding", "vectorStore"].includes(selector)),
+      omissions
+    };
+  }
   const chunkingSelection = attempt("chunking", () => recommendChunkingConfiguration(chunking, kb));
   // With a selected child chunk size the supplied token volume beats the page-based
   // floor. The displayed capacity (design summary) reads this same recorded value, so

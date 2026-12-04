@@ -8,6 +8,7 @@ import type {
   RetrievalMethod,
   VectorDatabase
 } from "../../schemas/knowledge.js";
+import { vectorStorePriority } from "./vector-databases.js";
 import { normalizeVocabularyValues } from "./vocabulary.js";
 
 type Scored<T> = T & {
@@ -59,6 +60,13 @@ export function compareVectorDatabases(kb: KnowledgeBase, ids?: string[]) {
         quantization: database.quantization,
         hnsw: database.hnsw,
         gpuSupport: database.gpuSupport,
+        ...(database.multiVector ? { multiVector: database.multiVector } : {}),
+        ...(database.builtInInference ? { builtInInference: database.builtInInference } : {}),
+        ...(database.filteredSearch ? { filteredSearch: database.filteredSearch } : {}),
+        ...(database.storageTier ? { storageTier: database.storageTier } : {}),
+        ...(database.license ? { license: database.license } : {}),
+        ...(database.licenseNotes ? { licenseNotes: database.licenseNotes } : {}),
+        ...(database.editionNotes ? { editionNotes: database.editionNotes } : {}),
         bestFor: database.bestFor,
         cautions: database.cautions,
         operationsNotes: database.operationsNotes,
@@ -68,7 +76,8 @@ export function compareVectorDatabases(kb: KnowledgeBase, ids?: string[]) {
     notes: [
       "Prefer databases with metadata filtering for permissioned, tenant-aware, or freshness-sensitive RAG.",
       "Prefer hybrid search support when exact identifiers, acronyms, logs, or product names matter.",
-      "Operational fit usually matters more than benchmark-only ANN performance."
+      "Operational fit usually matters more than benchmark-only ANN performance.",
+      "Optional fields (multiVector, builtInInference, filteredSearch, storageTier, license, editionNotes) appear only where reviewed; an absent field means not reviewed, not unsupported."
     ]
   };
 }
@@ -170,7 +179,7 @@ export function recommendVectorDatabase(input: VectorDatabaseRecommendationInput
 
       return { ...database, score, reasons };
     })
-    .sort((a, b) => b.score - a.score || a.name.localeCompare(b.name))
+    .sort((a, b) => b.score - a.score || vectorStorePriority(a.id) - vectorStorePriority(b.id) || a.name.localeCompare(b.name))
     .slice(0, 5);
 
   return {

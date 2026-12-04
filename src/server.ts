@@ -5,8 +5,8 @@ import type { AddressInfo } from "node:net";
 import type { Server as HttpServer } from "node:http";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
-import { isInitializeRequest } from "@modelcontextprotocol/sdk/types.js";
+import { NodeStreamableHTTPServerTransport } from "@modelcontextprotocol/node";
+import { isInitializeRequest } from "@modelcontextprotocol/server";
 import { createMcpServer } from "./mcp.js";
 import { countToolCalls, UsageAnalyticsStore } from "./core/analytics.js";
 import { getVersionInfo, loadKnowledgeBase } from "./core/knowledge.js";
@@ -14,7 +14,7 @@ import { getRagMcpInfo } from "./core/info.js";
 import { FixedWindowRateLimiter } from "./core/rate-limit.js";
 
 type TransportEntry = {
-  transport: StreamableHTTPServerTransport;
+  transport: NodeStreamableHTTPServerTransport;
   server: ReturnType<typeof createMcpServer>;
 };
 
@@ -193,7 +193,7 @@ export function createRagHttpServer(options: RagHttpServerOptions = {}): RagHttp
   async function getOrCreateTransport(
     req: Request,
     res: Response
-  ): Promise<StreamableHTTPServerTransport | undefined> {
+  ): Promise<NodeStreamableHTTPServerTransport | undefined> {
     const sessionId = getSessionId(req);
     if (sessionId) {
       const existing = transports.get(sessionId);
@@ -218,7 +218,7 @@ export function createRagHttpServer(options: RagHttpServerOptions = {}): RagHttp
     }
 
     let initializedSessionId: string | undefined;
-    const transport = new StreamableHTTPServerTransport({
+    const transport = new NodeStreamableHTTPServerTransport({
       sessionIdGenerator: () => randomUUID(),
       onsessioninitialized: (newSessionId) => {
         initializedSessionId = newSessionId;

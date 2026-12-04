@@ -10,7 +10,7 @@
     "multilingualSupport": "partial",
     "licenseNotes": "Check the specific model license before business use.",
     "dimensionNotes": "Often lower dimensional than hosted frontier embeddings, reducing memory and storage.",
-    "contextNotes": "Usually optimized for passages rather than very long documents.",
+    "contextNotes": "Many current small open models accept several thousand tokens, but retrieval quality still favors passage-sized chunks; check the specific model's limit, because older models truncate silently at 512 tokens.",
     "hardwareNotes": "Can run on CPU for small throughput; GPU improves ingestion speed.",
     "bestFor": [
       "private local RAG",
@@ -31,15 +31,19 @@
       {
         "title": "MTEB: Massive Text Embedding Benchmark",
         "url": "https://arxiv.org/abs/2210.07316"
+      },
+      {
+        "title": "MMTEB: Massive Multilingual Text Embedding Benchmark",
+        "url": "https://arxiv.org/abs/2502.13595"
       }
     ],
     "confidence": "high",
-    "lastReviewed": "2026-07-08"
+    "lastReviewed": "2026-12-04"
   },
   {
     "id": "hosted-general-text",
     "name": "Hosted General Text Embeddings",
-    "summary": "API-hosted embedding models that trade local control for quality, maintenance simplicity, and elastic throughput.",
+    "summary": "Standard-tier API-hosted text embedding models that trade local control for maintenance simplicity and elastic throughput, at lower cost than flagship hosted models.",
     "modality": [
       "text",
       "code"
@@ -73,7 +77,7 @@
       }
     ],
     "confidence": "high",
-    "lastReviewed": "2026-07-08"
+    "lastReviewed": "2026-12-04"
   },
   {
     "id": "code-embedding",
@@ -126,7 +130,7 @@
     "multilingualSupport": "partial",
     "licenseNotes": "Check model license and whether visual content may be sent to hosted providers.",
     "dimensionNotes": "Use separate collections or explicit modality metadata when mixing text and image vectors.",
-    "contextNotes": "Image retrieval still needs captions, OCR text, page references, and coordinates for grounded answers.",
+    "contextNotes": "Grounded answers still need page references and coordinates; captions and OCR text remain useful for exact-term matching even when image or page embeddings handle retrieval.",
     "hardwareNotes": "GPU is often needed for practical local image embedding throughput.",
     "bestFor": [
       "diagram search",
@@ -136,7 +140,7 @@
     ],
     "cautions": [
       "visual similarity is not the same as answer relevance",
-      "captions may outperform image vectors for text-heavy figures"
+      "for text-heavy figures, captions can outperform general image encoders, while page-image document embedders often outperform caption pipelines; benchmark both on your own content"
     ],
     "costProfile": {
       "indexing": "high",
@@ -148,10 +152,22 @@
       {
         "title": "Learning Transferable Visual Models From Natural Language Supervision",
         "url": "https://arxiv.org/abs/2103.00020"
+      },
+      {
+        "title": "ColPali: Efficient Document Retrieval with Vision Language Models",
+        "url": "https://arxiv.org/abs/2407.01449"
+      },
+      {
+        "title": "ViDoRe V3: A Comprehensive Evaluation of Retrieval Augmented Generation in Complex Real-World Scenarios",
+        "url": "https://arxiv.org/abs/2601.08620"
+      },
+      {
+        "title": "VLM2Vec-V2: Advancing Multimodal Embedding for Videos, Images, and Visual Documents",
+        "url": "https://arxiv.org/abs/2507.04590"
       }
     ],
     "confidence": "medium",
-    "lastReviewed": "2026-07-08"
+    "lastReviewed": "2026-12-04"
   },
   {
     "id": "long-context-text",
@@ -390,8 +406,8 @@
   },
   {
     "id": "binary-quantized",
-    "name": "Binary-Quantized Embeddings",
-    "summary": "Embeddings stored as binary vectors or retrieved through binary prefiltering to cut memory and speed up approximate retrieval.",
+    "name": "Binary and Scalar Quantized Embeddings",
+    "summary": "Embeddings stored as binary or 8-bit integer vectors, or retrieved through a quantized first pass, to cut memory and speed up approximate retrieval.",
     "modality": [
       "text"
     ],
@@ -410,7 +426,8 @@
     "cautions": [
       "lower precision can reduce recall",
       "often needs float-vector rescoring",
-      "not every vector database supports binary indexing"
+      "not every vector database supports binary indexing",
+      "8-bit scalar quantization loses far less recall than binary and is the safer first step; many stores now rescore quantized candidates with full-precision vectors by default"
     ],
     "costProfile": {
       "indexing": "medium",
@@ -425,12 +442,12 @@
       }
     ],
     "confidence": "medium",
-    "lastReviewed": "2026-07-09"
+    "lastReviewed": "2026-12-04"
   },
   {
     "id": "hosted-large-api",
     "name": "Hosted Large API Embeddings",
-    "summary": "High-capacity hosted embedding models with strong general quality, elastic throughput, and provider-managed infrastructure.",
+    "summary": "Flagship hosted embedding models with strong general quality, elastic throughput, and provider-managed infrastructure. Several now also embed images and interleaved text-image inputs; for image workloads, select through the multimodal embedding family.",
     "modality": [
       "text",
       "code"
@@ -450,7 +467,8 @@
     "cautions": [
       "privacy and vendor dependency review required",
       "cost scales with indexing and query volume",
-      "model upgrades require dimension and quality regression tests"
+      "model upgrades require dimension and quality regression tests",
+      "multimodal input support varies by provider and model; confirm it for the specific model before relying on it"
     ],
     "costProfile": {
       "indexing": "high",
@@ -462,10 +480,14 @@
       {
         "title": "OpenAI Vector Embeddings Guide",
         "url": "https://platform.openai.com/docs/guides/embeddings"
+      },
+      {
+        "title": "MMTEB: Massive Multilingual Text Embedding Benchmark",
+        "url": "https://arxiv.org/abs/2502.13595"
       }
     ],
     "confidence": "high",
-    "lastReviewed": "2026-07-09"
+    "lastReviewed": "2026-12-04"
   },
   {
     "id": "image-only",
@@ -505,5 +527,197 @@
     ],
     "confidence": "medium",
     "lastReviewed": "2026-07-09"
+  },
+  {
+    "id": "late-interaction-multi-vector",
+    "name": "Late-Interaction Multi-Vector Embeddings",
+    "summary": "Text embedding models that keep one vector per token and score with late interaction, giving finer-grained matching than a single vector per chunk.",
+    "modality": [
+      "text"
+    ],
+    "localSupport": "yes",
+    "multilingualSupport": "partial",
+    "licenseNotes": "Check the specific model license; several strong models are open-weight.",
+    "dimensionNotes": "Each chunk stores many low-dimensional token vectors; token pooling and fixed-dimensional encodings reduce storage and enable ordinary vector search for the first stage.",
+    "contextNotes": "Works on passage-sized chunks; long inputs multiply the number of stored vectors.",
+    "hardwareNotes": "Compact models run on CPU for small corpora; GPU helps ingest throughput and large-scale serving.",
+    "bestFor": [
+      "high-recall passage retrieval",
+      "technical and legal text",
+      "queries where exact tokens matter",
+      "retrieval tasks that single-vector models cannot represent"
+    ],
+    "cautions": [
+      "needs a store or index with multi-vector support",
+      "index is several times larger than single-vector retrieval even after pooling",
+      "multilingual coverage is narrower than for single-vector models"
+    ],
+    "costProfile": {
+      "indexing": "high",
+      "query": "medium",
+      "infra": "medium",
+      "notes": "Token-level vectors enlarge the index; pooling and fixed-dimensional first-stage encodings lower storage and query cost."
+    },
+    "citations": [
+      {
+        "title": "MUVERA: Multi-Vector Retrieval via Fixed Dimensional Encodings",
+        "url": "https://arxiv.org/abs/2405.19504"
+      },
+      {
+        "title": "Reducing the Footprint of Multi-Vector Retrieval with Minimal Performance Impact via Token Pooling",
+        "url": "https://arxiv.org/abs/2409.14683"
+      },
+      {
+        "title": "Fantastic (small) Retrievers and How to Train Them: mxbai-edge-colbert-v0 Tech Report",
+        "url": "https://arxiv.org/abs/2510.14880"
+      },
+      {
+        "title": "On the Theoretical Limitations of Embedding-Based Retrieval",
+        "url": "https://arxiv.org/abs/2508.21038"
+      }
+    ],
+    "confidence": "high",
+    "lastReviewed": "2026-12-04"
+  },
+  {
+    "id": "open-weight-llm-embedding",
+    "name": "Open-Weight LLM-Based Embeddings",
+    "summary": "Embedding models built on open-weight language-model backbones that take task instructions and long inputs and rank near hosted flagship models on public benchmarks.",
+    "modality": [
+      "text"
+    ],
+    "localSupport": "yes",
+    "multilingualSupport": "yes",
+    "licenseNotes": "Licenses vary from permissive to non-commercial; check the exact model and size.",
+    "dimensionNotes": "Often high-dimensional with support for truncated dimensions; pin the model, size, and output dimension in collection metadata.",
+    "contextNotes": "Accept inputs of several thousand tokens or more and usually expect a task instruction on the query side.",
+    "hardwareNotes": "Larger sizes need a GPU for practical ingest and query latency; small sizes run on CPU at low throughput.",
+    "bestFor": [
+      "self-hosted retrieval that needs hosted-level quality",
+      "multilingual corpora",
+      "private data that cannot leave the environment",
+      "teams that can operate GPU inference"
+    ],
+    "cautions": [
+      "query latency is higher than for compact encoders",
+      "quality depends on using the instruction format the model was trained with",
+      "benchmark rank does not guarantee domain fit"
+    ],
+    "costProfile": {
+      "indexing": "high",
+      "query": "medium",
+      "infra": "high",
+      "notes": "Large backbones make ingest and query inference expensive compared with compact encoders."
+    },
+    "citations": [
+      {
+        "title": "Qwen3 Embedding: Advancing Text Embedding and Reranking Through Foundation Models",
+        "url": "https://arxiv.org/abs/2506.05176"
+      },
+      {
+        "title": "MMTEB: Massive Multilingual Text Embedding Benchmark",
+        "url": "https://arxiv.org/abs/2502.13595"
+      }
+    ],
+    "confidence": "medium",
+    "lastReviewed": "2026-12-04"
+  },
+  {
+    "id": "unified-multimodal-embedding",
+    "name": "Unified Multimodal Embeddings",
+    "summary": "Embedding models built on vision-language backbones that embed text, images, and mixed text-image inputs with one model, often offering both single-vector and multi-vector output.",
+    "modality": [
+      "text",
+      "image",
+      "multimodal"
+    ],
+    "localSupport": "partial",
+    "multilingualSupport": "partial",
+    "licenseNotes": "Check the model license and whether visual content may be sent to a hosted provider; some open-weight models are non-commercial.",
+    "dimensionNotes": "Single-vector output fits ordinary vector stores; multi-vector output needs multi-vector support and far more storage.",
+    "contextNotes": "Handle long text and full page images in one model, so one collection can hold text chunks, figures, and pages.",
+    "hardwareNotes": "Local use needs a GPU for practical throughput; hosted variants remove that requirement.",
+    "bestFor": [
+      "mixed text and image corpora in one index",
+      "visually rich documents",
+      "multilingual multimodal search",
+      "replacing separate text and image encoders"
+    ],
+    "cautions": [
+      "newer and less battle-tested than text-only models",
+      "text-only retrieval quality can trail the best text models",
+      "image inputs raise ingest cost sharply"
+    ],
+    "costProfile": {
+      "indexing": "high",
+      "query": "medium",
+      "infra": "medium",
+      "notes": "Vision-language inference over images and pages dominates ingest cost."
+    },
+    "citations": [
+      {
+        "title": "jina-embeddings-v4: Universal Embeddings for Multimodal Multilingual Retrieval",
+        "url": "https://arxiv.org/abs/2506.18902"
+      },
+      {
+        "title": "EmbeddingGemma 2: Unified and Efficient Multimodal Representations",
+        "url": "https://arxiv.org/abs/2610.37364"
+      },
+      {
+        "title": "VLM2Vec-V2: Advancing Multimodal Embedding for Videos, Images, and Visual Documents",
+        "url": "https://arxiv.org/abs/2507.04590"
+      }
+    ],
+    "confidence": "medium",
+    "lastReviewed": "2026-12-04"
+  },
+  {
+    "id": "visual-document-embedding",
+    "name": "Visual Document Embeddings",
+    "summary": "Vision-language models that embed whole document pages as images, usually as many patch vectors scored by late interaction, so retrieval needs no OCR or chunking.",
+    "modality": [
+      "image",
+      "text",
+      "multimodal"
+    ],
+    "localSupport": "partial",
+    "multilingualSupport": "partial",
+    "licenseNotes": "Check both the adapter and the base vision-language model licenses, which can differ.",
+    "dimensionNotes": "A page yields hundreds to about a thousand patch vectors before pooling; plan storage per page, not per chunk.",
+    "contextNotes": "The unit of retrieval is a page image; answers then need a vision-capable model or text extraction for the retrieved pages.",
+    "hardwareNotes": "GPU is needed for practical ingest; query encoding is light.",
+    "bestFor": [
+      "scanned documents",
+      "slides and forms",
+      "pages where tables and charts carry the answer",
+      "corpora with unreliable OCR"
+    ],
+    "cautions": [
+      "much larger index than text embeddings",
+      "page-level hits give coarse citations",
+      "a strong OCR pipeline with a reranker can match it on text-heavy pages"
+    ],
+    "costProfile": {
+      "indexing": "high",
+      "query": "medium",
+      "infra": "high",
+      "notes": "Vision-model embedding and multi-vector storage for every page."
+    },
+    "citations": [
+      {
+        "title": "ColPali: Efficient Document Retrieval with Vision Language Models",
+        "url": "https://arxiv.org/abs/2407.01449"
+      },
+      {
+        "title": "ViDoRe V3: A Comprehensive Evaluation of Retrieval Augmented Generation in Complex Real-World Scenarios",
+        "url": "https://arxiv.org/abs/2601.08620"
+      },
+      {
+        "title": "Visual RAG Toolkit: Scaling Multi-Vector Visual Retrieval with Training-Free Pooling and Multi-Stage Search",
+        "url": "https://arxiv.org/abs/2602.12510"
+      }
+    ],
+    "confidence": "medium",
+    "lastReviewed": "2026-12-04"
   }
 ]

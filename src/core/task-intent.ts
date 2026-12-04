@@ -2,11 +2,21 @@ import type { TaskIntent, TaskIntentInference } from "../../schemas/capabilities
 import type { KnowledgeBase, TaskIntentProfile } from "../../schemas/knowledge.js";
 import type { WorkloadField, WorkloadSpecification } from "../../schemas/workload.js";
 
-const queryTypeIntent: Record<string, TaskIntent | undefined> = {
+// Every query type in the queryTypes vocabulary is listed. A null entry is deliberate: that query type
+// describes the shape of the question, not what makes a result useful, and is handled elsewhere
+// (structured retrieval capabilities, time and freshness controls, or modality selection).
+export const queryTypeIntent: Record<string, TaskIntent | null> = {
   "fact-lookup": "fact-lookup",
   "exact-lookup": "exact-identifier-lookup",
+  "code-search": "exact-identifier-lookup",
+  synthesis: "cross-document-synthesis",
   "multi-hop": "multi-hop-relationship",
-  conversational: "conversational-followup"
+  conversational: "conversational-followup",
+  troubleshooting: "fact-lookup",
+  aggregation: null,
+  "structured-lookup": null,
+  temporal: null,
+  "visual-question-answering": null
 };
 
 export function inferTaskIntent(specification: WorkloadSpecification, kb: KnowledgeBase): TaskIntentInference {

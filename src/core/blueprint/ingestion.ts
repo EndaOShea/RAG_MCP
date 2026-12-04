@@ -12,7 +12,27 @@ export interface IngestionBlueprint {
   failedDocumentPolicy: PolicyContract;
 }
 
-export function generateIngestionBlueprint(specification: WorkloadSpecification): IngestionBlueprint {
+// Step names for foundations that publish something other than chunk indexes. The step
+// identifiers, inputs, and outputs are unchanged so every design keeps one ingestion contract.
+const foundationStepNames: Record<string, Record<string, string>> = {
+  "visual-document-rag": {
+    "derive-content": "Render page images and modality records",
+    "write-indexes": "Write the versioned page-image index"
+  },
+  "full-context-rag": {
+    "derive-content": "Create citable sections and modality records",
+    "write-indexes": "Write the versioned corpus snapshot",
+    "publish-version": "Atomically publish the snapshot version"
+  },
+  "agentic-search-rag": {
+    "derive-content": "Create addressable file records and modality records",
+    "write-indexes": "Write the permitted file catalog",
+    "publish-version": "Atomically publish the catalog version"
+  }
+};
+
+export function generateIngestionBlueprint(specification: WorkloadSpecification, foundationId?: string): IngestionBlueprint {
+  const stepNames = foundationId ? foundationStepNames[foundationId] ?? {} : {};
   const formats = knownValue(specification.corpus?.formats) ?? [];
   const hasTables = formats.some((format) => ["csv", "spreadsheet", "database"].includes(format));
   const hasImages = formats.some((format) => ["image", "scanned_pdf", "pdf"].includes(format));
@@ -36,7 +56,7 @@ export function generateIngestionBlueprint(specification: WorkloadSpecification)
 
   function step(id: string, order: number, name: string, dependsOn: string[], inputs: string[], outputs: string[], qualityGates: string[]): IngestionStep {
     return {
-      id, order, name, dependsOn, inputs, outputs, qualityGates,
+      id, order, name: stepNames[id] ?? name, dependsOn, inputs, outputs, qualityGates,
       failureAction: "Record the failed stage, quarantine partial output, and retry idempotently through the failed-document policy.",
       disposition: "required",
       provenance: freshnessSla !== undefined

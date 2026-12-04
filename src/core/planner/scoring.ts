@@ -6,6 +6,7 @@ import type {
 import type { KnowledgeBase, RagPattern } from "../../../schemas/knowledge.js";
 import type { WorkloadField, WorkloadSpecification } from "../../../schemas/workload.js";
 import type { ConstraintEvaluation } from "./constraints.js";
+import { estimateCorpusTokens, fullContextPolicy } from "./foundations.js";
 
 type DimensionName = keyof NonNullable<FoundationCandidateEvaluation["dimensions"]>;
 
@@ -26,7 +27,10 @@ export const scoringPolicy = {
     "sql-structured-rag",
     "graph-rag",
     "colbert-rag",
-    "federated-rag"
+    "federated-rag",
+    "visual-document-rag",
+    "full-context-rag",
+    "agentic-search-rag"
   ]
 } as const;
 
@@ -124,6 +128,44 @@ function qualityFit(
     const matched = traits.includes("federated");
     score += matched ? 40 : -25;
     reasons.push(matched ? "Federated sources require per-source retrieval and fusion." : "No federated-source requirement was supplied.");
+  } else if (component.id === "visual-document-rag") {
+    const pageLike = traits.includes("scanned") || formats.some((format) => ["scanned_pdf", "slide_deck"].includes(format));
+    const visualAnswers = queryTypes.includes("visual-question-answering") ||
+      traits.includes("multimodal-content") || traits.includes("tables") ||
+      modalities.some((value) => ["image", "multimodal"].includes(value));
+    score += pageLike && visualAnswers ? 45 : pageLike ? 25 : -20;
+    reasons.push(pageLike && visualAnswers
+      ? "Scanned or slide pages whose layout, tables, or figures carry the answer match page-image retrieval."
+      : pageLike
+        ? "Scanned or slide pages suit page-image retrieval, but no requirement says the visual content carries the answer."
+        : "No scanned or slide-style page corpus was supplied.");
+  } else if (component.id === "full-context-rag") {
+    const corpusTokens = estimateCorpusTokens(specification);
+    const changing = traits.includes("freshness") ||
+      (knownValue<number>(specification.ingestion?.updatesPerHour) ?? 0) > 0 ||
+      (knownValue<number>(specification.ingestion?.createsPerHour) ?? 0) > 0 ||
+      knownValue<number>(specification.ingestion?.freshnessSlaMs) !== undefined;
+    if (corpusTokens === undefined) {
+      reasons.push("Corpus token volume was not supplied, so whether the corpus fits one prompt is unproven.");
+    } else if (corpusTokens.tokens > fullContextPolicy.comfortableCorpusTokens) {
+      score -= 10;
+      reasons.push(`The corpus is about ${corpusTokens.tokens} tokens (${corpusTokens.basis}), above the ${fullContextPolicy.comfortableCorpusTokens}-token size that fits one prompt comfortably.`);
+    } else if (changing) {
+      score += 10;
+      reasons.push(`The corpus is about ${corpusTokens.tokens} tokens (${corpusTokens.basis}) and fits one prompt, but it changes, and every change rebuilds the cached prompt.`);
+    } else {
+      score += 45;
+      reasons.push(`The corpus is about ${corpusTokens.tokens} tokens (${corpusTokens.basis}), fits one cached prompt, and is stable, so no retrieval step can miss evidence.`);
+    }
+  } else if (component.id === "agentic-search-rag") {
+    const code = traits.includes("code") || formats.includes("code") || modalities.includes("code") || queryTypes.includes("code-search");
+    const lexical = traits.includes("exact_terms") || traits.includes("logs") || formats.includes("logs") || queryTypes.includes("exact-lookup");
+    score += code ? 45 : lexical ? 15 : -20;
+    reasons.push(code
+      ? "Code search matches an agent that searches and reads the source files directly."
+      : lexical
+        ? "Exact-term lookup suits direct file search, but no code corpus was supplied."
+        : "No code or exact-term search requirement was supplied.");
   } else if (component.id === "naive-rag") {
     score += 5;
     reasons.push("Dense retrieval is simple but provides limited exact-term and routing coverage.");

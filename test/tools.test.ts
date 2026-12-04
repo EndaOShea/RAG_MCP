@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
+import type { CallToolResult } from "@modelcontextprotocol/server";
 import { registerTools } from "../src/tools/register.js";
 import { loadKnowledgeBase } from "../src/core/knowledge.js";
 import { composeArchitecture } from "../src/core/planner/compose.js";
@@ -41,7 +41,7 @@ function captureTools(): Map<string, CapturedTool> {
 
 function structuredResult(result: CallToolResult): Record<string, unknown> {
   assert.ok(result.structuredContent);
-  return result.structuredContent;
+  return result.structuredContent as Record<string, unknown>;
 }
 
 const completeWorkload = {
@@ -110,7 +110,7 @@ test("v0.2 tools return compact text and versioned structured content", async ()
   assert.doesNotMatch(response.content[0]?.type === "text" ? response.content[0].text : "", /^\s*\{/);
   const envelope = structuredResult(response);
   assert.equal(envelope.schemaVersion, "0.2");
-  assert.equal(envelope.knowledgeVersion, "2026.07.15-structural-units-1");
+  assert.equal(envelope.knowledgeVersion, "2026.12.04-corpus-review-1");
   assert.equal(envelope.applicationVersion, "0.6.0");
   const result = envelope.result as { implementationResolution?: { responsibility: string } };
   assert.equal(result.implementationResolution?.responsibility, "calling-llm");

@@ -147,15 +147,15 @@
     "id": "graph-rag",
     "name": "GraphRAG",
     "summary": "Builds entity and relationship indexes so retrieval can traverse connected concepts.",
-    "decisionGuidance": "Use when questions require relationships, provenance, communities, or multi-hop reasoning that chunk search cannot reliably recover.",
-    "complexity": "very_high",
+    "decisionGuidance": "Use when questions require relationships, provenance, communities, or multi-hop reasoning that chunk search cannot reliably recover. Choose between eager variants, which extract a full graph and community summaries at ingest, and lazy or lightweight variants, which defer summarization to query time and index at close to vector-search cost.",
+    "complexity": "high",
     "latency": "high",
     "localSupport": "partial",
     "businessSupport": "yes",
     "scaleRange": {
-      "minDocuments": 10000,
+      "minDocuments": 1000,
       "maxDocuments": 10000000,
-      "minChunks": 100000,
+      "minChunks": 10000,
       "maxChunks": null
     },
     "requiredComponents": [
@@ -171,7 +171,7 @@
       "relationship-heavy corporate knowledge"
     ],
     "badFor": [
-      "small corpora",
+      "single-fact lookup that reranked chunk retrieval already answers",
       "low-budget prototypes",
       "simple FAQ retrieval"
     ],
@@ -181,13 +181,14 @@
       "more explainable paths"
     ],
     "weaknesses": [
-      "expensive construction",
+      "eager graph and summary construction is expensive; lazy variants move that cost to query time",
       "entity resolution quality matters",
       "harder operations"
     ],
     "failureModes": [
       "bad extraction creates false relationships",
-      "graph construction cost outweighs benefit"
+      "graph construction cost outweighs benefit",
+      "an eager index is built for a query mix that turns out to be mostly simple fact lookup"
     ],
     "recommendedChunking": [
       "document-aware",
@@ -197,7 +198,8 @@
       "graph-traversal",
       "bm25",
       "dense-vector",
-      "community-summary"
+      "community-summary",
+      "drift-search"
     ],
     "modalityNotes": [
       "Extract figure/table captions and references as graph nodes when they carry business meaning."
@@ -206,16 +208,28 @@
       "indexing": "high",
       "query": "medium",
       "infra": "medium",
-      "notes": "Entity extraction and graph construction dominate ingest; traversal adds moderate query work."
+      "notes": "Tiers describe eager variants, where entity extraction, graph construction, and community summaries dominate ingest. Lazy and lightweight variants index at close to vector-search cost and pay for summarization at query time instead."
     },
     "citations": [
       {
         "title": "From Local to Global: A Graph RAG Approach to Query-Focused Summarization",
         "url": "https://arxiv.org/abs/2404.16130"
+      },
+      {
+        "title": "When to use Graphs in RAG: A Comprehensive Analysis for Graph Retrieval-Augmented Generation",
+        "url": "https://arxiv.org/abs/2506.05690"
+      },
+      {
+        "title": "LazyGraphRAG: Setting a new standard for quality and cost",
+        "url": "https://www.microsoft.com/en-us/research/blog/lazygraphrag-setting-a-new-standard-for-quality-and-cost/"
+      },
+      {
+        "title": "From RAG to Memory: Non-Parametric Continual Learning for Large Language Models",
+        "url": "https://arxiv.org/abs/2502.14802"
       }
     ],
     "confidence": "high",
-    "lastReviewed": "2026-07-08"
+    "lastReviewed": "2026-12-04"
   },
   {
     "id": "parent-child-rag",
@@ -268,7 +282,8 @@
     "retrievalFit": [
       "dense-vector",
       "reciprocal-rank-fusion",
-      "reranker"
+      "reranker",
+      "small-to-big"
     ],
     "modalityNotes": [
       "Use page or section as parent for PDFs and slide decks."
@@ -281,8 +296,8 @@
     },
     "citations": [
       {
-        "title": "LangChain Parent Document Retriever",
-        "url": "https://python.langchain.com/docs/how_to/parent_document_retriever/"
+        "title": "LangChain ParentDocumentRetriever Reference",
+        "url": "https://reference.langchain.com/python/langchain-classic/retrievers/parent_document_retriever/ParentDocumentRetriever"
       }
     ],
     "confidence": "high",
@@ -333,7 +348,8 @@
     ],
     "recommendedChunking": [
       "recursive",
-      "document-aware"
+      "document-aware",
+      "llm-driven-chunking"
     ],
     "retrievalFit": [
       "hierarchical-retrieval",
@@ -361,20 +377,20 @@
     "id": "colbert-rag",
     "name": "ColBERT / Late Interaction RAG",
     "summary": "Uses token-level late interaction to improve retrieval precision beyond single-vector embeddings.",
-    "decisionGuidance": "Use when high recall and exact passage matching matter enough to accept heavier indexes and serving costs.",
+    "decisionGuidance": "Use when high recall and exact passage matching matter enough to accept heavier indexes and serving costs. Compact models, token pooling, and fixed-dimensional encodings now make it practical on modest infrastructure, so test it rather than ruling it out on size alone.",
     "complexity": "high",
     "latency": "medium",
     "localSupport": "partial",
     "businessSupport": "yes",
     "scaleRange": {
-      "minDocuments": 10000,
+      "minDocuments": 1000,
       "maxDocuments": 10000000,
-      "minChunks": 100000,
+      "minChunks": 10000,
       "maxChunks": null
     },
     "requiredComponents": [
       "late interaction model",
-      "specialized index",
+      "multi-vector index or a vector store with multi-vector support",
       "GPU recommended for large corpora"
     ],
     "goodFor": [
@@ -383,15 +399,15 @@
       "high-recall retrieval"
     ],
     "badFor": [
-      "small local apps",
-      "minimal infrastructure"
+      "corpora where single-vector retrieval with reranking already meets quality targets",
+      "stores without multi-vector support"
     ],
     "strengths": [
       "strong passage retrieval",
       "better token-level matching"
     ],
     "weaknesses": [
-      "larger indexes",
+      "larger indexes unless token pooling or fixed-dimensional encodings are used",
       "more complex serving"
     ],
     "failureModes": [
@@ -405,25 +421,38 @@
     ],
     "retrievalFit": [
       "late-interaction",
-      "reranker"
+      "reranker",
+      "learned-sparse"
     ],
     "modalityNotes": [
-      "Use text representations for tables/images unless using a multimodal late-interaction system."
+      "Use text representations for tables/images unless using a multimodal late-interaction system; page-image late-interaction models retrieve scanned and visually rich pages without OCR."
     ],
     "costProfile": {
       "indexing": "high",
       "query": "medium",
       "infra": "medium",
-      "notes": "Late-interaction token indexes are heavier to build and serve than single-vector retrieval."
+      "notes": "Late-interaction token indexes are heavier to build and serve than single-vector retrieval; token pooling and fixed-dimensional first-stage encodings reduce the gap."
     },
     "citations": [
       {
         "title": "ColBERT: Efficient and Effective Passage Search via Contextualized Late Interaction",
         "url": "https://arxiv.org/abs/2004.12832"
+      },
+      {
+        "title": "MUVERA: Multi-Vector Retrieval via Fixed Dimensional Encodings",
+        "url": "https://arxiv.org/abs/2405.19504"
+      },
+      {
+        "title": "Reducing the Footprint of Multi-Vector Retrieval with Minimal Performance Impact via Token Pooling",
+        "url": "https://arxiv.org/abs/2409.14683"
+      },
+      {
+        "title": "Fantastic (small) Retrievers and How to Train Them: mxbai-edge-colbert-v0 Tech Report",
+        "url": "https://arxiv.org/abs/2510.14880"
       }
     ],
     "confidence": "high",
-    "lastReviewed": "2026-07-08"
+    "lastReviewed": "2026-12-04"
   },
   {
     "id": "agentic-rag",
@@ -491,7 +520,11 @@
     },
     "citations": [
       {
-        "title": "Self-Ask and Tool-Augmented Question Answering",
+        "title": "Agentic Retrieval-Augmented Generation: A Survey on Agentic RAG",
+        "url": "https://arxiv.org/abs/2501.09136"
+      },
+      {
+        "title": "Measuring and Narrowing the Compositionality Gap in Language Models",
         "url": "https://arxiv.org/abs/2210.03350"
       }
     ],
@@ -502,7 +535,7 @@
     "id": "multimodal-rag",
     "name": "Multimodal RAG",
     "summary": "Retrieves text, images, figures, tables, and their cross-modal representations so answers can use visual as well as textual evidence.",
-    "decisionGuidance": "Use when source meaning lives in diagrams, screenshots, product images, scanned pages, or tables that cannot be faithfully reduced to plain text.",
+    "decisionGuidance": "Use when source meaning lives in diagrams, screenshots, product images, scanned pages, or tables that cannot be faithfully reduced to plain text. Page-image retrieval can index scanned or visually rich pages directly without OCR; benchmark it against an OCR text pipeline with a reranker, because neither wins consistently.",
     "complexity": "high",
     "latency": "medium",
     "localSupport": "partial",
@@ -515,7 +548,7 @@
     },
     "requiredComponents": [
       "multimodal embedding model",
-      "image and document extraction pipeline",
+      "image and document extraction pipeline or a page-image embedding path",
       "cross-modal index",
       "multimodal answer model"
     ],
@@ -529,7 +562,7 @@
     "badFor": [
       "text-only corpora",
       "simple FAQ lookup",
-      "teams without reliable image extraction or captioning"
+      "teams that can evaluate neither image extraction nor page-image retrieval"
     ],
     "strengths": [
       "uses information contained only in images and diagrams",
@@ -570,16 +603,28 @@
       {
         "title": "MuRAG: Multimodal Retrieval-Augmented Generator for Open Question Answering over Images and Text",
         "url": "https://arxiv.org/abs/2210.02928"
+      },
+      {
+        "title": "ColPali: Efficient Document Retrieval with Vision Language Models",
+        "url": "https://arxiv.org/abs/2407.01449"
+      },
+      {
+        "title": "ViDoRe V3: A Comprehensive Evaluation of Retrieval Augmented Generation in Complex Real-World Scenarios",
+        "url": "https://arxiv.org/abs/2601.08620"
+      },
+      {
+        "title": "Lost in OCR Translation? Vision-Based Approaches to Robust Document Retrieval",
+        "url": "https://arxiv.org/abs/2505.05666"
       }
     ],
     "confidence": "medium",
-    "lastReviewed": "2026-07-09"
+    "lastReviewed": "2026-12-04"
   },
   {
     "id": "long-context-rag",
     "name": "Long-Context RAG",
     "summary": "Retrieves fewer, larger passages and lets a long-context model read them directly instead of aggressive chunking.",
-    "decisionGuidance": "Use when a long-context model is available and answers need broad within-document context; watch cost and lost-in-the-middle effects.",
+    "decisionGuidance": "Use when a long-context model is available and answers need broad within-document context; watch cost and the loss of accuracy as context grows. For a corpus that fits in the context window, compare against loading the whole corpus into a cached prompt.",
     "complexity": "medium",
     "latency": "medium",
     "localSupport": "partial",
@@ -613,11 +658,11 @@
     ],
     "weaknesses": [
       "higher token cost",
-      "lost-in-the-middle risk",
+      "answer quality degrades as context grows and distracting passages accumulate",
       "coarse retrieval can include irrelevant material"
     ],
     "failureModes": [
-      "a key fact buried in the middle of context is ignored",
+      "a key fact is missed as the prompt grows longer or gains distracting passages",
       "token cost spikes on broad retrieval",
       "large passages crowd out more relevant documents"
     ],
@@ -627,7 +672,8 @@
     ],
     "retrievalFit": [
       "dense-vector",
-      "auto-merging"
+      "auto-merging",
+      "contextual-compression"
     ],
     "modalityNotes": [
       "Pair with multimodal models when documents mix text and figures, and retain page boundaries within packed passages."
@@ -642,10 +688,19 @@
       {
         "title": "Lost in the Middle: How Language Models Use Long Contexts",
         "url": "https://arxiv.org/abs/2307.03172"
+      },
+      {
+        "title": "Context Rot: How Increasing Input Tokens Impacts LLM Performance",
+        "url": "https://research.trychroma.com/context-rot",
+        "evidenceType": "research"
+      },
+      {
+        "title": "Don't Do RAG: When Cache-Augmented Generation is All You Need for Knowledge Tasks",
+        "url": "https://arxiv.org/abs/2412.15605"
       }
     ],
     "confidence": "medium",
-    "lastReviewed": "2026-07-09"
+    "lastReviewed": "2026-12-04"
   },
   {
     "id": "conversational-rag",
@@ -778,7 +833,8 @@
       "self-query",
       "fielded-search",
       "metadata-filtered-retrieval",
-      "bm25"
+      "bm25",
+      "structured-query-generation"
     ],
     "modalityNotes": [
       "Preserve table names, column meanings, row identifiers, data freshness, and access policies; retrieve narrative documentation alongside SQL results when interpretation is needed."
@@ -793,9 +849,13 @@
       {
         "title": "TAPAS: Weakly Supervised Table Parsing via Pre-training",
         "url": "https://arxiv.org/abs/2004.02349"
+      },
+      {
+        "title": "CypherBench: Towards Precise Retrieval over Full-scale Modern Knowledge Graphs in the LLM Era",
+        "url": "https://arxiv.org/abs/2412.18702"
       }
     ],
     "confidence": "medium",
-    "lastReviewed": "2026-07-09"
+    "lastReviewed": "2026-12-04"
   }
 ]

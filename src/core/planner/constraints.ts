@@ -1,6 +1,7 @@
 import type { ArchitectureComponent, PlannedComponent } from "../../../schemas/architecture.js";
 import type { KnowledgeBase, RagPattern } from "../../../schemas/knowledge.js";
 import type { WorkloadField, WorkloadSpecification } from "../../../schemas/workload.js";
+import { estimateCorpusTokens, fullContextPolicy } from "./foundations.js";
 
 export const constraintPolicy = {
   strictLatencyP95Ms: 500
@@ -89,10 +90,19 @@ export function evaluateFoundationConstraints(
   if (requiredTraits.includes("sql-structured") || requiredQueryTypes.some((value) => ["structured-lookup", "aggregation"].includes(value))) requiredCapabilities.add("structured");
   if (requiredTraits.includes("relationships")) requiredCapabilities.add("graph");
   if (requiredTraits.includes("multimodal-content") || requiredModalities.some((value) => ["image", "audio", "video", "multimodal"].includes(value))) requiredCapabilities.add("multimodal");
+  const pageBased = (knownValue<string[]>(specification.corpus?.contentTraits) ?? []).includes("scanned") ||
+    (knownValue<string[]>(specification.corpus?.formats) ?? []).some((format) => ["pdf", "scanned_pdf", "slide_deck"].includes(format));
   for (const capability of requiredCapabilities) {
+    if (capability === "multimodal" && component.id === "visual-document-rag") {
+      if (!pageBased) reasons.push(`${component.name} needs PDF, scanned, or slide pages to provide the required multimodal retrieval capability.`);
+      continue;
+    }
     if (!supportsCapability(component, capability)) {
       reasons.push(`${component.name} does not provide required ${capability} retrieval capability.`);
     }
+  }
+  if (component.id === "visual-document-rag" && requiredModalities.some((value) => ["audio", "video"].includes(value))) {
+    reasons.push(`${component.name} indexes document pages and cannot retrieve the required audio or video.`);
   }
 
   const documentCount = knownValue<number>(specification.corpus?.documentCount);
@@ -105,8 +115,14 @@ export function evaluateFoundationConstraints(
     reasons.push(`${component.name} supports at most ${pattern.scaleRange.maxChunks} chunks, below the required ${chunkCount}.`);
   }
 
-  const p95 = requiredValue<number>(specification.latency?.p95Ms);
-  if ((constraints.includes("low_latency") || (p95 !== undefined && p95 <= constraintPolicy.strictLatencyP95Ms)) && pattern?.latency === "high") {
+  if (component.id === "full-context-rag") {
+    const corpusTokens = estimateCorpusTokens(specification);
+    if (corpusTokens && corpusTokens.tokens > fullContextPolicy.maximumCorpusTokens) {
+      reasons.push(`${component.name} cannot load about ${corpusTokens.tokens} corpus tokens (${corpusTokens.basis}) into one prompt; the limit is ${fullContextPolicy.maximumCorpusTokens}.`);
+    }
+  }
+
+  if (requiresStrictLatency(specification) && pattern?.latency === "high") {
     reasons.push(`${component.name} has high declared latency and cannot satisfy the strict latency requirement.`);
   }
 
@@ -120,6 +136,12 @@ export function evaluateFoundationConstraints(
     exclusionReasons: [...new Set(reasons)],
     capabilityCertainty: Math.max(0, capabilityCertainty)
   };
+}
+
+export function requiresStrictLatency(specification: WorkloadSpecification): boolean {
+  const constraints = requiredValue<string[]>(specification.constraints) ?? [];
+  const p95 = requiredValue<number>(specification.latency?.p95Ms);
+  return constraints.includes("low_latency") || (p95 !== undefined && p95 <= constraintPolicy.strictLatencyP95Ms);
 }
 
 function supportsCapability(component: ArchitectureComponent, capability: string): boolean {

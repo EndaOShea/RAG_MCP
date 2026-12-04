@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import type { McpServer } from "@modelcontextprotocol/server";
 import {
   buildIngestionPipelineGuide,
   compareVectorDatabases,
@@ -7,7 +7,7 @@ import {
 } from "../core/advisory.js";
 import { loadKnowledgeBase } from "../core/knowledge.js";
 import { searchKnowledge } from "../core/search.js";
-import { jsonResult, structuredResult } from "./common.js";
+import { jsonResult, readOnlyTool, structuredResult } from "./common.js";
 import { getRagMcpInfo, renderRagMcpInfoText } from "../core/info.js";
 import { registerV02Tools } from "./register-v02.js";
 import { registerV03Tools } from "./register-v03.js";
@@ -17,9 +17,11 @@ import { designReviewContract } from "../core/design-review.js";
 
 export function registerTools(server: McpServer): void {
   server.registerTool("rag_mcp_info", {
+    title: "RAG MCP Info",
+    annotations: readOnlyTool("RAG MCP Info"),
     description: "INFO: Call this first. Learn which RAG MCP tool to use, the workload format, workflows, limits, and how the calling LLM must resolve provider-neutral recommendations into pinned concrete implementations.",
-    inputSchema: {},
-    outputSchema: {
+    inputSchema: z.object({}),
+    outputSchema: z.object({
       schemaVersion: z.literal("0.1"),
       server: z.record(z.string(), z.unknown()),
       startHere: z.record(z.string(), z.unknown()),
@@ -33,7 +35,7 @@ export function registerTools(server: McpServer): void {
       examples: z.array(z.record(z.string(), z.unknown())),
       commonMistakes: z.array(z.string()),
       operationalLimits: z.record(z.string(), z.string())
-    }
+    })
   }, async () => {
     const info = getRagMcpInfo();
     return structuredResult(renderRagMcpInfoText(info), info);
@@ -43,11 +45,15 @@ export function registerTools(server: McpServer): void {
   const kb = loadKnowledgeBase();
   const contentTraitsVocabulary = buildVocabularyDescription(kb, "contentTraits");
 
-  server.tool(
+  server.registerTool(
     "compare_rag_patterns",
-    "Compare selected RAG patterns or all known RAG patterns.",
     {
-      ids: z.array(z.string()).optional()
+      title: "Compare RAG Patterns",
+      description: "Compare selected RAG patterns or all known RAG patterns.",
+      inputSchema: z.object({
+        ids: z.array(z.string()).optional()
+      }),
+      annotations: readOnlyTool("Compare RAG Patterns")
     },
     async ({ ids }) => {
       const kb = loadKnowledgeBase();
@@ -75,11 +81,15 @@ export function registerTools(server: McpServer): void {
     }
   );
 
-  server.tool(
+  server.registerTool(
     "get_rag_pattern",
-    "Return the full curated entry for one RAG pattern.",
     {
-      id: z.string()
+      title: "Get RAG Pattern",
+      description: "Return the full curated entry for one RAG pattern.",
+      inputSchema: z.object({
+        id: z.string()
+      }),
+      annotations: readOnlyTool("Get RAG Pattern")
     },
     async ({ id }) => {
       const pattern = loadKnowledgeBase().ragPatterns.find((item) => item.id === id);
@@ -87,11 +97,15 @@ export function registerTools(server: McpServer): void {
     }
   );
 
-  server.tool(
+  server.registerTool(
     "document_processing_guide",
-    "Return parsing and metadata guidance for canonical document formats or reviewed aliases such as xlsx and .md.",
     {
-      formats: z.array(z.string()).optional()
+      title: "Document Processing Guide",
+      description: "Return parsing and metadata guidance for canonical document formats or reviewed aliases such as xlsx and .md.",
+      inputSchema: z.object({
+        formats: z.array(z.string()).optional()
+      }),
+      annotations: readOnlyTool("Document Processing Guide")
     },
     async ({ formats }) => {
       const kb = loadKnowledgeBase();
@@ -99,11 +113,15 @@ export function registerTools(server: McpServer): void {
     }
   );
 
-  server.tool(
+  server.registerTool(
     "retrieval_improvement_plan",
-    "Map canonical symptom IDs or natural-language problem descriptions to diagnostics, fixes, tradeoffs, and metrics.",
     {
-      symptoms: z.array(z.string()).optional()
+      title: "Retrieval Improvement Plan",
+      description: "Map canonical symptom IDs or natural-language problem descriptions to diagnostics, fixes, tradeoffs, and metrics.",
+      inputSchema: z.object({
+        symptoms: z.array(z.string()).optional()
+      }),
+      annotations: readOnlyTool("Retrieval Improvement Plan")
     },
     async ({ symptoms = [] }) => {
       const kb = loadKnowledgeBase();
@@ -111,36 +129,71 @@ export function registerTools(server: McpServer): void {
     }
   );
 
-  server.tool(
+  server.registerTool(
     "compare_vector_databases",
-    "Compare vector databases by deployment, filtering, hybrid search, indexing, and operational fit.",
     {
-      ids: z.array(z.string()).optional()
+      title: "Compare Vector Databases",
+      description: "Compare vector databases by deployment, filtering, hybrid search, indexing, and operational fit.",
+      inputSchema: z.object({
+        ids: z.array(z.string()).optional()
+      }),
+      annotations: readOnlyTool("Compare Vector Databases")
     },
     async ({ ids }) => jsonResult(compareVectorDatabases(loadKnowledgeBase(), ids))
   );
 
-  server.tool(
+  server.registerTool(
     "ingestion_pipeline_guide",
-    `Build an ingestion pipeline guide for canonical formats or reviewed aliases, metadata propagation, chunking, retrieval, and evaluation. ${contentTraitsVocabulary}`,
     {
-      formats: z.array(z.string()).optional(),
-      contentTraits: z.array(z.string()).optional()
+      title: "Ingestion Pipeline Guide",
+      description: `Build an ingestion pipeline guide for canonical formats or reviewed aliases, metadata propagation, chunking, retrieval, and evaluation. ${contentTraitsVocabulary}`,
+      inputSchema: z.object({
+        formats: z.array(z.string()).optional(),
+        contentTraits: z.array(z.string()).optional()
+      }),
+      annotations: readOnlyTool("Ingestion Pipeline Guide")
     },
     async (input) => jsonResult(buildIngestionPipelineGuide(input, loadKnowledgeBase()))
   );
 
-  server.tool(
+  server.registerTool(
     "search_rag_knowledge",
-    "Search across curated RAG knowledge entries.",
     {
-      query: z.string().default(""),
-      category: z
-        .enum([
-          "ragPatterns",
-          "chunkingStrategies",
-          "documentProcessors",
-          "problemGuides",
+      title: "Search RAG Knowledge",
+      description: "Search across curated RAG knowledge entries.",
+      inputSchema: z.object({
+        query: z.string().default(""),
+        category: z
+          .enum([
+            "ragPatterns",
+            "chunkingStrategies",
+            "documentProcessors",
+            "problemGuides",
+            "retrievalMethods",
+            "embeddingOptions",
+            "vectorDatabases",
+            "evaluationMetrics",
+            "scaleBands",
+            "modalityGuides",
+            "vocabularies",
+            "architectureComponents",
+            "taskIntentProfiles"
+          ])
+          .optional(),
+        limit: z.number().int().positive().max(25).default(10)
+      }),
+      annotations: readOnlyTool("Search RAG Knowledge")
+    },
+    async ({ query, category, limit }) => jsonResult({ results: searchKnowledge(loadKnowledgeBase(), query, category, limit) })
+  );
+
+  server.registerTool(
+    "get_rag_section",
+    {
+      title: "Get RAG Knowledge Section",
+      description: "Return entries from a top-level RAG knowledge section.",
+      inputSchema: z.object({
+        section: z.enum([
           "retrievalMethods",
           "embeddingOptions",
           "vectorDatabases",
@@ -149,32 +202,13 @@ export function registerTools(server: McpServer): void {
           "modalityGuides",
           "vocabularies",
           "architectureComponents",
-          "taskIntentProfiles"
-        ])
-        .optional(),
-      limit: z.number().int().positive().max(25).default(10)
-    },
-    async ({ query, category, limit }) => jsonResult({ results: searchKnowledge(loadKnowledgeBase(), query, category, limit) })
-  );
-
-  server.tool(
-    "get_rag_section",
-    "Return entries from a top-level RAG knowledge section.",
-    {
-      section: z.enum([
-        "retrievalMethods",
-        "embeddingOptions",
-        "vectorDatabases",
-        "evaluationMetrics",
-        "scaleBands",
-        "modalityGuides",
-        "vocabularies",
-        "architectureComponents",
-        "architecturePatternClassifications",
-        "taskIntentProfiles",
-        "behavioralContracts"
-      ]),
-      ids: z.array(z.string()).optional()
+          "architecturePatternClassifications",
+          "taskIntentProfiles",
+          "behavioralContracts"
+        ]),
+        ids: z.array(z.string()).optional()
+      }),
+      annotations: readOnlyTool("Get RAG Knowledge Section")
     },
     async ({ section, ids }) => {
       if (section === "behavioralContracts") {
@@ -194,10 +228,14 @@ export function registerTools(server: McpServer): void {
     }
   );
 
-  server.tool(
+  server.registerTool(
     "list_rag_categories",
-    "List available knowledge categories and entry identifiers.",
-    {},
+    {
+      title: "List RAG Knowledge Categories",
+      description: "List available knowledge categories and entry identifiers.",
+      inputSchema: z.object({}),
+      annotations: readOnlyTool("List RAG Knowledge Categories")
+    },
     async () => {
       const kb = loadKnowledgeBase();
       return jsonResult({

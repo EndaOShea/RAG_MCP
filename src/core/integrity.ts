@@ -1,6 +1,7 @@
 import type { CompositionalArchitecturePlan } from "../../schemas/architecture.js";
 import type { ImplementationBlueprint, SemanticImplementationGraph } from "../../schemas/blueprint.js";
 import type { KnowledgeBase, ScaleRange } from "../../schemas/knowledge.js";
+import { indexFreeFoundationIds } from "./planner/foundations.js";
 
 const generalScaleBands = ["tiny-local", "small-business", "mid-market", "large-enterprise", "web-scale"];
 
@@ -14,6 +15,7 @@ export function assertKnowledgeIntegrity(kb: KnowledgeBase): void {
   checkDiagnosticMetrics(kb, failures);
   checkBlueprintDefaults(kb, failures);
   checkUsage(kb, failures);
+  checkIndexFreeFoundations(kb, failures);
   if (failures.length) throw new Error(`Knowledge integrity failures: ${failures.join("; ")}`);
 }
 
@@ -86,23 +88,16 @@ export function assertSemanticImplementationGraphIntegrity(
   if (failures.length) throw new Error(`Semantic graph integrity failures: ${[...new Set(failures)].join("; ")}`);
 }
 
+// Problem guides reference evaluation metrics by catalog ID. A qualified variant of a catalog metric maps to its ID here.
 const diagnosticMetricAliases: Record<string, string> = {
-  "recall-k": "recall-at-k",
-  "recall-k-on-current-source-test-set": "recall-at-k",
-  "hit-rate": "hit-rate",
-  "latency-p95": "latency-p95",
-  "freshness-lag": "source-freshness",
-  "source-freshness": "source-freshness",
-  "permission-leakage-rate": "permission-leakage-rate",
-  "cost-per-answer": "cost-per-answer"
+  "recall-k-on-current-source-test-set": "recall-at-k"
 };
 
+// Operational diagnostics that guides may name but that have no evaluation-metric catalog entry.
 const operationalDiagnosticMetrics = new Set([
-  "answer-exact-match-for-table-qa", "stale-citation-rate", "unauthorized-retrieval-rate",
-  "permission-filter-recall", "permission-filtered-recall", "audit-coverage", "unique-source-count-in-top-k",
-  "duplicate-chunk-rate", "unsupported-answer-rate", "cache-hit-rate", "reranker-candidate-count",
-  "timeout-rate", "tokens-per-answer", "retrieval-calls-per-answer", "citation-precision",
-  "empty-result-rate", "acl-sync-lag"
+  "answer-exact-match-for-table-qa", "stale-citation-rate", "permission-filter-recall", "permission-filtered-recall",
+  "audit-coverage", "unique-source-count-in-top-k", "duplicate-chunk-rate", "unsupported-answer-rate",
+  "reranker-candidate-count", "empty-result-rate"
 ]);
 
 function checkDiagnosticMetrics(kb: KnowledgeBase, failures: string[]): void {
@@ -181,6 +176,22 @@ function checkComponentRelationships(kb: KnowledgeBase, failures: string[]): voi
     for (const id of component.relationships.conflictsWith) {
       const peer = components.get(id);
       if (peer && !peer.relationships.conflictsWith.includes(component.id)) failures.push(`component conflict "${component.id}" -> "${id}" is not reciprocal`);
+    }
+  }
+}
+
+// The planner, selectors, and summary treat these foundations as having no chunk or
+// embedding index, so their catalog entries must not declare one.
+function checkIndexFreeFoundations(kb: KnowledgeBase, failures: string[]): void {
+  for (const id of indexFreeFoundationIds) {
+    const component = kb.architectureComponents.find((candidate) => candidate.id === id);
+    if (!component || component.layer !== "retrieval-foundation") {
+      failures.push(`index-free foundation "${id}" is not a retrieval-foundation component`);
+      continue;
+    }
+    if (component.chunking.length > 0) failures.push(`index-free foundation "${id}" must not declare chunking strategies`);
+    for (const method of ["dense-vector", "bm25"]) {
+      if (component.retrieval.includes(method)) failures.push(`index-free foundation "${id}" must not declare ${method} retrieval`);
     }
   }
 }

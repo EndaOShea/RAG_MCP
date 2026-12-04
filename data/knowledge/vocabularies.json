@@ -74,9 +74,12 @@
       { "id": "structural-units", "aliases": ["structural_units", "clause-structured", "clause_structured", "statute", "regulation", "unit-structured"] },
       { "id": "synthesis", "aliases": ["cross-document-synthesis"] },
       { "id": "tables", "aliases": ["table-heavy"] },
-      { "id": "temporal", "aliases": ["time-sensitive"] }
+      { "id": "temporal", "aliases": ["time-sensitive"] },
+      { "id": "agent-memory", "aliases": ["long-term memory", "cross-session memory", "persistent memory", "agent memory"] },
+      { "id": "deep-research", "aliases": ["deep research", "research agent", "multi-step research", "open-ended research"] },
+      { "id": "agentic-workflow", "aliases": ["agentic", "agentic workflow", "tool-use", "tool use", "iterative retrieval", "multi-step workflow"] }
     ],
-    "lastReviewed": "2026-07-15"
+    "lastReviewed": "2026-12-04"
   },
   {
     "id": "queryTypes",

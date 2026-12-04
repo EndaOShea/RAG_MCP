@@ -81,21 +81,23 @@
     },
     "recommend": [
       "hybrid-rag",
-      "parent-child-rag"
+      "parent-child-rag",
+      "visual-document-rag"
     ],
     "avoid": [
       "naive-rag"
     ],
     "score": 35,
-    "explanation": "Scanned documents need OCR and layout analysis before retrieval architecture matters.",
+    "explanation": "Scanned documents need OCR with layout analysis, vision-model parsing, or page-image retrieval before retrieval architecture matters.",
     "requiredExtras": [
-      "OCR",
+      "OCR, vision-model parsing, or page-image embeddings",
       "layout analysis",
-      "OCR confidence metadata",
+      "extraction confidence metadata or sampled accuracy checks",
       "image coordinates"
     ],
     "warnings": [
-      "Avoid plain text extraction as the only ingestion path."
+      "Avoid plain text extraction as the only ingestion path.",
+      "Compare an OCR text pipeline against page-image retrieval on your own pages; neither wins consistently."
     ]
   },
   {
@@ -105,7 +107,7 @@
         {
           "field": "documentCount",
           "operator": "gte",
-          "value": 10000
+          "value": 1000
         },
         {
           "field": "contentTraits",
@@ -131,7 +133,8 @@
       "entity resolution"
     ],
     "warnings": [
-      "Validate extraction quality before committing to GraphRAG operations."
+      "Validate extraction quality before committing to GraphRAG operations.",
+      "Prefer a lazy or lightweight graph variant until extraction quality and the query mix justify eager community summaries."
     ]
   },
   {
@@ -154,13 +157,14 @@
     },
     "recommend": [
       "hybrid-rag",
-      "parent-child-rag"
+      "parent-child-rag",
+      "agentic-search-rag"
     ],
     "avoid": [
       "naive-rag"
     ],
     "score": 25,
-    "explanation": "Codebases need symbol-aware chunking and exact identifier matching.",
+    "explanation": "Codebases need exact identifier matching and symbol-aware context, from an index or from an agent that searches the files directly.",
     "requiredExtras": [
       "AST chunking",
       "file path metadata",
@@ -168,7 +172,8 @@
       "BM25 index"
     ],
     "warnings": [
-      "Avoid fixed-size chunks as the primary strategy for code."
+      "Avoid fixed-size chunks as the primary strategy for code.",
+      "For a single repository used through an agentic assistant, compare iterative file search (grep, glob, read) against a pre-built index before investing in one."
     ]
   },
   {
@@ -646,14 +651,15 @@
     },
     "recommend": [
       "multimodal-rag",
-      "hybrid-rag"
+      "hybrid-rag",
+      "visual-document-rag"
     ],
     "avoid": [],
     "score": 22,
-    "explanation": "Image, slide, and scanned content benefit from multimodal embeddings and caption or OCR indexing.",
+    "explanation": "Image, slide, and scanned content benefit from multimodal or page-image embeddings, with caption or OCR text indexed alongside where exact text matters.",
     "requiredExtras": [
       "multimodal embeddings",
-      "OCR and caption pipeline",
+      "caption, OCR, or page-image indexing path",
       "page and image coordinates"
     ],
     "warnings": [
@@ -889,8 +895,8 @@
       "none": []
     },
     "recommend": [
-      "rag-fusion",
       "hybrid-rag",
+      "rag-fusion",
       "router-rag"
     ],
     "avoid": [],
@@ -966,6 +972,152 @@
     ],
     "warnings": [
       "Report throughput alongside answer quality, errors, retries, and tail latency."
+    ]
+  },
+  {
+    "id": "small-corpus-full-context",
+    "when": {
+      "all": [
+        {
+          "field": "documentCount",
+          "operator": "gte",
+          "value": 1
+        },
+        {
+          "field": "documentCount",
+          "operator": "lte",
+          "value": 50
+        }
+      ],
+      "any": [],
+      "none": []
+    },
+    "recommend": [
+      "full-context-rag"
+    ],
+    "avoid": [],
+    "score": 12,
+    "explanation": "A corpus this small may fit entirely in the model's context window, which removes the retrieval step.",
+    "requiredExtras": [
+      "prompt caching",
+      "corpus size monitoring"
+    ],
+    "warnings": [
+      "Applies only while the whole corpus fits in the context window with room for the answer; measure accuracy as it grows."
+    ]
+  },
+  {
+    "id": "agent-memory",
+    "when": {
+      "all": [
+        {
+          "field": "contentTraits",
+          "operator": "includes",
+          "value": "agent-memory"
+        }
+      ],
+      "any": [],
+      "none": []
+    },
+    "recommend": [
+      "agent-memory-rag",
+      "conversational-rag"
+    ],
+    "avoid": [],
+    "score": 24,
+    "explanation": "Knowledge that must persist and change across sessions needs a memory store with an explicit write and update path.",
+    "requiredExtras": [
+      "memory extraction step",
+      "timestamps and supersession handling",
+      "per-user scoping and deletion"
+    ],
+    "warnings": [
+      "Treat stored memories as personal data: scope them per user and support correction and deletion."
+    ]
+  },
+  {
+    "id": "deep-research",
+    "when": {
+      "all": [
+        {
+          "field": "contentTraits",
+          "operator": "includes",
+          "value": "deep-research"
+        }
+      ],
+      "any": [],
+      "none": []
+    },
+    "recommend": [
+      "deep-research-rag",
+      "agentic-rag"
+    ],
+    "avoid": [],
+    "score": 22,
+    "explanation": "Open-ended research questions justify a long iterative search loop that produces a cited report.",
+    "requiredExtras": [
+      "step, time, and token budgets",
+      "citation tracking"
+    ],
+    "warnings": [
+      "Expect many times the token cost and latency of a single-pass answer; cap the loop."
+    ]
+  },
+  {
+    "id": "agentic-workflow",
+    "when": {
+      "all": [
+        {
+          "field": "contentTraits",
+          "operator": "includes",
+          "value": "agentic-workflow"
+        }
+      ],
+      "any": [],
+      "none": []
+    },
+    "recommend": [
+      "agentic-rag",
+      "hybrid-rag"
+    ],
+    "avoid": [],
+    "score": 20,
+    "explanation": "Workflows that need iterative lookup across several sources or tools justify an agent that plans and verifies retrieval in bounded steps.",
+    "requiredExtras": [
+      "tool-call, retry, and step budgets",
+      "final answer verification"
+    ],
+    "warnings": [
+      "Every planning step adds latency and cost; fall back to single-pass retrieval when the budget is spent."
+    ]
+  },
+  {
+    "id": "exact-term-precision",
+    "when": {
+      "all": [
+        {
+          "field": "contentTraits",
+          "operator": "includes",
+          "value": "exact_terms"
+        }
+      ],
+      "any": [],
+      "none": []
+    },
+    "recommend": [
+      "hybrid-rag",
+      "colbert-rag"
+    ],
+    "avoid": [],
+    "score": 18,
+    "explanation": "Queries that depend on exact names, codes, or rare terms need a lexical signal beside dense vectors; token-level late interaction adds fine-grained matching when recall on those terms still falls short.",
+    "requiredExtras": [
+      "BM25 or learned-sparse index",
+      "identifier-preserving tokenization",
+      "exact-term test queries in the evaluation set"
+    ],
+    "warnings": [
+      "Late-interaction indexes are several times larger than single-vector indexes; adopt them only after hybrid retrieval with a reranker has been measured."
     ]
   }
 ]

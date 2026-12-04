@@ -2,7 +2,7 @@
   {
     "id": "images",
     "name": "Images and Diagrams",
-    "summary": "Images need OCR, captions, page coordinates, and sometimes multimodal embeddings to be useful in RAG.",
+    "summary": "Images need page coordinates plus a retrieval representation: captions and OCR text, multimodal or page-image embeddings, or both.",
     "extractionSteps": [
       "detect images",
       "run OCR when text is present",
@@ -22,10 +22,11 @@
       "caption text index",
       "OCR text index",
       "multimodal vector index",
-      "separate image asset store"
+      "separate image asset store",
+      "page-image multi-vector index"
     ],
     "retrievalGuidance": [
-      "retrieve by caption/OCR for text-heavy figures",
+      "retrieve text-heavy figures by caption or OCR text, by page-image embeddings, or by both fused; choose by evaluation",
       "use multimodal embeddings for visual similarity",
       "return source page and coordinates for citations"
     ],
@@ -39,10 +40,18 @@
       {
         "title": "Learning Transferable Visual Models From Natural Language Supervision",
         "url": "https://arxiv.org/abs/2103.00020"
+      },
+      {
+        "title": "ColPali: Efficient Document Retrieval with Vision Language Models",
+        "url": "https://arxiv.org/abs/2407.01449"
+      },
+      {
+        "title": "ViDoRe V3: A Comprehensive Evaluation of Retrieval Augmented Generation in Complex Real-World Scenarios",
+        "url": "https://arxiv.org/abs/2601.08620"
       }
     ],
     "confidence": "medium",
-    "lastReviewed": "2026-07-08"
+    "lastReviewed": "2026-12-04"
   },
   {
     "id": "tables",
@@ -358,13 +367,14 @@
       "structured chart metadata and data-series store",
       "multimodal embedding index",
       "linked source-table index",
-      "diagram entity and relationship index"
+      "diagram entity and relationship index",
+      "page-image multi-vector index"
     ],
     "retrievalGuidance": [
       "use labels, legend values, and captions for exact chart retrieval",
       "retrieve the source table or data series for numeric questions when available",
       "return the chart page and bounding box with visual claims",
-      "use visual similarity only as a supplement to textual and structural evidence"
+      "treat generic visual similarity as a supplement; page-image document embedders can retrieve charts directly, but verify numbers against labels or source data"
     ],
     "commonFailures": [
       "OCR misreads axes, legends, or small data labels",
@@ -376,10 +386,14 @@
       {
         "title": "DePlot: One-shot visual language reasoning by plot-to-table translation",
         "url": "https://arxiv.org/abs/2212.10505"
+      },
+      {
+        "title": "ChartQAPro: A More Diverse and Challenging Benchmark for Chart Question Answering",
+        "url": "https://arxiv.org/abs/2504.05506"
       }
     ],
     "confidence": "medium",
-    "lastReviewed": "2026-07-10"
+    "lastReviewed": "2026-12-04"
   },
   {
     "id": "time-series",

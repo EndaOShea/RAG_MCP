@@ -11,6 +11,7 @@ import { recommendChunkingConfiguration } from "../core/chunking.js";
 import { recommendEmbeddingConfiguration } from "../core/embeddings.js";
 import { buildRagEvaluationPlanFromAnalysis } from "../core/evaluation.js";
 import { classifyWorkloadScale } from "../core/scale.js";
+import { indexFreeFoundationIds } from "../core/planner/foundations.js";
 import { estimateVectorCount, type SystemSelections } from "../core/selections.js";
 import { analyzeWorkloadSpecification } from "../core/specification.js";
 import { recommendVectorStore } from "../core/vector-databases.js";
@@ -144,6 +145,7 @@ export function summarizeImplementationDesign(
   }, knowledgeBase.scaleBands);
   const selectedFoundation = architecture.recommended.find(({ layer }) => layer === "retrieval-foundation");
   const selectedEvaluation = architecture.candidateEvaluations.find(({ componentId }) => componentId === selectedFoundation?.id);
+  const indexFree = selectedFoundation && indexFreeFoundationIds.includes(selectedFoundation.id) ? selectedFoundation : undefined;
   const eligibleAlternatives = architecture.candidateEvaluations.filter(({ eligible, componentId }) =>
     eligible && componentId !== selectedFoundation?.id
   );
@@ -210,6 +212,12 @@ export function summarizeImplementationDesign(
     lines.push(componentLine(component));
   }
 
+  const notSelected = architecture.rejected.filter(({ layer }) => layer !== "retrieval-foundation");
+  if (notSelected.length > 0) {
+    lines.push("", "## Components considered and not selected", "");
+    for (const component of notSelected) lines.push(`- **${component.name}** (${component.layer}) — ${component.reasons.join(" ")}`);
+  }
+
   lines.push("", "## Request-time implementation path", "");
   for (const stage of blueprint.retrieval.stages) {
     const tuning = [
@@ -218,7 +226,7 @@ export function summarizeImplementationDesign(
     ].filter(Boolean).join(", ");
     lines.push(
       `${stage.order}. **${stage.id}** — ${stage.action}${tuning ? ` (${tuning})` : ""} ` +
-      `**Why:** ${retrievalStageReason(stage.id, { aclStrategy, retrievalTarget: retrievalTarget?.minimum, groundednessTarget })}`
+      `**Why:** ${foundationStageReasons[selectedFoundation?.id ?? ""]?.[stage.id] ?? retrievalStageReason(stage.id, { aclStrategy, retrievalTarget: retrievalTarget?.minimum, groundednessTarget })}`
     );
   }
 
@@ -236,19 +244,23 @@ export function summarizeImplementationDesign(
   for (const step of blueprint.ingestion.dag) {
     lines.push(`${step.order}. **${step.name}** — inputs: ${step.inputs.join(", ")}; outputs: ${step.outputs.join(", ")}. Failure action: ${step.failureAction}`);
   }
-  lines.push(
-    "",
-    `Primary chunking: **${chunking.primary.name}** at **${chunking.primary.childSizeTokens} child tokens**` +
-      `${chunking.primary.parentSizeTokens ? ` and **${chunking.primary.parentSizeTokens} parent tokens**` : ""}, ` +
-      `${chunking.primary.overlapTokens} overlap tokens, tuning range ${chunking.primary.tuningRange.min}–${chunking.primary.tuningRange.max}.`,
-    `Boundary policy: ${chunking.primary.boundaryPolicy}`,
-    `Required metadata: ${chunking.primary.metadata.join(", ") || "stable source, version, and position metadata"}.`,
-    "Chunking alternatives:"
-  );
-  for (const alternative of chunking.alternatives.slice(0, 4)) {
-    lines.push(`- **${alternative.name}** — ${alternative.childSizeTokens} tokens, ${alternative.overlapTokens} overlap. ${alternative.boundaryPolicy}`);
+  if (indexFree) {
+    lines.push("", `Chunking: not applicable. ${indexFree.name} builds no chunk index, so no chunk size, overlap, or chunking experiment is selected. Keep source and section anchors so answers can cite them.`);
+  } else {
+    lines.push(
+      "",
+      `Primary chunking: **${chunking.primary.name}** at **${chunking.primary.childSizeTokens} child tokens**` +
+        `${chunking.primary.parentSizeTokens ? ` and **${chunking.primary.parentSizeTokens} parent tokens**` : ""}, ` +
+        `${chunking.primary.overlapTokens} overlap tokens, tuning range ${chunking.primary.tuningRange.min}–${chunking.primary.tuningRange.max}.`,
+      `Boundary policy: ${chunking.primary.boundaryPolicy}`,
+      `Required metadata: ${chunking.primary.metadata.join(", ") || "stable source, version, and position metadata"}.`,
+      "Chunking alternatives:"
+    );
+    for (const alternative of chunking.alternatives.slice(0, 4)) {
+      lines.push(`- **${alternative.name}** — ${alternative.childSizeTokens} tokens, ${alternative.overlapTokens} overlap. ${alternative.boundaryPolicy}`);
+    }
+    lines.push(...chunkingRationale(chunking.primary, { p95Pages, maximumPages }));
   }
-  lines.push(...chunkingRationale(chunking.primary, { p95Pages, maximumPages }));
 
   lines.push("", "## Paragraph, table, image, and page representation", "");
   for (const guide of modalityGuides) {
@@ -261,7 +273,7 @@ export function summarizeImplementationDesign(
       `- Failure checks: ${guide.commonFailures.join("; ")}.`
     );
   }
-  lines.push(
+  if (!indexFree) lines.push(
     `Validation: compare ${chunking.validationExperiment.candidates.join(", ")} tokens using ${chunking.validationExperiment.successMetrics.join(", ")}; ` +
       `guardrail ${chunking.validationExperiment.guardrails.join(", ")}. ${chunking.validationExperiment.releaseCriterion}`
   );
@@ -280,60 +292,72 @@ export function summarizeImplementationDesign(
   const rerankingAlternatives = knowledgeBase.retrievalMethods.filter(({ id }) =>
     ["reranker", "late-interaction", "listwise-llm-rerank"].includes(id)
   );
-  lines.push("Reranking decision:");
-  for (const method of rerankingAlternatives) {
-    const selected = architecture.retrievalPlan.some(({ id }) => id === method.id);
-    lines.push(
-      `- ${selected ? "**Selected**" : "Alternative"}: **${method.name}** — ${method.summary} ` +
-      `Best for ${method.bestFor.slice(0, 3).join(", ")}; poor fit for ${method.poorFitFor.slice(0, 3).join(", ")}; latency impact ${method.latencyImpact}.`
-    );
-  }
-  const rerankerRequirement = capabilitySelection.requirements.find(({ component }) => component === "reranker");
-  lines.push(
-    rerankerRequirement?.resolutionStatus === "unresolved-intent"
-      ? "Reranker intent is unresolved. Do not select a neutral cross-encoder or generic relevance fallback; clarify the useful-result relationship or return no suitable artifact found."
-      : `Reranker selection is gated by the structured task requirement (${rerankerRequirement?.taskIntent ?? "unresolved"}) before latency, hardware, or convenience. A candidate must evidence every required capability and avoid every unsuitable family in capabilitySelection; otherwise reject it or return no suitable artifact found.`
-  );
-
-  lines.push("", "## Embedding-family selection", "");
-  for (const [index, candidate] of embedding.recommendations.slice(0, 4).entries()) {
-    const option = knowledgeBase.embeddingOptions.find(({ id }) => id === candidate.id);
-    lines.push(
-      `- ${index === 0 ? "**Primary**" : `Alternative ${index}`}: **${candidate.name}** (score ${candidate.score?.toFixed(2)}/100) — ` +
-      `${candidate.reasons.join(" ")} ${embeddingScoreReason(candidate.dimensions)} ${index === 0 ? "It wins because it covers every supplied modality in one eligible family; text-only families cannot satisfy image retrieval without a separate image embedding path." : `It trails the primary by ${((embedding.recommendations[0]?.score ?? 0) - (candidate.score ?? 0)).toFixed(2)} points under the supplied modality, language, locality, throughput, privacy, licensing, and storage evidence.`} ` +
-      `${option?.dimensionNotes ?? ""} ${option?.contextNotes ?? ""} ` +
-      `Cautions: ${option?.cautions.slice(0, 2).join("; ") ?? "validate on representative retrieval data"}.`
-    );
-  }
-  lines.push(`Index versioning: ${embedding.indexVersioning.join(" ")} Migration: ${embedding.migrationPlan.join(" ")}`);
-
-  lines.push("", "## Vector-store selection", "");
-  if (vectorCount === undefined) {
-    lines.push("Vector count is unresolved, so capacity ranking is provisional and must be rerun after estimating chunks and dimensions.");
+  if (indexFree) {
+    lines.push(`Reranking: not applicable. ${indexFree.name} produces no ranked candidate list to reorder.`);
   } else {
+    lines.push("Reranking decision:");
+    for (const method of rerankingAlternatives) {
+      const selected = architecture.retrievalPlan.some(({ id }) => id === method.id);
+      lines.push(
+        `- ${selected ? "**Selected**" : "Alternative"}: **${method.name}** — ${method.summary} ` +
+        `Best for ${method.bestFor.slice(0, 3).join(", ")}; poor fit for ${method.poorFitFor.slice(0, 3).join(", ")}; latency impact ${method.latencyImpact}.`
+      );
+    }
+    const rerankerRequirement = capabilitySelection.requirements.find(({ component }) => component === "reranker");
     lines.push(
-      `Capacity input: ${vectorCount.toLocaleString("en-US")} vectors based on ${vectorCountBasis}. ` +
-      `${suppliedVectorCount === undefined ? "Treat this as a lower-bound planning signal and rerun selection after measuring actual chunk and embedding counts." : "Use the measured post-ingestion count for final capacity tests."}`
+      rerankerRequirement?.resolutionStatus === "unresolved-intent"
+        ? "Reranker intent is unresolved. Do not select a neutral cross-encoder or generic relevance fallback; clarify the useful-result relationship or return no suitable artifact found."
+        : `Reranker selection is gated by the structured task requirement (${rerankerRequirement?.taskIntent ?? "unresolved"}) before latency, hardware, or convenience. A candidate must evidence every required capability and avoid every unsuitable family in capabilitySelection; otherwise reject it or return no suitable artifact found.`
     );
   }
-  for (const [index, candidate] of vectorStores.recommendations.slice(0, 4).entries()) {
-    const leaderScore = vectorStores.recommendations[0]?.score;
-    const leaderIsTied = vectorStores.recommendations[1]?.score === leaderScore;
-    const tiedForFirst = candidate.score !== undefined && leaderScore !== undefined && candidate.score === leaderScore;
-    const label = index === 0
-      ? (leaderIsTied ? "**Provisional co-leader**" : "**Provisional leader**")
-      : tiedForFirst ? "**Provisional co-leader**" : `Alternative ${index}`;
+
+  if (indexFree) {
     lines.push(
-      `- ${label}: **${candidate.name}** (score ${candidate.score?.toFixed(2)}/100) — ` +
-      `deployment ${candidate.deployment.join("/")}; metadata filtering ${candidate.metadataFiltering}; hybrid search ${candidate.hybridSearch}; quantization ${candidate.quantization}. ` +
-      `${vectorStoreScoreReason(candidate.scoreBreakdown)} ${index === 0 ? (leaderIsTied ? "It appears first after deterministic tie-breaking, not because the supplied workload proves it is operationally superior." : "It has the highest current qualitative score, but missing operational evidence means that lead is not yet production proof.") : `Score gap from the first-listed candidate: ${((leaderScore ?? 0) - (candidate.score ?? 0)).toFixed(2)} points.`} ` +
-      `Risks: ${candidate.operationalRisks.slice(0, 2).join("; ")}.`
+      "", "## Embedding and vector store", "",
+      `Not applicable. ${indexFree.name} builds no embedding index, so no embedding family or vector store is selected. ` +
+        "Run the design again with a retrieval foundation if the corpus outgrows this approach."
     );
+  } else {
+    lines.push("", "## Embedding-family selection", "");
+    for (const [index, candidate] of embedding.recommendations.slice(0, 4).entries()) {
+      const option = knowledgeBase.embeddingOptions.find(({ id }) => id === candidate.id);
+      lines.push(
+        `- ${index === 0 ? "**Primary**" : `Alternative ${index}`}: **${candidate.name}** (score ${candidate.score?.toFixed(2)}/100) — ` +
+        `${candidate.reasons.join(" ")} ${embeddingScoreReason(candidate.dimensions)} ${index === 0 ? "It wins because it covers every supplied modality in one eligible family; text-only families cannot satisfy image retrieval without a separate image embedding path." : `It trails the primary by ${((embedding.recommendations[0]?.score ?? 0) - (candidate.score ?? 0)).toFixed(2)} points under the supplied modality, language, locality, throughput, privacy, licensing, and storage evidence.`} ` +
+        `${option?.dimensionNotes ?? ""} ${option?.contextNotes ?? ""} ` +
+        `Cautions: ${option?.cautions.slice(0, 2).join("; ") ?? "validate on representative retrieval data"}.`
+      );
+    }
+    lines.push(`Index versioning: ${embedding.indexVersioning.join(" ")} Migration: ${embedding.migrationPlan.join(" ")}`);
+
+    lines.push("", "## Vector-store selection", "");
+    if (vectorCount === undefined) {
+      lines.push("Vector count is unresolved, so capacity ranking is provisional and must be rerun after estimating chunks and dimensions.");
+    } else {
+      lines.push(
+        `Capacity input: ${vectorCount.toLocaleString("en-US")} vectors based on ${vectorCountBasis}. ` +
+        `${suppliedVectorCount === undefined ? "Treat this as a lower-bound planning signal and rerun selection after measuring actual chunk and embedding counts." : "Use the measured post-ingestion count for final capacity tests."}`
+      );
+    }
+    for (const [index, candidate] of vectorStores.recommendations.slice(0, 4).entries()) {
+      const leaderScore = vectorStores.recommendations[0]?.score;
+      const leaderIsTied = vectorStores.recommendations[1]?.score === leaderScore;
+      const tiedForFirst = candidate.score !== undefined && leaderScore !== undefined && candidate.score === leaderScore;
+      const label = index === 0
+        ? (leaderIsTied ? "**Provisional co-leader**" : "**Provisional leader**")
+        : tiedForFirst ? "**Provisional co-leader**" : `Alternative ${index}`;
+      lines.push(
+        `- ${label}: **${candidate.name}** (score ${candidate.score?.toFixed(2)}/100) — ` +
+        `deployment ${candidate.deployment.join("/")}; metadata filtering ${candidate.metadataFiltering}; hybrid search ${candidate.hybridSearch}; quantization ${candidate.quantization}. ` +
+        `${vectorStoreScoreReason(candidate.scoreBreakdown)} ${index === 0 ? (leaderIsTied ? "It appears first after deterministic tie-breaking, not because the supplied workload proves it is operationally superior." : "It has the highest current qualitative score, but missing operational evidence means that lead is not yet production proof.") : `Score gap from the first-listed candidate: ${((leaderScore ?? 0) - (candidate.score ?? 0)).toFixed(2)} points.`} ` +
+        `Risks: ${candidate.operationalRisks.slice(0, 2).join("; ")}.`
+      );
+    }
+    lines.push(
+      "Selection status: this workload requires metadata filtering and hybrid search, so stores lacking either capability are filtered out. A final product choice is not justified yet because deployment model, peak QPS/concurrency, dimensions, tenant count, availability, backup, filter selectivity, team experience, and cost sensitivity were not supplied. Benchmark the co-leaders with those facts; do not interpret deterministic list order as measured superiority."
+    );
+    lines.push(`Portability: ${vectorStores.migrationGuidance.join(" ")}`);
   }
-  lines.push(
-    "Selection status: this workload requires metadata filtering and hybrid search, so stores lacking either capability are filtered out. A final product choice is not justified yet because deployment model, peak QPS/concurrency, dimensions, tenant count, availability, backup, filter selectivity, team experience, and cost sensitivity were not supplied. Benchmark the co-leaders with those facts; do not interpret deterministic list order as measured superiority."
-  );
-  lines.push(`Portability: ${vectorStores.migrationGuidance.join(" ")}`);
 
   lines.push("", "## Authorization, freshness, generation, and indexes", "");
   for (const policy of [
@@ -374,7 +398,9 @@ export function summarizeImplementationDesign(
     `Operational risks: ${scale.band.operationalRisks.join("; ")}.`,
     `Upgrade triggers: ${scale.band.upgradeTriggers.join("; ")}.`,
     "Chunk size remains driven by semantic boundaries, answer granularity, and model context at every corpus scale; do not make chunks larger merely because there are more documents. Scale the number of partitions, ingestion workers, replicas, caches, and index capacity instead.",
-    "The selected hybrid foundation scales by separating lexical and dense indexes, applying filters before top-k, bounding fusion/reranking candidates, partitioning by stable source hash, and allowing the indexes and workers to scale independently. Validate actual vector count, filter selectivity, concurrency, and latency before selecting the final deployment topology."
+indexFree
+      ? `${indexFree.name} has no index to scale: its limits are the corpus size it can read per question and the model cost of each answer. Move to a retrieval foundation when either limit is reached.`
+      : "The selected hybrid foundation scales by separating lexical and dense indexes, applying filters before top-k, bounding fusion/reranking candidates, partitioning by stable source hash, and allowing the indexes and workers to scale independently. Validate actual vector count, filter selectivity, concurrency, and latency before selecting the final deployment topology."
   );
 
   lines.push("", "## Evaluation and release gates", "");
@@ -484,6 +510,23 @@ function decisionTrace(input: {
     "- No decision-grade workload evidence beyond the minimum was supplied. The recommendation is therefore provisional; provide content, traffic, latency, reliability, deployment, and quality requirements before treating defaults as an implementation decision."
   ];
 }
+
+// Stage reasons for foundations whose request path is not chunk retrieval; any stage not
+// listed here keeps the general reason below.
+const foundationStageReasons: Record<string, Record<string, string>> = {
+  "visual-document-rag": {
+    "retrieve-candidates": "page images keep the layout, tables, and figures that text extraction loses, and filtering before top-k keeps inaccessible pages out of the candidate pool"
+  },
+  "full-context-rag": {
+    "retrieve-candidates": "the corpus fits one prompt, so reading all of it removes the chance that retrieval misses the evidence",
+    deduplicate: "a repeated source wastes prompt tokens on every question and can make one statement look better supported than it is",
+    "pack-context": "an unchanged prefix is what lets the prompt cache absorb the cost of resending the corpus with each question"
+  },
+  "agentic-search-rag": {
+    "retrieve-candidates": "the agent finds evidence by searching and reading the files themselves, so the limits on turns, files, and tokens are what bound latency and cost",
+    deduplicate: "an agent often reads the same file range more than once; keeping one copy protects the context budget"
+  }
+};
 
 function retrievalStageReason(
   stageId: string,

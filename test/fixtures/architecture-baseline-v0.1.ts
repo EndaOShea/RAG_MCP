@@ -39,13 +39,19 @@ const standardEvaluationPlan = [
   "groundedness",
   "noise-robustness",
   "negative-rejection",
-  "context-relevance"
+  "context-relevance",
+  "nugget-recall",
+  "context-utilization"
 ];
 
 const businessEvaluationPlan = [
   ...standardEvaluationPlan.slice(0, 7),
   "abstention-accuracy",
-  ...standardEvaluationPlan.slice(7)
+  ...standardEvaluationPlan.slice(7, 17),
+  "citation-precision",
+  "citation-recall",
+  "over-refusal-rate",
+  ...standardEvaluationPlan.slice(17)
 ];
 
 const defaultEmbeddingPlan = [
@@ -57,11 +63,11 @@ const defaultEmbeddingPlan = [
 ];
 
 const defaultVectorDatabasePlan = [
-  "chroma",
-  "clickhouse",
+  "pgvector",
+  "qdrant",
   "elasticsearch-opensearch",
-  "faiss",
-  "lancedb"
+  "weaviate",
+  "milvus"
 ];
 
 const defaultAssumptions = [
@@ -77,10 +83,10 @@ export const architectureBaselineV01: ArchitectureBaselineFixture[] = [
     expected: {
       candidates: [
         { id: "naive-rag", score: 50, scaleFit: "unknown" },
+        { id: "full-context-rag", score: 50, scaleFit: "unknown" },
         { id: "hybrid-rag", score: 48, scaleFit: "unknown" },
         { id: "parent-child-rag", score: 48, scaleFit: "unknown" },
-        { id: "long-context-rag", score: 48, scaleFit: "unknown" },
-        { id: "conversational-rag", score: 48, scaleFit: "unknown" }
+        { id: "long-context-rag", score: 48, scaleFit: "unknown" }
       ],
       excluded: [],
       assumptions: [
@@ -96,17 +102,17 @@ export const architectureBaselineV01: ArchitectureBaselineFixture[] = [
         "table-aware",
         "hierarchical-chunking",
         "contextual-headers",
-        "semantic-chunking"
+        "late-chunking"
       ],
       retrievalPlan: [
         "dense-vector",
         "bm25",
         "reciprocal-rank-fusion",
         "reranker",
+        "small-to-big",
         "auto-merging",
-        "metadata-filtered-retrieval",
-        "query-decomposition",
-        "multi-query"
+        "contextual-compression",
+        "metadata-filtered-retrieval"
       ],
       suggestedProcessors: [],
       scaleBand: null,
@@ -123,10 +129,10 @@ export const architectureBaselineV01: ArchitectureBaselineFixture[] = [
     expected: {
       candidates: [
         { id: "long-context-rag", score: 83, scaleFit: "within" },
+        { id: "full-context-rag", score: 72, scaleFit: "within" },
         { id: "hybrid-rag", score: 70, scaleFit: "below_min" },
         { id: "parent-child-rag", score: 70, scaleFit: "below_min" },
-        { id: "contextual-retrieval-rag", score: 65, scaleFit: "below_min" },
-        { id: "naive-rag", score: 60, scaleFit: "within" }
+        { id: "contextual-retrieval-rag", score: 65, scaleFit: "below_min" }
       ],
       excluded: [],
       assumptions: defaultAssumptions,
@@ -137,18 +143,18 @@ export const architectureBaselineV01: ArchitectureBaselineFixture[] = [
         "parent-child",
         "table-aware",
         "contextual-headers",
-        "sentence-window",
-        "semantic-chunking"
+        "late-chunking",
+        "sentence-window"
       ],
       retrievalPlan: [
         "dense-vector",
         "auto-merging",
+        "contextual-compression",
         "bm25",
         "reciprocal-rank-fusion",
         "reranker",
-        "metadata-filtered-retrieval",
-        "query-decomposition",
-        "multi-query"
+        "small-to-big",
+        "hypothetical-question-indexing"
       ],
       suggestedProcessors: ["pdf"],
       scaleBand: "single-document",
@@ -169,7 +175,7 @@ export const architectureBaselineV01: ArchitectureBaselineFixture[] = [
         { id: "conversational-rag", score: 66, scaleFit: "within" },
         { id: "freshness-aware-rag", score: 66, scaleFit: "within" }
       ],
-      excluded: [],
+      excluded: ["full-context-rag"],
       assumptions: defaultAssumptions,
       suggestedChunking: [
         "recursive",
@@ -179,17 +185,17 @@ export const architectureBaselineV01: ArchitectureBaselineFixture[] = [
         "hierarchical-chunking",
         "sentence-window",
         "contextual-headers",
-        "semantic-chunking"
+        "late-chunking"
       ],
       retrievalPlan: [
         "bm25",
         "dense-vector",
         "reciprocal-rank-fusion",
         "reranker",
+        "small-to-big",
         "auto-merging",
-        "metadata-filtered-retrieval",
-        "query-decomposition",
-        "multi-query"
+        "contextual-compression",
+        "metadata-filtered-retrieval"
       ],
       suggestedProcessors: ["pdf"],
       scaleBand: "small-business",
@@ -211,7 +217,7 @@ export const architectureBaselineV01: ArchitectureBaselineFixture[] = [
         { id: "conversational-rag", score: 64, scaleFit: "within" },
         { id: "sql-structured-rag", score: 60, scaleFit: "within" }
       ],
-      excluded: [],
+      excluded: ["full-context-rag"],
       assumptions: defaultAssumptions,
       suggestedChunking: [
         "recursive",
@@ -221,26 +227,26 @@ export const architectureBaselineV01: ArchitectureBaselineFixture[] = [
         "table-aware",
         "hierarchical-chunking",
         "contextual-headers",
-        "image-aware"
+        "late-chunking"
       ],
       retrievalPlan: [
         "dense-vector",
         "bm25",
         "reciprocal-rank-fusion",
         "reranker",
+        "small-to-big",
         "metadata-filtered-retrieval",
         "query-decomposition",
-        "self-query",
-        "fielded-search"
+        "self-query"
       ],
       suggestedProcessors: ["html_markdown"],
       scaleBand: "offline-local",
       embeddingPlan: [
         "binary-quantized",
+        "late-interaction-multi-vector",
         "local-small-text",
-        "code-embedding",
-        "dedicated-multilingual",
-        "domain-specialized"
+        "open-weight-llm-embedding",
+        "code-embedding"
       ],
       vectorDatabasePlan: defaultVectorDatabasePlan,
       evaluationPlan: standardEvaluationPlan
@@ -264,7 +270,7 @@ export const architectureBaselineV01: ArchitectureBaselineFixture[] = [
         { id: "long-context-rag", score: 66, scaleFit: "within" },
         { id: "conversational-rag", score: 66, scaleFit: "within" }
       ],
-      excluded: ["naive-rag"],
+      excluded: ["naive-rag", "full-context-rag"],
       assumptions: defaultAssumptions,
       suggestedChunking: [
         "parent-child",
@@ -274,7 +280,7 @@ export const architectureBaselineV01: ArchitectureBaselineFixture[] = [
         "hierarchical-chunking",
         "sentence-window",
         "contextual-headers",
-        "semantic-chunking"
+        "late-chunking"
       ],
       retrievalPlan: [
         "metadata-filtered-retrieval",
@@ -282,24 +288,20 @@ export const architectureBaselineV01: ArchitectureBaselineFixture[] = [
         "reranker",
         "bm25",
         "dense-vector",
+        "small-to-big",
         "auto-merging",
-        "query-decomposition",
-        "multi-query"
+        "contextual-compression"
       ],
       suggestedProcessors: ["pdf"],
       scaleBand: "small-business",
       embeddingPlan: defaultEmbeddingPlan,
-      vectorDatabasePlan: [
-        "azure-ai-search",
-        "chroma",
-        "clickhouse",
-        "elasticsearch-opensearch",
-        "lancedb"
-      ],
+      vectorDatabasePlan: defaultVectorDatabasePlan,
       evaluationPlan: [
         ...businessEvaluationPlan.slice(0, 8),
         "permission-leakage-rate",
-        ...businessEvaluationPlan.slice(8)
+        ...businessEvaluationPlan.slice(8),
+        "deletion-propagation-lag",
+        "acl-sync-lag"
       ]
     }
   },
@@ -321,7 +323,7 @@ export const architectureBaselineV01: ArchitectureBaselineFixture[] = [
         { id: "long-context-rag", score: 58, scaleFit: "within" },
         { id: "conversational-rag", score: 58, scaleFit: "within" }
       ],
-      excluded: ["naive-rag"],
+      excluded: ["naive-rag", "full-context-rag"],
       assumptions: defaultAssumptions,
       suggestedChunking: [
         "document-aware",
@@ -331,7 +333,7 @@ export const architectureBaselineV01: ArchitectureBaselineFixture[] = [
         "hierarchical-chunking",
         "sentence-window",
         "contextual-headers",
-        "semantic-chunking"
+        "late-chunking"
       ],
       retrievalPlan: [
         "metadata-filtered-retrieval",
@@ -340,23 +342,19 @@ export const architectureBaselineV01: ArchitectureBaselineFixture[] = [
         "bm25",
         "dense-vector",
         "reranker",
-        "auto-merging",
-        "query-decomposition"
+        "small-to-big",
+        "auto-merging"
       ],
       suggestedProcessors: ["html_markdown"],
       scaleBand: "small-business",
       embeddingPlan: defaultEmbeddingPlan,
-      vectorDatabasePlan: [
-        "azure-ai-search",
-        "chroma",
-        "clickhouse",
-        "elasticsearch-opensearch",
-        "faiss"
-      ],
+      vectorDatabasePlan: defaultVectorDatabasePlan,
       evaluationPlan: [
         ...standardEvaluationPlan.slice(0, 7),
         "source-freshness",
-        ...standardEvaluationPlan.slice(7)
+        ...standardEvaluationPlan.slice(7),
+        "freshness-lag",
+        "deletion-propagation-lag"
       ]
     }
   },
@@ -374,11 +372,11 @@ export const architectureBaselineV01: ArchitectureBaselineFixture[] = [
       candidates: [
         { id: "hybrid-rag", score: 80, scaleFit: "within" },
         { id: "multimodal-rag", score: 76, scaleFit: "within" },
+        { id: "visual-document-rag", score: 76, scaleFit: "within" },
         { id: "naive-rag", score: 60, scaleFit: "within" },
-        { id: "parent-child-rag", score: 58, scaleFit: "within" },
-        { id: "long-context-rag", score: 58, scaleFit: "within" }
+        { id: "parent-child-rag", score: 58, scaleFit: "within" }
       ],
-      excluded: [],
+      excluded: ["full-context-rag"],
       assumptions: defaultAssumptions,
       suggestedChunking: [
         "recursive",
@@ -387,27 +385,27 @@ export const architectureBaselineV01: ArchitectureBaselineFixture[] = [
         "table-aware",
         "image-aware",
         "layout-aware",
-        "sentence-window",
-        "hierarchical-chunking"
+        "page-based",
+        "sentence-window"
       ],
       retrievalPlan: [
         "bm25",
         "dense-vector",
         "reciprocal-rank-fusion",
         "reranker",
-        "auto-merging",
-        "metadata-filtered-retrieval",
-        "query-decomposition",
-        "multi-query"
+        "page-image-retrieval",
+        "late-interaction",
+        "small-to-big",
+        "auto-merging"
       ],
       suggestedProcessors: ["image"],
       scaleBand: "small-business",
       embeddingPlan: [
         "image-only",
         "multimodal-embedding",
-        "binary-quantized",
-        "code-embedding",
-        "dedicated-multilingual"
+        "unified-multimodal-embedding",
+        "visual-document-embedding",
+        "binary-quantized"
       ],
       vectorDatabasePlan: defaultVectorDatabasePlan,
       evaluationPlan: standardEvaluationPlan
@@ -426,7 +424,7 @@ export const architectureBaselineV01: ArchitectureBaselineFixture[] = [
         { id: "parent-child-rag", score: 58, scaleFit: "within" },
         { id: "long-context-rag", score: 58, scaleFit: "within" }
       ],
-      excluded: ["naive-rag"],
+      excluded: ["naive-rag", "full-context-rag"],
       assumptions: defaultAssumptions,
       suggestedChunking: [
         "recursive",
@@ -451,13 +449,7 @@ export const architectureBaselineV01: ArchitectureBaselineFixture[] = [
       suggestedProcessors: ["api_json"],
       scaleBand: "small-business",
       embeddingPlan: defaultEmbeddingPlan,
-      vectorDatabasePlan: [
-        "azure-ai-search",
-        "chroma",
-        "clickhouse",
-        "elasticsearch-opensearch",
-        "faiss"
-      ],
+      vectorDatabasePlan: defaultVectorDatabasePlan,
       evaluationPlan: standardEvaluationPlan
     }
   },
@@ -478,7 +470,7 @@ export const architectureBaselineV01: ArchitectureBaselineFixture[] = [
         { id: "parent-child-rag", score: 59, scaleFit: "within" },
         { id: "long-context-rag", score: 59, scaleFit: "within" }
       ],
-      excluded: ["naive-rag"],
+      excluded: ["naive-rag", "full-context-rag"],
       assumptions: defaultAssumptions,
       suggestedChunking: [
         "recursive",
@@ -497,8 +489,8 @@ export const architectureBaselineV01: ArchitectureBaselineFixture[] = [
         "reranker",
         "multi-query",
         "query-expansion",
-        "metadata-filtered-retrieval",
-        "query-decomposition"
+        "mmr",
+        "metadata-filtered-retrieval"
       ],
       suggestedProcessors: ["html_markdown"],
       scaleBand: "small-business",
@@ -506,16 +498,10 @@ export const architectureBaselineV01: ArchitectureBaselineFixture[] = [
         "dedicated-multilingual",
         "hosted-general-text",
         "hosted-large-api",
-        "binary-quantized",
-        "code-embedding"
+        "open-weight-llm-embedding",
+        "binary-quantized"
       ],
-      vectorDatabasePlan: [
-        "azure-ai-search",
-        "chroma",
-        "clickhouse",
-        "elasticsearch-opensearch",
-        "faiss"
-      ],
+      vectorDatabasePlan: defaultVectorDatabasePlan,
       evaluationPlan: standardEvaluationPlan
     }
   },
@@ -554,21 +540,20 @@ export const architectureBaselineV01: ArchitectureBaselineFixture[] = [
         "contextual-retrieval-rag",
         "multi-hop-rag",
         "speculative-rag",
-        "rag-fusion"
+        "rag-fusion",
+        "agentic-search-rag",
+        "visual-document-rag",
+        "full-context-rag",
+        "agent-memory-rag",
+        "deep-research-rag"
       ],
       assumptions: defaultAssumptions,
       suggestedChunking: ["document-aware", "table-aware", "sentence-window"],
-      retrievalPlan: ["fielded-search", "metadata-filtered-retrieval", "reciprocal-rank-fusion"],
+      retrievalPlan: ["fielded-search", "metadata-filtered-retrieval", "reciprocal-rank-fusion", "ensemble-retrieval"],
       suggestedProcessors: ["html_markdown"],
       scaleBand: "web-scale",
       embeddingPlan: defaultEmbeddingPlan,
-      vectorDatabasePlan: [
-        "azure-ai-search",
-        "clickhouse",
-        "elasticsearch-opensearch",
-        "lancedb",
-        "milvus"
-      ],
+      vectorDatabasePlan: defaultVectorDatabasePlan,
       evaluationPlan: businessEvaluationPlan
     }
   }

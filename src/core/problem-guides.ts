@@ -20,7 +20,15 @@ const guideAliases: Partial<Record<string, string[]>> = {
   "prompt-injection-via-docs": ["prompt injection", "indirect prompt injection", "document instructions override policy"],
   "numeric-aggregation-fail": ["wrong calculation", "numeric aggregation", "incorrect total", "wrong units"],
   "multi-hop-fail": ["multi hop failure", "missing evidence hop", "cannot connect evidence"],
-  "over-retrieval-noise": ["too much context", "over retrieval", "retrieval noise", "higher top k makes answers worse"]
+  "over-retrieval-noise": ["too much context", "over retrieval", "retrieval noise", "higher top k makes answers worse"],
+  "corpus-poisoning": ["corpus poisoning", "poisoned document", "malicious document", "knowledge base poisoning", "planted content"],
+  "sensitive-data-leakage": ["sensitive data leak", "pii in answers", "personal data exposed", "right to erasure", "deleted data still retrievable", "embedding inversion"],
+  "missing-evaluation-set": ["no evaluation set", "no test set", "no golden questions", "judge not validated", "cannot measure quality"],
+  "parsing-ocr-errors": ["ocr error", "parsing error", "garbled text", "wrong reading order", "extraction error", "table flattened"],
+  "filtered-search-recall-collapse": ["filtered search returns few results", "filter kills recall", "filtered vector search", "post filtering", "too few results with filter"],
+  "runaway-agent-loops": ["agent loop", "agent keeps searching", "runaway agent", "too many tool calls", "unbounded retries"],
+  "conversational-drift": ["conversation drift", "follow up misunderstood", "loses context in conversation", "multi turn degradation", "later turns worse"],
+  "over-refusal": ["refuses too often", "over refusal", "declines answerable question", "too cautious", "says it does not know when it should answer"]
 };
 
 const stopWords = new Set([

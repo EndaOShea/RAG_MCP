@@ -12,6 +12,9 @@
     "quantization": "yes",
     "hnsw": "yes",
     "gpuSupport": "yes",
+    "builtInInference": "no",
+    "license": "open-source",
+    "licenseNotes": "MIT",
     "bestFor": [
       "local prototypes",
       "custom retrieval services",
@@ -47,20 +50,30 @@
     "deployment": [
       "local",
       "server",
-      "managed"
+      "managed",
+      "distributed"
     ],
     "metadataFiltering": "yes",
-    "hybridSearch": "partial",
+    "hybridSearch": "yes",
     "quantization": "yes",
     "hnsw": "yes",
     "gpuSupport": "partial",
+    "multiVector": "yes",
+    "builtInInference": "partial",
+    "filteredSearch": "in-index",
+    "storageTier": "configurable",
+    "license": "open-source",
+    "licenseNotes": "Apache-2.0",
+    "editionNotes": [
+      "Server-side model inference is a Qdrant Cloud feature; self-hosted deployments embed on the client."
+    ],
     "bestFor": [
       "Docker deployments",
       "metadata-heavy RAG",
       "local-to-cloud migration"
     ],
     "cautions": [
-      "hybrid setups may need sparse vectors or companion lexical search depending on design"
+      "hybrid search fuses dense and sparse (including BM25) vector queries server-side rather than using a classic lexical engine; validate tokenization and ranking for exact-term queries"
     ],
     "operationsNotes": [
       "Works well as a dedicated VPS service.",
@@ -76,10 +89,26 @@
       {
         "title": "Qdrant Documentation",
         "url": "https://qdrant.tech/documentation/"
+      },
+      {
+        "title": "Qdrant Hybrid Queries",
+        "url": "https://qdrant.tech/documentation/concepts/hybrid-queries/"
+      },
+      {
+        "title": "Qdrant Documentation: Vectors",
+        "url": "https://qdrant.tech/documentation/concepts/vectors/"
+      },
+      {
+        "title": "Qdrant Documentation: Indexing",
+        "url": "https://qdrant.tech/documentation/concepts/indexing/"
+      },
+      {
+        "title": "Qdrant Documentation: Inference",
+        "url": "https://qdrant.tech/documentation/inference/"
       }
     ],
     "confidence": "high",
-    "lastReviewed": "2026-07-08"
+    "lastReviewed": "2026-12-04"
   },
   {
     "id": "pgvector",
@@ -95,6 +124,12 @@
     "quantization": "yes",
     "hnsw": "yes",
     "gpuSupport": "no",
+    "multiVector": "no",
+    "builtInInference": "no",
+    "filteredSearch": "post-filter",
+    "storageTier": "disk",
+    "license": "open-source",
+    "licenseNotes": "PostgreSQL License",
     "bestFor": [
       "small to medium business apps",
       "teams already using PostgreSQL",
@@ -118,6 +153,10 @@
       {
         "title": "pgvector README",
         "url": "https://github.com/pgvector/pgvector"
+      },
+      {
+        "title": "pgvector README",
+        "url": "https://github.com/pgvector/pgvector/blob/master/README.md"
       }
     ],
     "confidence": "high",
@@ -128,6 +167,8 @@
     "name": "Milvus",
     "summary": "Distributed vector database aimed at large-scale vector search and operational separation.",
     "deployment": [
+      "local",
+      "embedded",
       "server",
       "distributed",
       "managed"
@@ -137,13 +178,19 @@
     "quantization": "yes",
     "hnsw": "yes",
     "gpuSupport": "yes",
+    "multiVector": "yes",
+    "builtInInference": "partial",
+    "filteredSearch": "pre-filter",
+    "license": "open-source",
+    "licenseNotes": "Apache-2.0",
     "bestFor": [
       "large corpora",
       "distributed serving",
       "high-scale retrieval teams"
     ],
     "cautions": [
-      "more operational complexity than embedded or single-node stores"
+      "more operational complexity than embedded or single-node stores",
+      "Milvus Lite, the embedded mode, is meant for local development and small-scale workloads; verify its feature coverage before relying on it in production"
     ],
     "operationsNotes": [
       "Use when scale and separation justify running a dedicated vector platform.",
@@ -159,10 +206,26 @@
       {
         "title": "Milvus Repository",
         "url": "https://github.com/milvus-io/milvus"
+      },
+      {
+        "title": "Milvus Lite Documentation",
+        "url": "https://milvus.io/docs/milvus_lite.md"
+      },
+      {
+        "title": "Milvus Documentation: Array of Structs",
+        "url": "https://milvus.io/docs/v2.6.x/array-of-structs.md"
+      },
+      {
+        "title": "Milvus Documentation: Filtered Search",
+        "url": "https://milvus.io/docs/filtered-search.md"
+      },
+      {
+        "title": "Milvus Documentation: Embedding Function Overview",
+        "url": "https://milvus.io/docs/embedding-function-overview.md"
       }
     ],
     "confidence": "high",
-    "lastReviewed": "2026-07-11"
+    "lastReviewed": "2026-12-04"
   },
   {
     "id": "lancedb",
@@ -175,10 +238,15 @@
       "managed"
     ],
     "metadataFiltering": "yes",
-    "hybridSearch": "partial",
+    "hybridSearch": "yes",
     "quantization": "yes",
     "hnsw": "partial",
     "gpuSupport": "partial",
+    "multiVector": "yes",
+    "filteredSearch": "configurable",
+    "storageTier": "configurable",
+    "license": "open-source",
+    "licenseNotes": "Apache-2.0",
     "bestFor": [
       "multimodal data",
       "local development",
@@ -201,10 +269,22 @@
       {
         "title": "LanceDB Documentation",
         "url": "https://lancedb.github.io/lancedb/"
+      },
+      {
+        "title": "LanceDB Hybrid Search",
+        "url": "https://docs.lancedb.com/search/hybrid-search"
+      },
+      {
+        "title": "LanceDB Documentation: Multivector Search",
+        "url": "https://docs.lancedb.com/search/multivector-search"
+      },
+      {
+        "title": "LanceDB Documentation: Filtering",
+        "url": "https://docs.lancedb.com/search/filtering"
       }
     ],
     "confidence": "medium",
-    "lastReviewed": "2026-07-08"
+    "lastReviewed": "2026-12-04"
   },
   {
     "id": "chroma",
@@ -212,6 +292,7 @@
     "summary": "Developer-friendly embedding database often used for prototypes and local RAG experiments.",
     "deployment": [
       "local",
+      "embedded",
       "server"
     ],
     "metadataFiltering": "yes",
@@ -219,17 +300,22 @@
     "quantization": "unknown",
     "hnsw": "yes",
     "gpuSupport": "unknown",
+    "storageTier": "configurable",
+    "license": "open-source",
+    "licenseNotes": "Apache-2.0",
     "bestFor": [
       "prototypes",
       "local experiments",
       "small apps"
     ],
     "cautions": [
-      "validate persistence, concurrency, and backup expectations before business use"
+      "validate persistence, concurrency, and backup expectations before business use",
+      "combined dense and sparse search is offered through the hosted Search API; single-node open-source Chroma provides full-text filters rather than ranked hybrid search"
     ],
     "operationsNotes": [
       "Useful for quick iteration.",
-      "For production, test durability and migration paths explicitly."
+      "For production, test durability and migration paths explicitly.",
+      "A distributed architecture and a managed cloud service also exist; evaluate them separately from single-node behavior."
     ],
     "costProfile": {
       "indexing": "low",
@@ -241,10 +327,22 @@
       {
         "title": "Chroma Documentation",
         "url": "https://docs.trychroma.com/"
+      },
+      {
+        "title": "Chroma Architecture",
+        "url": "https://docs.trychroma.com/docs/overview/architecture"
+      },
+      {
+        "title": "Chroma Search API Overview",
+        "url": "https://docs.trychroma.com/cloud/search-api/overview"
+      },
+      {
+        "title": "Chroma Documentation: Distributed Architecture",
+        "url": "https://docs.trychroma.com/reference/architecture/distributed.md"
       }
     ],
     "confidence": "medium",
-    "lastReviewed": "2026-07-08"
+    "lastReviewed": "2026-12-04"
   },
   {
     "id": "elasticsearch-opensearch",
@@ -258,9 +356,16 @@
     ],
     "metadataFiltering": "yes",
     "hybridSearch": "yes",
-    "quantization": "partial",
+    "quantization": "yes",
     "hnsw": "yes",
-    "gpuSupport": "no",
+    "gpuSupport": "partial",
+    "multiVector": "partial",
+    "filteredSearch": "pre-filter",
+    "license": "mixed",
+    "licenseNotes": "Elasticsearch: AGPLv3, SSPLv1, or Elastic License 2.0. OpenSearch: Apache-2.0.",
+    "editionNotes": [
+      "In Elasticsearch, reciprocal rank fusion and the rank_vectors field for late-interaction reranking require the Enterprise subscription tier."
+    ],
     "bestFor": [
       "hybrid search",
       "metadata-heavy retrieval",
@@ -269,7 +374,9 @@
     ],
     "cautions": [
       "vector behavior and limits vary by version and distribution",
-      "cluster tuning is still search engineering work"
+      "cluster tuning is still search engineering work",
+      "GPU acceleration covers vector index builds only, and its availability depends on version, distribution, and licence",
+      "late-interaction support in both engines rescores first-stage candidates and is not a first-stage multi-vector index"
     ],
     "operationsNotes": [
       "Good when BM25, filtering, faceting, and vectors should live in one search stack.",
@@ -285,10 +392,34 @@
       {
         "title": "Elasticsearch Vector Search Documentation",
         "url": "https://www.elastic.co/guide/en/elasticsearch/reference/current/knn-search.html"
+      },
+      {
+        "title": "Elasticsearch dense_vector Field Type",
+        "url": "https://www.elastic.co/docs/reference/elasticsearch/mapping-reference/dense-vector"
+      },
+      {
+        "title": "OpenSearch Vector Quantization",
+        "url": "https://docs.opensearch.org/latest/vector-search/optimizing-storage/knn-vector-quantization/"
+      },
+      {
+        "title": "OpenSearch Remote Index Build",
+        "url": "https://docs.opensearch.org/latest/vector-search/remote-index-build/"
+      },
+      {
+        "title": "Elasticsearch Reference: Rank Vectors Field Type",
+        "url": "https://www.elastic.co/docs/reference/elasticsearch/mapping-reference/rank-vectors"
+      },
+      {
+        "title": "Elastic Subscriptions",
+        "url": "https://www.elastic.co/subscriptions"
+      },
+      {
+        "title": "OpenSearch Documentation: Reranking by Field Using Late Interaction",
+        "url": "https://docs.opensearch.org/latest/search-plugins/search-relevance/rerank-by-field-late-interaction/"
       }
     ],
     "confidence": "high",
-    "lastReviewed": "2026-07-08"
+    "lastReviewed": "2026-12-04"
   },
   {
     "id": "weaviate",
@@ -305,6 +436,16 @@
     "quantization": "yes",
     "hnsw": "yes",
     "gpuSupport": "partial",
+    "multiVector": "yes",
+    "builtInInference": "yes",
+    "filteredSearch": "pre-filter",
+    "storageTier": "configurable",
+    "license": "open-source",
+    "licenseNotes": "BSD-3-Clause, except one directory of enterprise features under a separate Weaviate licence.",
+    "editionNotes": [
+      "The hosted embedding service is available only in Weaviate Cloud.",
+      "Features in the enterprise-licensed part of the repository are enabled by a licence key."
+    ],
     "bestFor": [
       "hybrid RAG",
       "schema-aware object search",
@@ -329,6 +470,18 @@
       {
         "title": "Weaviate Documentation",
         "url": "https://weaviate.io/developers/weaviate"
+      },
+      {
+        "title": "Weaviate Documentation: Multi-Vector Embeddings",
+        "url": "https://docs.weaviate.io/weaviate/tutorials/multi-vector-embeddings"
+      },
+      {
+        "title": "Weaviate Documentation: Filtering",
+        "url": "https://docs.weaviate.io/weaviate/concepts/filtering"
+      },
+      {
+        "title": "Weaviate Documentation: Vector Index",
+        "url": "https://docs.weaviate.io/weaviate/concepts/vector-index"
       }
     ],
     "confidence": "high",
@@ -346,6 +499,10 @@
     "quantization": "unknown",
     "hnsw": "unknown",
     "gpuSupport": "no",
+    "builtInInference": "yes",
+    "filteredSearch": "pre-filter",
+    "storageTier": "object-storage",
+    "license": "proprietary",
     "bestFor": [
       "managed vector retrieval",
       "teams that do not want to operate a search cluster",
@@ -373,6 +530,14 @@
       {
         "title": "Pinecone vector query API reference",
         "url": "https://docs.pinecone.io/reference/api/2026-04/data-plane/query"
+      },
+      {
+        "title": "Pinecone Documentation: Serverless Architecture",
+        "url": "https://docs.pinecone.io/reference/architecture/serverless-architecture"
+      },
+      {
+        "title": "Pinecone Documentation: Indexing Overview",
+        "url": "https://docs.pinecone.io/guides/index-data/indexing-overview"
       }
     ],
     "confidence": "high",
@@ -393,6 +558,13 @@
     "quantization": "yes",
     "hnsw": "yes",
     "gpuSupport": "no",
+    "filteredSearch": "configurable",
+    "storageTier": "memory",
+    "license": "mixed",
+    "licenseNotes": "Redis 8 and later: RSALv2, SSPLv1, or AGPLv3.",
+    "editionNotes": [
+      "Disk-based search and vector indexes exist only on Flex databases in Redis Software and Redis Cloud, in preview; Redis Open Source keeps indexes in memory."
+    ],
     "bestFor": [
       "low-latency retrieval",
       "applications already using Redis",
@@ -417,6 +589,10 @@
       {
         "title": "Redis vector search concepts",
         "url": "https://redis.io/docs/latest/develop/ai/search-and-query/vectors/"
+      },
+      {
+        "title": "Redis Documentation: Flex Databases",
+        "url": "https://redis.io/docs/latest/operate/rs/flex/"
       }
     ],
     "confidence": "high",
@@ -425,22 +601,33 @@
   {
     "id": "mongodb-atlas",
     "name": "MongoDB Atlas Vector Search",
-    "summary": "Managed MongoDB search capability that keeps vector, full-text, metadata, and operational document data in one platform.",
+    "summary": "MongoDB search capability, available on Atlas and on self-managed deployments, that keeps vector, full-text, metadata, and operational document data in one platform.",
     "deployment": [
+      "local",
+      "server",
       "managed"
     ],
     "metadataFiltering": "yes",
     "hybridSearch": "yes",
     "quantization": "yes",
-    "hnsw": "unknown",
+    "hnsw": "yes",
     "gpuSupport": "no",
+    "builtInInference": "yes",
+    "filteredSearch": "pre-filter",
+    "storageTier": "memory",
+    "license": "source-available",
+    "licenseNotes": "MongoDB Server: SSPLv1. Atlas is a proprietary managed service.",
+    "editionNotes": [
+      "Self-managed Community and Enterprise deployments need MongoDB Server 8.3 or later for search and vector search.",
+      "Automated embedding is generally available on Atlas and in preview on self-managed deployments."
+    ],
     "bestFor": [
       "applications already using MongoDB Atlas",
       "metadata-rich operational data",
       "hybrid full-text and vector retrieval"
     ],
     "cautions": [
-      "vector search availability and behavior depend on the Atlas deployment and version",
+      "self-managed deployments run search through a separate mongot process; check the minimum server version and licence terms before choosing them over Atlas",
       "test filter selectivity and search-node sizing with production-like data"
     ],
     "operationsNotes": [
@@ -461,10 +648,22 @@
       {
         "title": "MongoDB Search and Vector Search changelog",
         "url": "https://www.mongodb.com/docs/atlas/search-changelog/"
+      },
+      {
+        "title": "MongoDB Search and Vector Search for Community Edition: General Availability",
+        "url": "https://www.mongodb.com/products/updates/now-ga-mongodb-search-and-vector-search-for-community-edition/"
+      },
+      {
+        "title": "MongoDB Vector Search: Automated Embedding",
+        "url": "https://www.mongodb.com/docs/vector-search/crud-embeddings/automated-embedding/"
+      },
+      {
+        "title": "MongoDB Atlas Vector Search: Deployment Options",
+        "url": "https://www.mongodb.com/docs/atlas/atlas-vector-search/deployment-options/"
       }
     ],
     "confidence": "high",
-    "lastReviewed": "2026-07-09"
+    "lastReviewed": "2026-12-04"
   },
   {
     "id": "azure-ai-search",
@@ -478,6 +677,10 @@
     "quantization": "yes",
     "hnsw": "yes",
     "gpuSupport": "no",
+    "builtInInference": "yes",
+    "filteredSearch": "configurable",
+    "storageTier": "service-managed",
+    "license": "proprietary",
     "bestFor": [
       "Azure-native applications",
       "hybrid keyword and vector retrieval",
@@ -510,6 +713,10 @@
       {
         "title": "Azure AI Search vector quantization",
         "url": "https://learn.microsoft.com/en-us/azure/search/vector-search-how-to-quantization"
+      },
+      {
+        "title": "Azure AI Search: Integrated Vectorization",
+        "url": "https://learn.microsoft.com/en-us/azure/search/vector-search-integrated-vectorization"
       }
     ],
     "confidence": "high",
@@ -530,6 +737,11 @@
     "quantization": "yes",
     "hnsw": "yes",
     "gpuSupport": "partial",
+    "multiVector": "yes",
+    "builtInInference": "yes",
+    "filteredSearch": "configurable",
+    "license": "open-source",
+    "licenseNotes": "Apache-2.0",
     "bestFor": [
       "large-scale hybrid retrieval",
       "multi-stage ranking",
@@ -558,6 +770,14 @@
       {
         "title": "Vespa hybrid text search tutorial",
         "url": "https://docs.vespa.ai/en/learn/tutorials/hybrid-search.html"
+      },
+      {
+        "title": "Vespa Documentation: Embedding",
+        "url": "https://docs.vespa.ai/en/embedding.html"
+      },
+      {
+        "title": "Vespa Documentation: Nearest Neighbor Search Guide",
+        "url": "https://docs.vespa.ai/en/querying/nearest-neighbor-search-guide.html"
       }
     ],
     "confidence": "high",
@@ -575,6 +795,10 @@
     "quantization": "yes",
     "hnsw": "no",
     "gpuSupport": "no",
+    "builtInInference": "yes",
+    "filteredSearch": "in-index",
+    "storageTier": "object-storage",
+    "license": "proprietary",
     "bestFor": [
       "large multi-tenant retrieval",
       "object-storage-native search",
@@ -587,7 +811,8 @@
     ],
     "operationsNotes": [
       "Model tenant and permission boundaries with namespaces where appropriate, then validate remaining filter selectivity.",
-      "Measure warm and cold query behavior separately before setting interactive latency expectations."
+      "Measure warm and cold query behavior separately before setting interactive latency expectations.",
+      "The service can embed text on write and query and offers managed reranking; supplying your own vectors remains possible."
     ],
     "costProfile": {
       "indexing": "medium",
@@ -603,10 +828,18 @@
       {
         "title": "turbopuffer query documentation",
         "url": "https://turbopuffer.com/docs/query"
+      },
+      {
+        "title": "turbopuffer Documentation: Embedding",
+        "url": "https://turbopuffer.com/docs/embedding"
+      },
+      {
+        "title": "turbopuffer Documentation: Architecture",
+        "url": "https://turbopuffer.com/docs/architecture"
       }
     ],
     "confidence": "high",
-    "lastReviewed": "2026-07-09"
+    "lastReviewed": "2026-12-04"
   },
   {
     "id": "sqlite-vec",
@@ -621,6 +854,8 @@
     "quantization": "yes",
     "hnsw": "no",
     "gpuSupport": "no",
+    "license": "open-source",
+    "licenseNotes": "MIT or Apache-2.0",
     "bestFor": [
       "embedded applications",
       "local-first prototypes",
@@ -630,10 +865,10 @@
     "cautions": [
       "the project is pre-v1 and may make breaking changes",
       "vector search is currently oriented toward brute-force retrieval rather than ANN indexes",
-      "filtering and hybrid patterns require composition with surrounding SQLite tables or extensions"
+      "metadata columns can filter KNN queries but support only a few column types and comparison operators, with at most 16 columns; hybrid patterns still require composition with SQLite full-text search"
     ],
     "operationsNotes": [
-      "Keep source metadata in regular SQLite tables and benchmark joins around the vector lookup.",
+      "Use metadata or partition-key columns for filters applied during the vector lookup; keep richer source metadata in regular SQLite tables and benchmark the joins.",
       "Use integer or binary vector representations only after measuring retrieval-quality loss for the embedding model."
     ],
     "costProfile": {
@@ -650,10 +885,14 @@
       {
         "title": "sqlite-vec API reference",
         "url": "https://alexgarcia.xyz/sqlite-vec/api-reference.html"
+      },
+      {
+        "title": "sqlite-vec vec0 Virtual Tables: Metadata Columns",
+        "url": "https://alexgarcia.xyz/sqlite-vec/features/vec0.html"
       }
     ],
     "confidence": "medium",
-    "lastReviewed": "2026-07-09"
+    "lastReviewed": "2026-12-04"
   },
   {
     "id": "typesense",
@@ -667,9 +906,13 @@
     ],
     "metadataFiltering": "yes",
     "hybridSearch": "yes",
-    "quantization": "unknown",
+    "quantization": "no",
     "hnsw": "yes",
     "gpuSupport": "partial",
+    "builtInInference": "yes",
+    "storageTier": "memory",
+    "license": "open-source",
+    "licenseNotes": "GPL-3.0",
     "bestFor": [
       "search-first application experiences",
       "hybrid keyword and semantic retrieval",
@@ -693,11 +936,19 @@
     "citations": [
       {
         "title": "Typesense vector search documentation",
-        "url": "https://typesense.org/docs/29.0/api/vector-search.html"
+        "url": "https://typesense.org/docs/30.2/api/vector-search.html"
+      },
+      {
+        "title": "Typesense Guide: Semantic Search",
+        "url": "https://typesense.org/docs/guide/semantic-search.html"
+      },
+      {
+        "title": "Typesense Guide: System Requirements",
+        "url": "https://typesense.org/docs/guide/system-requirements.html"
       }
     ],
     "confidence": "high",
-    "lastReviewed": "2026-07-09"
+    "lastReviewed": "2026-12-04"
   },
   {
     "id": "singlestore",
@@ -713,6 +964,7 @@
     "quantization": "yes",
     "hnsw": "yes",
     "gpuSupport": "no",
+    "license": "proprietary",
     "bestFor": [
       "operational and analytical data with vectors",
       "SQL-centric teams",
@@ -761,6 +1013,12 @@
     "quantization": "yes",
     "hnsw": "yes",
     "gpuSupport": "no",
+    "builtInInference": "partial",
+    "license": "open-source",
+    "licenseNotes": "Apache-2.0",
+    "editionNotes": [
+      "The built-in embedding function is in beta, calls an external provider, and is not available in ClickHouse Cloud."
+    ],
     "bestFor": [
       "analytics-adjacent RAG",
       "logs and event data",
@@ -793,9 +1051,511 @@
       {
         "title": "ClickHouse full-text search general availability",
         "url": "https://clickhouse.com/blog/full-text-search-ga-release"
+      },
+      {
+        "title": "ClickHouse Documentation: AI Functions",
+        "url": "https://clickhouse.com/docs/sql-reference/functions/ai-functions"
       }
     ],
     "confidence": "high",
     "lastReviewed": "2026-07-09"
+  },
+  {
+    "id": "amazon-s3-vectors",
+    "name": "Amazon S3 Vectors",
+    "summary": "Vector storage built into object storage, with similarity, full-text, and hybrid queries, aimed at very large indexes where low storage cost matters more than the lowest latency.",
+    "deployment": [
+      "managed"
+    ],
+    "metadataFiltering": "yes",
+    "hybridSearch": "yes",
+    "quantization": "unknown",
+    "hnsw": "unknown",
+    "gpuSupport": "no",
+    "builtInInference": "no",
+    "storageTier": "object-storage",
+    "license": "proprietary",
+    "bestFor": [
+      "very large or rarely queried vector sets",
+      "cost-sensitive archives on AWS",
+      "a storage tier behind a faster search service"
+    ],
+    "cautions": [
+      "query latency is higher than memory-resident indexes",
+      "service limits apply to index size, metadata, and results per query; check current values",
+      "index internals such as algorithm and quantization are not exposed"
+    ],
+    "operationsNotes": [
+      "Pair with a low-latency store when only part of the data needs fast queries.",
+      "Plan metadata keys up front, because filterable metadata is size-limited."
+    ],
+    "costProfile": {
+      "indexing": "low",
+      "query": "medium",
+      "infra": "low",
+      "notes": "Usage-priced object storage keeps storage cost low; query latency and per-query cost are higher than for memory-resident indexes."
+    },
+    "citations": [
+      {
+        "title": "Amazon S3 Vectors User Guide",
+        "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/s3-vectors.html"
+      },
+      {
+        "title": "Amazon S3 Vectors Limitations and Restrictions",
+        "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/s3-vectors-limitations.html"
+      },
+      {
+        "title": "Amazon S3 Vectors: Getting Started",
+        "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/s3-vectors-getting-started.html"
+      }
+    ],
+    "confidence": "medium",
+    "lastReviewed": "2026-12-04"
+  },
+  {
+    "id": "amazon-bedrock-knowledge-bases",
+    "name": "Amazon Bedrock Knowledge Bases",
+    "summary": "Managed retrieval layer that handles ingestion, chunking, embedding, and retrieval over a vector store you choose, rather than a vector database itself.",
+    "deployment": [
+      "managed"
+    ],
+    "metadataFiltering": "yes",
+    "hybridSearch": "partial",
+    "quantization": "unknown",
+    "hnsw": "unknown",
+    "gpuSupport": "no",
+    "builtInInference": "yes",
+    "storageTier": "service-managed",
+    "license": "proprietary",
+    "bestFor": [
+      "teams on AWS that want a managed RAG pipeline",
+      "fast starts without building ingestion",
+      "retrieval over several AWS-hosted stores behind one API"
+    ],
+    "cautions": [
+      "capabilities such as hybrid search depend on the underlying vector store",
+      "less control over parsing, chunking, and ranking than a self-built pipeline",
+      "feature availability differs by region and store"
+    ],
+    "operationsNotes": [
+      "Choose the underlying store deliberately; it sets cost, hybrid support, and limits.",
+      "Evaluate retrieval quality on your own queries before relying on default chunking."
+    ],
+    "costProfile": {
+      "indexing": "medium",
+      "query": "medium",
+      "infra": "medium",
+      "notes": "Costs combine the managed service, embedding and model calls, and the underlying vector store."
+    },
+    "citations": [
+      {
+        "title": "Amazon Bedrock Knowledge Bases User Guide",
+        "url": "https://docs.aws.amazon.com/bedrock/latest/userguide/knowledge-base.html"
+      }
+    ],
+    "confidence": "medium",
+    "lastReviewed": "2026-12-04"
+  },
+  {
+    "id": "vertex-ai-vector-search",
+    "name": "Google Vertex AI Vector Search (Agent Retrieval)",
+    "summary": "Google Cloud's managed vector search service, with collections, built-in embedding generation, filtering, and hybrid search.",
+    "deployment": [
+      "managed"
+    ],
+    "metadataFiltering": "yes",
+    "hybridSearch": "yes",
+    "quantization": "unknown",
+    "hnsw": "no",
+    "gpuSupport": "no",
+    "builtInInference": "yes",
+    "storageTier": "service-managed",
+    "license": "proprietary",
+    "bestFor": [
+      "teams on Google Cloud",
+      "large managed indexes",
+      "pipelines that want embeddings generated by the service"
+    ],
+    "cautions": [
+      "product naming and APIs have changed between versions; confirm which version documentation refers to",
+      "managed-only, with cloud lock-in",
+      "index internals are not user-tunable in the way HNSW parameters are"
+    ],
+    "operationsNotes": [
+      "Check quotas, regions, and update latency for streaming changes.",
+      "Benchmark filtered queries with production-like selectivity."
+    ],
+    "costProfile": {
+      "indexing": "medium",
+      "query": "medium",
+      "infra": "medium",
+      "notes": "Managed capacity and query pricing; embedding generation is billed separately when the service produces vectors."
+    },
+    "citations": [
+      {
+        "title": "Vertex AI Agent Retrieval (formerly Vector Search 2.0) Overview",
+        "url": "https://docs.cloud.google.com/vertex-ai/docs/vector-search-2/overview"
+      }
+    ],
+    "confidence": "medium",
+    "lastReviewed": "2026-12-04"
+  },
+  {
+    "id": "databricks-ai-search",
+    "name": "Databricks AI Search (Vector Search)",
+    "summary": "Managed vector search inside the Databricks lakehouse that keeps indexes in sync with governed tables and supports hybrid search, filters, and reranking.",
+    "deployment": [
+      "managed"
+    ],
+    "metadataFiltering": "yes",
+    "hybridSearch": "yes",
+    "quantization": "unknown",
+    "hnsw": "yes",
+    "gpuSupport": "no",
+    "builtInInference": "yes",
+    "storageTier": "service-managed",
+    "license": "proprietary",
+    "bestFor": [
+      "teams whose source data already lives in the lakehouse",
+      "governed, table-synced indexes",
+      "large indexes on storage-optimized endpoints"
+    ],
+    "cautions": [
+      "tied to the Databricks platform and its governance model",
+      "endpoint types trade latency against scale and cost",
+      "sync latency depends on the pipeline mode"
+    ],
+    "operationsNotes": [
+      "Choose between standard and storage-optimized endpoints by latency and scale needs.",
+      "Use table-level governance for access control instead of duplicating permissions."
+    ],
+    "costProfile": {
+      "indexing": "medium",
+      "query": "medium",
+      "infra": "medium",
+      "notes": "Endpoint capacity and sync pipelines are billed on the platform; storage-optimized endpoints lower cost for large indexes."
+    },
+    "citations": [
+      {
+        "title": "Databricks AI Search Documentation",
+        "url": "https://docs.databricks.com/aws/en/generative-ai/vector-search"
+      }
+    ],
+    "confidence": "medium",
+    "lastReviewed": "2026-12-04"
+  },
+  {
+    "id": "snowflake-cortex-search",
+    "name": "Snowflake Cortex Search",
+    "summary": "Managed search service inside Snowflake that combines vector and keyword retrieval with reranking over data already in Snowflake tables.",
+    "deployment": [
+      "managed"
+    ],
+    "metadataFiltering": "yes",
+    "hybridSearch": "yes",
+    "quantization": "unknown",
+    "hnsw": "unknown",
+    "gpuSupport": "no",
+    "builtInInference": "yes",
+    "storageTier": "service-managed",
+    "license": "proprietary",
+    "bestFor": [
+      "teams whose source data already lives in Snowflake",
+      "hybrid retrieval without operating a search stack",
+      "retrieval governed by existing warehouse access controls"
+    ],
+    "cautions": [
+      "tied to the Snowflake platform",
+      "little control over index internals and ranking",
+      "refresh lag follows the service's target lag setting"
+    ],
+    "operationsNotes": [
+      "Define filterable attribute columns when the service is created.",
+      "Set target lag to match freshness needs and cost."
+    ],
+    "costProfile": {
+      "indexing": "medium",
+      "query": "medium",
+      "infra": "medium",
+      "notes": "Billed as warehouse and serving compute plus embedding usage."
+    },
+    "citations": [
+      {
+        "title": "Snowflake Cortex Search Overview",
+        "url": "https://docs.snowflake.com/en/user-guide/snowflake-cortex/cortex-search/cortex-search-overview"
+      }
+    ],
+    "confidence": "medium",
+    "lastReviewed": "2026-12-04"
+  },
+  {
+    "id": "neo4j",
+    "name": "Neo4j Vector Index",
+    "summary": "Graph database with HNSW vector indexes, so vector search and graph traversal run in one store; the usual choice when retrieval follows entity relationships.",
+    "deployment": [
+      "local",
+      "server",
+      "managed",
+      "distributed"
+    ],
+    "metadataFiltering": "yes",
+    "hybridSearch": "partial",
+    "quantization": "yes",
+    "hnsw": "yes",
+    "gpuSupport": "no",
+    "builtInInference": "partial",
+    "storageTier": "disk",
+    "license": "mixed",
+    "licenseNotes": "Community Edition: GPLv3. Enterprise Edition: commercial.",
+    "editionNotes": [
+      "Clustering and role-based access control are Enterprise Edition features; Community Edition has limited user management."
+    ],
+    "bestFor": [
+      "graph-based retrieval and GraphRAG",
+      "combining similarity search with relationship traversal",
+      "knowledge graphs that also need semantic lookup"
+    ],
+    "cautions": [
+      "not a general-purpose high-throughput vector store",
+      "hybrid search is assembled by combining vector and full-text index results",
+      "filtering behavior and quantization defaults differ by version"
+    ],
+    "operationsNotes": [
+      "Model entities and relationships first; add vector indexes to the node or relationship properties that queries search.",
+      "Plan memory for vector indexes alongside the graph page cache."
+    ],
+    "costProfile": {
+      "indexing": "medium",
+      "query": "medium",
+      "infra": "medium",
+      "notes": "Costs follow graph database sizing; vector indexes add memory and build time."
+    },
+    "citations": [
+      {
+        "title": "Neo4j Cypher Manual: Vector Indexes",
+        "url": "https://neo4j.com/docs/cypher-manual/current/indexes/semantic-indexes/vector-indexes/"
+      },
+      {
+        "title": "Neo4j Operations Manual: Vector Index Memory Configuration",
+        "url": "https://neo4j.com/docs/operations-manual/current/performance/vector-index-memory-configuration/"
+      },
+      {
+        "title": "Neo4j GenAI Plugin: Embeddings",
+        "url": "https://neo4j.com/docs/genai/plugin/current/embeddings/"
+      }
+    ],
+    "confidence": "high",
+    "lastReviewed": "2026-12-04"
+  },
+  {
+    "id": "oracle-ai-vector-search",
+    "name": "Oracle AI Vector Search",
+    "summary": "Vector data type, vector indexes, and hybrid vector indexes built into Oracle Database, so embeddings sit beside relational data and SQL.",
+    "deployment": [
+      "local",
+      "server",
+      "managed"
+    ],
+    "metadataFiltering": "yes",
+    "hybridSearch": "yes",
+    "quantization": "unknown",
+    "hnsw": "yes",
+    "gpuSupport": "no",
+    "builtInInference": "yes",
+    "storageTier": "configurable",
+    "license": "proprietary",
+    "bestFor": [
+      "organizations already running Oracle Database",
+      "retrieval that must join with relational business data",
+      "workloads governed by existing database security"
+    ],
+    "cautions": [
+      "available only in recent database releases",
+      "licensing and edition rules apply",
+      "in-memory graph indexes need memory planning"
+    ],
+    "operationsNotes": [
+      "Choose between in-memory graph indexes and partition-based indexes by data size and memory.",
+      "Use database security features for row-level access rather than application filters."
+    ],
+    "costProfile": {
+      "indexing": "medium",
+      "query": "medium",
+      "infra": "high",
+      "notes": "Runs inside the database, so cost follows database licensing and sizing."
+    },
+    "citations": [
+      {
+        "title": "Oracle AI Vector Search User's Guide: Manage the Different Categories of Vector Indexes",
+        "url": "https://docs.oracle.com/en/database/oracle/oracle-database/26/vecse/manage-different-categories-vector-indexes.html"
+      },
+      {
+        "title": "Oracle AI Vector Search User's Guide: Understand Hybrid Vector Indexes",
+        "url": "https://docs.oracle.com/en/database/oracle/oracle-database/26/vecse/understand-hybrid-vector-indexes.html"
+      },
+      {
+        "title": "Oracle AI Vector Search User's Guide: Import Pretrained Models in ONNX Format",
+        "url": "https://docs.oracle.com/en/database/oracle/oracle-database/26/vecse/import-pretrained-models-onnx-format-vector-generation-database.html"
+      }
+    ],
+    "confidence": "medium",
+    "lastReviewed": "2026-12-04"
+  },
+  {
+    "id": "cloudflare-vectorize",
+    "name": "Cloudflare Vectorize",
+    "summary": "Managed vector database for applications running on Cloudflare's edge platform.",
+    "deployment": [
+      "managed"
+    ],
+    "metadataFiltering": "partial",
+    "hybridSearch": "no",
+    "quantization": "unknown",
+    "hnsw": "unknown",
+    "gpuSupport": "no",
+    "builtInInference": "no",
+    "storageTier": "service-managed",
+    "license": "proprietary",
+    "bestFor": [
+      "applications built on Cloudflare Workers",
+      "small to mid-sized indexes close to edge compute",
+      "simple semantic search features"
+    ],
+    "cautions": [
+      "limits on vectors per index, dimensions, and metadata indexes; check current values",
+      "no built-in hybrid search in the vector database itself",
+      "filtering needs metadata indexes created in advance and supports a limited operator set"
+    ],
+    "operationsNotes": [
+      "Create metadata indexes before inserting vectors that need filtering.",
+      "Use namespaces or separate indexes for tenants."
+    ],
+    "costProfile": {
+      "indexing": "low",
+      "query": "low",
+      "infra": "low",
+      "notes": "Usage-priced by stored and queried vector dimensions."
+    },
+    "citations": [
+      {
+        "title": "Cloudflare Vectorize Documentation",
+        "url": "https://developers.cloudflare.com/vectorize/"
+      },
+      {
+        "title": "Cloudflare Vectorize Limits",
+        "url": "https://developers.cloudflare.com/vectorize/platform/limits/"
+      },
+      {
+        "title": "Cloudflare Vectorize Metadata Filtering",
+        "url": "https://developers.cloudflare.com/vectorize/reference/metadata-filtering/"
+      },
+      {
+        "title": "Cloudflare Vectorize: Get Started with Embeddings",
+        "url": "https://developers.cloudflare.com/vectorize/get-started/embeddings/"
+      }
+    ],
+    "confidence": "medium",
+    "lastReviewed": "2026-12-04"
+  },
+  {
+    "id": "couchbase",
+    "name": "Couchbase Vector Search",
+    "summary": "Distributed document database with vector indexes, including a disk-based index built on inverted-file partitioning with scalar or product quantization for very large datasets.",
+    "deployment": [
+      "local",
+      "server",
+      "managed",
+      "distributed"
+    ],
+    "metadataFiltering": "yes",
+    "hybridSearch": "yes",
+    "quantization": "yes",
+    "hnsw": "no",
+    "gpuSupport": "no",
+    "builtInInference": "partial",
+    "license": "source-available",
+    "licenseNotes": "Source is published under several licences, including Business Source License 1.1; Enterprise and Community editions exist.",
+    "editionNotes": [
+      "Couchbase Server has no embedding models; the vectorization service belongs to the Capella AI offering.",
+      "Vector index replicas and partitioning are Enterprise Edition features."
+    ],
+    "bestFor": [
+      "applications already using Couchbase",
+      "very large vector sets that must not live in memory",
+      "combining vector search with document queries"
+    ],
+    "cautions": [
+      "several index types with different trade-offs; choose deliberately",
+      "quantization is part of the large-scale index, so validate recall",
+      "hybrid behavior depends on which service and index type is used"
+    ],
+    "operationsNotes": [
+      "Pick the index type by dataset size and whether queries also filter on scalar fields.",
+      "Tune the number of centroids and quantization settings against measured recall."
+    ],
+    "costProfile": {
+      "indexing": "medium",
+      "query": "medium",
+      "infra": "medium",
+      "notes": "Disk-based quantized indexes lower memory cost at scale; cluster sizing drives infrastructure cost."
+    },
+    "citations": [
+      {
+        "title": "Couchbase Hyperscale Vector Index Documentation",
+        "url": "https://docs.couchbase.com/server/current/vector-index/hyperscale-vector-index.html"
+      },
+      {
+        "title": "Couchbase Documentation: Vectors and Indexes Overview",
+        "url": "https://docs.couchbase.com/server/current/vector-index/vectors-and-indexes-overview.html"
+      }
+    ],
+    "confidence": "medium",
+    "lastReviewed": "2026-12-04"
+  },
+  {
+    "id": "mariadb-vector",
+    "name": "MariaDB Vector",
+    "summary": "Vector data type and HNSW-based vector index built into MariaDB, for teams that want vector search inside an existing MySQL-compatible database.",
+    "deployment": [
+      "local",
+      "server",
+      "managed"
+    ],
+    "metadataFiltering": "yes",
+    "hybridSearch": "partial",
+    "quantization": "partial",
+    "hnsw": "yes",
+    "gpuSupport": "no",
+    "storageTier": "disk",
+    "license": "open-source",
+    "licenseNotes": "GPL-2.0",
+    "bestFor": [
+      "applications already on MariaDB",
+      "moderate-scale retrieval beside relational data",
+      "teams that prefer SQL operations over a separate vector store"
+    ],
+    "cautions": [
+      "newer than dedicated vector databases, with fewer tuning options",
+      "hybrid search is built in SQL by fusing full-text and vector results",
+      "index values are stored at reduced precision"
+    ],
+    "operationsNotes": [
+      "Combine full-text and vector results with reciprocal rank fusion in SQL when exact terms matter.",
+      "Benchmark filtered queries, since filters are ordinary SQL predicates."
+    ],
+    "costProfile": {
+      "indexing": "low",
+      "query": "medium",
+      "infra": "low",
+      "notes": "Runs inside the existing database with no separate service."
+    },
+    "citations": [
+      {
+        "title": "MariaDB Vector Overview",
+        "url": "https://mariadb.com/docs/server/reference/sql-structure/vectors/vector-overview"
+      }
+    ],
+    "confidence": "medium",
+    "lastReviewed": "2026-12-04"
   }
 ]

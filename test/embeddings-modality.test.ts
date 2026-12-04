@@ -38,5 +38,6 @@ test("image modality still requires multimodal families", () => {
   const result = recommendEmbeddingConfiguration({ modalities: ["text", "image"] }, loadKnowledgeBase());
   const eligible = result.recommendations.filter(({ eligible }) => eligible);
   assert.ok(eligible.length > 0);
-  assert.ok(eligible.every(({ id }) => id === "multimodal-embedding" || id === "image-only"));
+  const multimodalFamilies = ["multimodal-embedding", "image-only", "unified-multimodal-embedding", "visual-document-embedding"];
+  assert.ok(eligible.every(({ id }) => multimodalFamilies.includes(id)));
 });

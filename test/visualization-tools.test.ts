@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { inflateRawSync } from "node:zlib";
-import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
+import type { CallToolResult } from "@modelcontextprotocol/server";
 import { registerTools } from "../src/tools/register.js";
 import {
   VisualizeRagImplementationInputSchema,
@@ -49,7 +49,7 @@ test("compact output uses bounded defaults and reports every omission or truncat
   assert.ok(output.omissions.optionalDetail.includes("Structural comparisons omitted; set includeComparisons=true to include them."));
   assert.equal(output.visualizationSchemaVersion, "0.1");
   assert.equal(output.applicationVersion, "0.6.0");
-  assert.equal(output.knowledgeVersion, "2026.07.15-structural-units-1");
+  assert.equal(output.knowledgeVersion, "2026.12.04-corpus-review-1");
   assert.equal(output.detailLevel, "compact");
   assert.ok(output.guidance.alternatives.length <= 2);
   assert.deepEqual(output.guidance.walkthroughs.map(({ scenario }) => scenario), ["normal-query"]);
