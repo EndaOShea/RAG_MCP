@@ -394,6 +394,8 @@ npm run validate:data
 npm test
 ```
 
+Recommendations are also checked by human review. [`docs/scenario-review.md`](docs/scenario-review.md) shows the design the planner recommends for a set of realistic workloads; a reviewer records `approved` or `disputed` for each in `test/fixtures/scenario-reviews.json`, with their name, the date, and the outcome line they saw. Run `npm run generate:scenario-review` after changing a scenario, a verdict, or the planner. The tests fail when the document is out of date or when an approved outcome changes.
+
 GitHub Actions runs the same three checks on every pull request and push to `main`. The linter is Biome, configured in `biome.json`; it checks code problems only and does not enforce formatting.
 
 Build:

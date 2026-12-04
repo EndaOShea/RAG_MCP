@@ -14,6 +14,7 @@
     "report:stale": "npm run build && node dist/src/core/report-stale.js",
     "report:links": "npm run build && node dist/src/core/report-links.js",
     "generate:visual-fixtures": "tsx scripts/generate-visual-guidance-fixtures.ts",
+    "generate:scenario-review": "tsx scripts/generate-scenario-review.ts",
     "docker:build": "docker build -t rag-decision-mcp:local ."
   },
   "dependencies": {

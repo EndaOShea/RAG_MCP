@@ -482,3 +482,38 @@ test("a page-image design selects page chunks, a page-image embedding family, an
   assert.ok(stores.excluded.some(({ exclusionReasons }) => exclusionReasons.includes("Required multi-vector support is not established in the curated data.")));
   assert.ok(selections.derivedInputs.some(({ selector, field, value }) => selector === "vectorStore" && field === "multiVector" && value === "required"));
 });
+
+test("specialised foundations are excluded when the declared content gives them nothing to retrieve", () => {
+  const textOnly: WorkloadSpecificationInput = {
+    corpus: { documentCount: context(2000000), formats: required(["html_markdown"]) }, ...open
+  };
+  assert.match(evaluationFor(textOnly, "sql-structured-rag").exclusionReasons.join(" "), /queries structured records/);
+  assert.match(evaluationFor(textOnly, "multimodal-rag").exclusionReasons.join(" "), /is text only/);
+  // The general-purpose foundation serves a corpus of this size and is recommended for it.
+  assert.equal(evaluationFor(textOnly, "hybrid-rag").eligible, true);
+  assert.ok(composeArchitecture(textOnly, kb).selectedComponentIds.includes("hybrid-rag"));
+
+  // PDFs may carry figures, so they keep the multimodal foundation open but not the structured one.
+  const pdfs: WorkloadSpecificationInput = { corpus: { documentCount: context(5000), formats: required(["pdf"]) }, ...open };
+  assert.equal(evaluationFor(pdfs, "multimodal-rag").eligible, true);
+  assert.equal(evaluationFor(pdfs, "sql-structured-rag").eligible, false);
+});
+
+test("specialised foundations stay eligible when content is undeclared or evidence supports them", () => {
+  const undeclared: WorkloadSpecificationInput = { corpus: { documentCount: context(5000) }, ...open };
+  assert.equal(evaluationFor(undeclared, "sql-structured-rag").eligible, true);
+  assert.equal(evaluationFor(undeclared, "multimodal-rag").eligible, true);
+
+  const tables: WorkloadSpecificationInput = {
+    corpus: { documentCount: context(5000), formats: required(["html_markdown"]), queryTypes: context(["aggregation"]) }, ...open
+  };
+  assert.equal(evaluationFor(tables, "sql-structured-rag").eligible, true);
+
+  const spreadsheets: WorkloadSpecificationInput = { corpus: { documentCount: context(5000), formats: required(["csv"]) }, ...open };
+  assert.equal(evaluationFor(spreadsheets, "sql-structured-rag").eligible, true);
+
+  const images: WorkloadSpecificationInput = {
+    corpus: { documentCount: context(5000), formats: required(["html_markdown"]), modalities: context(["text", "image"]) }, ...open
+  };
+  assert.equal(evaluationFor(images, "multimodal-rag").eligible, true);
+});
