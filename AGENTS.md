@@ -32,7 +32,7 @@ Generated output goes to `dist/` and should not be edited directly.
 - `npm run lint`: run Biome's linter over `src`, `schemas`, `test`, and `scripts` (rules in `biome.json`; formatting is not enforced). Warnings fail the run.
 - `npm run report:stale`: report entries whose `lastReviewed` date is too old.
 - `npm run report:links`: perform the separate, network-dependent citation link-health check.
-- `npm run report:vendor-review`: print the checklist of vector-database entries not reviewed in the last 90 days.
+- `npm run report:vendor-review`: print the checklist of vector-database entries not reviewed in the last 90 days. `.github/workflows/vendor-review.yml` runs it monthly and opens or refreshes the "Vendor review due" issue.
 - `npm start`: run the compiled server from `dist/src/server.js`.
 - `npm run docker:build`: build the local Docker image.
 

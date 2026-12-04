@@ -1,0 +1,63 @@
+name: Vendor review
+
+# Once a month, list the vector-database entries that have gone more than 90 days without a
+# review and open (or refresh) one issue holding the checklist. The job only reports: it makes
+# no changes to the data, and a person does the review.
+
+on:
+  schedule:
+    - cron: "0 8 1 * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: vendor-review
+  cancel-in-progress: false
+
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - name: Build the checklist
+        id: checklist
+        run: |
+          set +e
+          node dist/src/core/report-vendor-review.js > vendor-review.md
+          status=$?
+          set -e
+          if [ "$status" -eq 0 ]; then
+            echo "due=false" >> "$GITHUB_OUTPUT"
+            cat vendor-review.md
+          elif grep -q '^# Vendor review checklist' vendor-review.md; then
+            echo "due=true" >> "$GITHUB_OUTPUT"
+            grep -m 1 'vector-database entries were last reviewed' vendor-review.md
+          else
+            echo "The vendor review report failed (exit $status)." >&2
+            exit "$status"
+          fi
+      - name: Open or refresh the review issue
+        if: steps.checklist.outputs.due == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          ISSUE_TITLE: Vendor review due
+        run: |
+          existing=$(gh issue list --state open --search "in:title \"$ISSUE_TITLE\"" --json number,title \
+            --jq "[.[] | select(.title == \"$ISSUE_TITLE\")][0].number // empty")
+          if [ -n "$existing" ]; then
+            gh issue edit "$existing" --body-file vendor-review.md
+            echo "Refreshed issue #$existing."
+          else
+            gh issue create --title "$ISSUE_TITLE" --body-file vendor-review.md
+          fi
