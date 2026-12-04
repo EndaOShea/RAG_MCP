@@ -27,7 +27,7 @@ const sectionKeys = [
 test("loads and validates the curated knowledge base", () => {
   const kb = loadKnowledgeBase();
 
-  assert.equal(kb.version, "2026.12.04-catalog-additions-2");
+  assert.equal(kb.version, "2026.12.04-catalog-additions-3");
   assert.ok(kb.ragPatterns.length >= 6);
   assert.ok(kb.ragPatterns.some((item) => item.id === "permissioned-rag"));
   assert.ok(kb.ragPatterns.some((item) => item.id === "freshness-aware-rag"));

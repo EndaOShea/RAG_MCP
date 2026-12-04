@@ -67,3 +67,17 @@ test("search exposes task-intent capability profiles and unsuitable families", (
   const results = searchKnowledge(loadKnowledgeBase(), "opposing stance", "taskIntentProfiles", 10);
   assert.ok(results.some(({ id }) => id === "counterargument-retrieval"));
 });
+
+test("search ranks the entry a query names above entries that only mention its words", () => {
+  const kb = loadKnowledgeBase();
+  assert.equal(searchKnowledge(kb, "prompt injection", undefined, 5)[0].id, "prompt-injection-via-docs");
+  assert.equal(searchKnowledge(kb, "fine-tune embeddings", undefined, 5)[0].id, "retrieval-fine-tuning");
+  assert.ok(searchKnowledge(kb, "postgres vector extension", undefined, 5).some(({ id }) => id === "pgvector"));
+  // "late" must not match "latency".
+  assert.ok(!searchKnowledge(kb, "late interaction colbert", undefined, 5).some(({ id }) => id.startsWith("latency")));
+});
+
+test("search lists each entry once even when its ID appears in two sections", () => {
+  const ids = searchKnowledge(loadKnowledgeBase(), "full context cache", undefined, 20).map(({ id }) => id);
+  assert.equal(ids.length, new Set(ids).size);
+});

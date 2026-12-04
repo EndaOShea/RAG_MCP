@@ -4,6 +4,7 @@ import {
   buildIngestionPipelineGuide,
   compareVectorDatabases,
   selectDocumentProcessors,
+  unmatchedFormats,
 } from "../core/advisory.js";
 import { loadKnowledgeBase } from "../core/knowledge.js";
 import { searchKnowledge } from "../core/search.js";
@@ -101,7 +102,7 @@ export function registerTools(server: McpServer): void {
     "document_processing_guide",
     {
       title: "Document Processing Guide",
-      description: "Return parsing and metadata guidance for canonical document formats or reviewed aliases such as xlsx and .md.",
+      description: "Return parsing and metadata guidance for canonical document formats or reviewed aliases such as xlsx and .md. Formats that match no processor are listed in unmatchedFormats, with a suggested file type when one is close.",
       inputSchema: z.object({
         formats: z.array(z.string()).optional()
       }),
@@ -109,7 +110,8 @@ export function registerTools(server: McpServer): void {
     },
     async ({ formats }) => {
       const kb = loadKnowledgeBase();
-      return jsonResult({ processors: selectDocumentProcessors(kb, formats) });
+      const unmatched = unmatchedFormats(kb, formats);
+      return jsonResult({ processors: selectDocumentProcessors(kb, formats), ...(unmatched.length > 0 ? { unmatchedFormats: unmatched } : {}) });
     }
   );
 
@@ -147,7 +149,7 @@ export function registerTools(server: McpServer): void {
     "ingestion_pipeline_guide",
     {
       title: "Ingestion Pipeline Guide",
-      description: `Build an ingestion pipeline guide for canonical formats or reviewed aliases, metadata propagation, chunking, retrieval, and evaluation. ${contentTraitsVocabulary}`,
+      description: `Build an ingestion pipeline guide for canonical formats or reviewed aliases, metadata propagation, chunking, retrieval, and evaluation. Formats that match no processor are listed in unmatchedFormats. ${contentTraitsVocabulary}`,
       inputSchema: z.object({
         formats: z.array(z.string()).optional(),
         contentTraits: z.array(z.string()).optional()

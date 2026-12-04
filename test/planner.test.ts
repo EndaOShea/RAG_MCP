@@ -165,3 +165,10 @@ test("incomplete specifications do not silently produce an architecture", () => 
     /Cannot compose incomplete workload: corpus-scale, authorization-model/
   );
 });
+
+test("the refusal for an incomplete workload says what to supply", () => {
+  assert.throws(
+    () => composeArchitecture({}, loadKnowledgeBase()),
+    (error: Error) => /\(set [a-z]+\.[A-Za-z]+/.test(error.message) && /\?/.test(error.message)
+  );
+});

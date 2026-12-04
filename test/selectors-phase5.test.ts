@@ -101,7 +101,8 @@ test("embedding output scores language, context, throughput, privacy, licensing,
     "throughputFit",
     "privacyFit",
     "licensingFit",
-    "storageFit"
+    "storageFit",
+    "costFit"
   ]);
   assert.ok(result.indexVersioning.length > 0 && result.migrationPlan.length > 0);
   assert.ok(result.catalogDecision.includes("optional"));
@@ -208,4 +209,60 @@ test("local execution is an embedding advantage only when privacy or local-only 
 
   const local = recommendEmbeddingConfiguration({ localOnly: true }, kb).recommendations;
   assert.equal(local[0].id, "local-small-text");
+});
+
+test("fully managed services earn the large-scale bonus and ties at the top are named", () => {
+  const result = recommendVectorStore({
+    vectorCount: 50000000, tenantCount: 5000, hybridSearch: "required", metadataFiltering: "required",
+    deploymentRequired: ["managed"], peakQps: 300
+  }, kb);
+  const all = [...result.recommendations, ...result.otherEligible];
+  const score = (id: string) => all.find((candidate) => candidate.id === id)?.score;
+  assert.equal(score("pinecone"), score("qdrant"));
+  assert.ok(result.recommendations[0].capacityNotes.length > 0);
+  assert.match(result.tieNote ?? "", /share the top score/);
+  assert.ok(result.otherEligible.length > 0, "eligible stores beyond the first five must be listed, not dropped");
+  assert.equal(result.recommendations.length + result.otherEligible.length + result.excluded.length, kb.vectorDatabases.length);
+});
+
+test("a selective filter lowers stores that filter after the vector search", () => {
+  const base = { vectorCount: 2000000, metadataFiltering: "required" as const };
+  const fit = (input: Parameters<typeof recommendVectorStore>[0], id: string) => {
+    const result = recommendVectorStore(input, kb);
+    return [...result.recommendations, ...result.otherEligible].find((candidate) => candidate.id === id)?.score ?? 0;
+  };
+  assert.ok(fit({ ...base, tenantCount: 1000 }, "pgvector") < fit({ ...base, tenantCount: 1000 }, "qdrant"));
+  assert.equal(fit(base, "pgvector"), fit(base, "qdrant"));
+});
+
+test("a single clear winner carries no tie note", () => {
+  const result = recommendVectorStore({ vectorCount: 20000000, costSensitivity: "high", tenantCount: 500, metadataFiltering: "required" }, kb);
+  assert.ok(result.recommendations[0].score !== result.recommendations[1].score);
+  assert.equal(result.tieNote, undefined);
+});
+
+test("embedding cost sensitivity changes the ranking only when declared", () => {
+  const open = recommendEmbeddingConfiguration({}, kb).recommendations;
+  assert.equal(new Set(open.map(({ dimensions }) => dimensions?.costFit)).size, 1);
+  const cheap = recommendEmbeddingConfiguration({ costSensitivity: "high" }, kb).recommendations;
+  assert.equal(cheap[0].id, "local-small-text");
+  assert.ok(cheap[0].reasons.some((reason) => /Cost is scored/.test(reason)));
+});
+
+test("required multilingual support outranks cost and storage preferences", () => {
+  const result = recommendEmbeddingConfiguration({ multilingualRequired: true, costSensitivity: "high", storageSensitivity: "high" }, kb);
+  const support = (id: string) => kb.embeddingOptions.find((option) => option.id === id)?.multilingualSupport;
+  const firstPartial = result.recommendations.findIndex(({ id }) => support(id) !== "yes");
+  assert.equal(support(result.recommendations[0].id), "yes");
+  if (firstPartial !== -1) assert.ok(result.recommendations.slice(firstPartial).every(({ id }) => support(id) !== "yes"));
+  assert.ok(recommendEmbeddingConfiguration({ multilingualRequired: true }, kb).recommendations.some(({ id }) => id === "dedicated-multilingual"));
+});
+
+test("throughput priority and commercial use change embedding scores", () => {
+  const busy = recommendEmbeddingConfiguration({ throughputPriority: "high" }, kb).recommendations;
+  assert.equal(busy.find(({ id }) => id === "local-small-text")?.dimensions?.throughputFit, 90);
+  const commercial = recommendEmbeddingConfiguration({ commercialUseRequired: true, localOnly: true }, kb).recommendations;
+  const openWeight = commercial.find(({ id }) => id === "open-weight-llm-embedding");
+  assert.equal(openWeight?.dimensions?.licensingFit, 40);
+  assert.ok(openWeight?.reasons.some((reason) => /non-commercial/.test(reason)));
 });

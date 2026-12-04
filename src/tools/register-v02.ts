@@ -144,10 +144,15 @@ export function registerV02Tools(server: McpServer): void {
     throughputPriority: z.enum(["low", "medium", "high"]).optional(), privacyRequired: z.boolean().optional(),
     commercialUseRequired: z.boolean().optional(), storageSensitivity: z.enum(["low", "medium", "high"]).optional(),
     costSensitivity: z.enum(["low", "medium", "high"]).optional()
-  }, (input) => recommendEmbeddingConfiguration(input, loadKnowledgeBase()),
+  }, ({ privacyRequired, maximumInputTokens, ...input }) => recommendEmbeddingConfiguration({
+    ...input,
+    // The tool's field names differ from the selector's; map them so none is silently ignored.
+    ...(privacyRequired ? { privacy: "no-external-processing" as const } : {}),
+    ...(maximumInputTokens !== undefined ? { maxInputTokens: maximumInputTokens } : {})
+  }, loadKnowledgeBase()),
   (result) => `Recommended ${result.recommendations[0]?.id ?? "no embedding option"}.`);
 
-  register(server, "recommend_vector_store", "Recommend vector stores using hard deployment and capability requirements before scored preferences.", {
+  register(server, "recommend_vector_store", "Recommend vector stores using hard deployment and capability requirements before scored preferences. Stores that share the top score are named in tieNote, and eligible stores beyond the first five are listed in otherEligible.", {
     vectorCount: z.number().int().nonnegative().optional(), dimensions: z.number().int().positive().optional(),
     averageQps: z.number().nonnegative().optional(), peakQps: z.number().nonnegative().optional(), peakConcurrency: z.number().int().nonnegative().optional(),
     filterSelectivityPercent: z.number().min(0).max(100).optional(), tenantCount: z.number().int().nonnegative().optional(),
@@ -157,7 +162,11 @@ export function registerV02Tools(server: McpServer): void {
     quantization: z.enum(["required", "preferred", "not-needed"]).optional(), deploymentRequired: z.array(z.enum(["local", "embedded", "server", "managed", "distributed"])).optional(),
     costSensitivity: z.enum(["low", "medium", "high"]).optional()
   }, (input) => recommendVectorStore(input, loadKnowledgeBase()),
-  (result) => `Recommended ${result.recommendations.length} eligible vector store(s).`);
+  (result) => [
+    `Recommended ${result.recommendations.length} eligible vector store(s).`,
+    ...(result.tieNote ? [result.tieNote] : []),
+    ...(result.otherEligible.length > 0 ? [`${result.otherEligible.length} more eligible store(s) are listed in otherEligible.`] : [])
+  ].join(" "));
 
   register(server, "build_rag_evaluation_plan", "Build release gates, monitoring targets, representative slices, and removable design experiments.", {
     workload: WorkloadSpecificationSchema, targets: EvaluationTargetsInputSchema.optional()

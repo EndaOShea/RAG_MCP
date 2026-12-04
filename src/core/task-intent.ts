@@ -72,6 +72,9 @@ export function inferTaskIntent(specification: WorkloadSpecification, kb: Knowle
   };
 }
 
+// A profile scores its strongest matching signal, not the sum of every match. Summing let several
+// generic fact-lookup phrasings ("in our policy documents", "What is ...?") outscore one specific
+// signal such as "counterargument" or "part number", which says far more about the task.
 function scoreProfile(profile: TaskIntentProfile, statements: string[]) {
   let score = 0;
   const evidence: string[] = [];
@@ -79,7 +82,7 @@ function scoreProfile(profile: TaskIntentProfile, statements: string[]) {
     for (const signal of profile.plainLanguageSignals) {
       const expression = new RegExp(signal.pattern, "i");
       if (!expression.test(statement)) continue;
-      score += signal.weight;
+      score = Math.max(score, signal.weight);
       evidence.push(statement);
     }
   }
