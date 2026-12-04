@@ -445,6 +445,10 @@ For each entry, compare the facts with the vendor's current documentation, corre
 `data/knowledge/vector-databases.json` where it differs, and set `lastReviewed` to the review date even when
 nothing changed.
 
+The `Vendor review` GitHub workflow runs this report on the first of each month and opens an issue titled
+"Vendor review due" holding the checklist, or refreshes that issue if it is still open. It can also be started
+by hand from the Actions tab. It only reports; it never changes the data.
+
 When citation URLs change, run the separate network-dependent link-health check:
 
 ```sh
