@@ -110,7 +110,7 @@ test("v0.2 tools return compact text and versioned structured content", async ()
   assert.doesNotMatch(response.content[0]?.type === "text" ? response.content[0].text : "", /^\s*\{/);
   const envelope = structuredResult(response);
   assert.equal(envelope.schemaVersion, "0.2");
-  assert.equal(envelope.knowledgeVersion, "2026.12.04-corpus-review-2");
+  assert.equal(envelope.knowledgeVersion, "2026.12.04-vendor-review-1");
   assert.equal(envelope.applicationVersion, "0.7.0");
   const result = envelope.result as { implementationResolution?: { responsibility: string } };
   assert.equal(result.implementationResolution?.responsibility, "calling-llm");

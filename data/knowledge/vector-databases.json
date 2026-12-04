@@ -41,7 +41,7 @@
       }
     ],
     "confidence": "high",
-    "lastReviewed": "2026-07-08"
+    "lastReviewed": "2026-12-04"
   },
   {
     "id": "qdrant",
@@ -160,7 +160,7 @@
       }
     ],
     "confidence": "high",
-    "lastReviewed": "2026-07-08"
+    "lastReviewed": "2026-12-04"
   },
   {
     "id": "milvus",
@@ -485,7 +485,7 @@
       }
     ],
     "confidence": "high",
-    "lastReviewed": "2026-07-08"
+    "lastReviewed": "2026-12-04"
   },
   {
     "id": "pinecone",
@@ -503,6 +503,10 @@
     "filteredSearch": "pre-filter",
     "storageTier": "object-storage",
     "license": "proprietary",
+    "editionNotes": [
+      "Bring Your Own Cloud runs the data plane in the customer's own AWS, GCP, or Azure account while Pinecone manages the control plane; no self-hosted option is documented.",
+      "Integrated embedding and inference is not available on Bring Your Own Cloud indexes."
+    ],
     "bestFor": [
       "managed vector retrieval",
       "teams that do not want to operate a search cluster",
@@ -538,10 +542,14 @@
       {
         "title": "Pinecone Documentation: Indexing Overview",
         "url": "https://docs.pinecone.io/guides/index-data/indexing-overview"
+      },
+      {
+        "title": "Pinecone Documentation: Bring Your Own Cloud",
+        "url": "https://docs.pinecone.io/guides/production/bring-your-own-cloud"
       }
     ],
     "confidence": "high",
-    "lastReviewed": "2026-07-09"
+    "lastReviewed": "2026-12-04"
   },
   {
     "id": "redis",
@@ -563,7 +571,8 @@
     "license": "mixed",
     "licenseNotes": "Redis 8 and later: RSALv2, SSPLv1, or AGPLv3.",
     "editionNotes": [
-      "Disk-based search and vector indexes exist only on Flex databases in Redis Software and Redis Cloud, in preview; Redis Open Source keeps indexes in memory."
+      "Disk-based search and vector indexes exist only on Flex databases in Redis Software and Redis Cloud, in preview; Redis Open Source keeps indexes in memory.",
+      "The FT.HYBRID command (Redis 8.4 and later) is not supported by Redis Search on Flex."
     ],
     "bestFor": [
       "low-latency retrieval",
@@ -593,10 +602,18 @@
       {
         "title": "Redis Documentation: Flex Databases",
         "url": "https://redis.io/docs/latest/operate/rs/flex/"
+      },
+      {
+        "title": "Redis Commands: FT.HYBRID",
+        "url": "https://redis.io/docs/latest/commands/ft.hybrid/"
+      },
+      {
+        "title": "Redis Documentation: Redis Search on Flex",
+        "url": "https://redis.io/docs/latest/operate/rs/flex/search/"
       }
     ],
     "confidence": "high",
-    "lastReviewed": "2026-07-09"
+    "lastReviewed": "2026-12-04"
   },
   {
     "id": "mongodb-atlas",
@@ -667,8 +684,8 @@
   },
   {
     "id": "azure-ai-search",
-    "name": "Azure AI Search",
-    "summary": "Managed Azure search service with integrated full-text, vector, filter, hybrid, and compression features.",
+    "name": "Foundry IQ (Azure AI Search)",
+    "summary": "Managed Azure search service, renamed Foundry IQ in 2026, with integrated full-text, vector, filter, hybrid, and compression features.",
     "deployment": [
       "managed"
     ],
@@ -677,10 +694,14 @@
     "quantization": "yes",
     "hnsw": "yes",
     "gpuSupport": "no",
+    "multiVector": "partial",
     "builtInInference": "yes",
     "filteredSearch": "configurable",
     "storageTier": "service-managed",
     "license": "proprietary",
+    "editionNotes": [
+      "Multi-vector fields (several child vectors in one document field) are in public preview."
+    ],
     "bestFor": [
       "Azure-native applications",
       "hybrid keyword and vector retrieval",
@@ -717,10 +738,14 @@
       {
         "title": "Azure AI Search: Integrated Vectorization",
         "url": "https://learn.microsoft.com/en-us/azure/search/vector-search-integrated-vectorization"
+      },
+      {
+        "title": "Foundry IQ (Azure AI Search): Multi-Vector Fields",
+        "url": "https://learn.microsoft.com/en-us/azure/search/vector-search-multi-vector-fields"
       }
     ],
     "confidence": "high",
-    "lastReviewed": "2026-07-09"
+    "lastReviewed": "2026-12-04"
   },
   {
     "id": "vespa",
@@ -773,7 +798,7 @@
       },
       {
         "title": "Vespa Documentation: Embedding",
-        "url": "https://docs.vespa.ai/en/embedding.html"
+        "url": "https://docs.vespa.ai/en/rag/embedding.html"
       },
       {
         "title": "Vespa Documentation: Nearest Neighbor Search Guide",
@@ -781,7 +806,7 @@
       }
     ],
     "confidence": "high",
-    "lastReviewed": "2026-07-09"
+    "lastReviewed": "2026-12-04"
   },
   {
     "id": "turbopuffer",
@@ -964,6 +989,8 @@
     "quantization": "yes",
     "hnsw": "yes",
     "gpuSupport": "no",
+    "filteredSearch": "post-filter",
+    "storageTier": "disk",
     "license": "proprietary",
     "bestFor": [
       "operational and analytical data with vectors",
@@ -988,15 +1015,15 @@
     "citations": [
       {
         "title": "SingleStore vector indexing documentation",
-        "url": "https://docs.singlestore.com/db/v9.1/reference/sql-reference/vector-functions/vector-indexing/"
+        "url": "https://docs.singlestore.com/db/v10/reference/sql-reference/vector-functions/vector-indexing/"
       },
       {
         "title": "SingleStore working with vector data",
-        "url": "https://docs.singlestore.com/db/v9.1/developer-resources/functional-extensions/working-with-vector-data/"
+        "url": "https://docs.singlestore.com/db/v10/developer-resources/functional-extensions/working-with-vector-data/"
       }
     ],
     "confidence": "high",
-    "lastReviewed": "2026-07-09"
+    "lastReviewed": "2026-12-04"
   },
   {
     "id": "clickhouse",
@@ -1014,6 +1041,7 @@
     "hnsw": "yes",
     "gpuSupport": "no",
     "builtInInference": "partial",
+    "filteredSearch": "configurable",
     "license": "open-source",
     "licenseNotes": "Apache-2.0",
     "editionNotes": [
@@ -1055,10 +1083,14 @@
       {
         "title": "ClickHouse Documentation: AI Functions",
         "url": "https://clickhouse.com/docs/sql-reference/functions/ai-functions"
+      },
+      {
+        "title": "ClickHouse Documentation: Vector Search Settings",
+        "url": "https://clickhouse.com/docs/reference/settings/session-settings/vector-search"
       }
     ],
     "confidence": "high",
-    "lastReviewed": "2026-07-09"
+    "lastReviewed": "2026-12-04"
   },
   {
     "id": "amazon-s3-vectors",
