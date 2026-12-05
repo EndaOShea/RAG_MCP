@@ -7,6 +7,7 @@ This is a TypeScript MCP server for RAG decision guidance. Main source code live
 - `src/server.ts`: HTTP server and MCP Streamable HTTP transport for the public read-only endpoint.
 - `src/core/analytics.ts`: aggregate-only MCP tool-call counting and bounded persistent UTC buckets.
 - `src/core/info.ts`: MCP/HTTP bootstrap guide, workload format, examples, and tool-selection help.
+- `src/core/feasibility.ts`: non-blocking feasibility warnings for targets that are hard or impossible to meet or demonstrate, each with its basis and a citation.
 - `src/core/rate-limit.ts`: in-memory fixed-window limiting for the public analytics endpoint.
 - `src/mcp.ts`: MCP server creation.
 - `src/tools/`: v0.2, additive v0.3, and compatibility MCP tool registration plus response helpers.

@@ -210,6 +210,30 @@ test("design serializes capability schema 1.0 and the validation tool accepts an
   assert.equal(envelope.result.resolution, "compatible");
 });
 
+test("analysis and design tools return feasibility warnings without blocking the design", async () => {
+  const tools = captureTools();
+  const workload = {
+    corpus: { documentCount: { strength: "required", value: 5000 }, formats: { strength: "required", value: ["pdf"] } },
+    security: { aclStrategy: { strength: "required", value: "none" } },
+    latency: { p95Ms: { strength: "required", value: 50 } },
+    quality: { abstentionAccuracy: { strength: "required", value: 0.99 } }
+  };
+  const analysis = await tools.get("analyze_rag_specification")!.handler({ workload });
+  const analysisText = analysis.content[0]?.type === "text" ? analysis.content[0].text : "";
+  assert.match(analysisText, /2 feasibility warning\(s\)/);
+  for (const detailLevel of ["compact", "full"]) {
+    const design = await tools.get("design_rag_implementation")!.handler({ workload, detailLevel, include: ["selections"] });
+    assert.notEqual(design.isError, true);
+    const result = (structuredResult(design) as { result: { feasibilityWarnings?: Array<{ code: string }> } }).result;
+    assert.deepEqual(result.feasibilityWarnings?.map(({ code }) => code), ["LATENCY_LEAVES_NO_GENERATION_TIME", "QUALITY_TARGET_NEEDS_LARGE_EVALUATION_SET"], detailLevel);
+    const text = design.content[0]?.type === "text" ? design.content[0].text : "";
+    assert.match(text, /## Feasibility warnings/, detailLevel);
+    assert.match(text, /\*\*High risk:\*\* A p95 budget of 50 ms/, detailLevel);
+  }
+  const plain = await tools.get("design_rag_implementation")!.handler({ workload: { ...workload, latency: undefined, quality: undefined } });
+  assert.equal("feasibilityWarnings" in (structuredResult(plain) as { result: object }).result, false);
+});
+
 test("design tool text explains the answer, alternatives, and why the winner ranked first", async () => {
   const tool = captureTools().get("design_rag_implementation");
   assert.ok(tool);

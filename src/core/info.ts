@@ -30,7 +30,7 @@ export function getRagMcpInfo() {
     },
     recommendedWorkflow: [
       { step: 1, tool: "rag_mcp_info", purpose: "Learn tool selection and the workload format." },
-      { step: 2, tool: "analyze_rag_specification", purpose: "Normalize aliases and identify contradictions, missing inputs, and the highest-value follow-up questions." },
+      { step: 2, tool: "analyze_rag_specification", purpose: "Normalize aliases and identify contradictions, missing inputs, the highest-value follow-up questions, and feasibilityWarnings for targets that are hard or impossible to meet or demonstrate." },
       { step: 3, tool: "design_rag_implementation", purpose: "Receive the complete recommendation: architecture, alternatives, selection reasoning, and configuration selections (chunking sizes, embedding family, vector-store shortlist, evaluation plan) with recorded derivation assumptions." },
       { step: 4, tool: "calling LLM", purpose: "Resolve every provider-neutral selection into a researched, constraint-compliant, pinned concrete implementation and freeze the rationale before evaluation." },
       { step: 5, tool: "calling LLM", purpose: "Adversarially review the resolved design against the designReview rubric (returned with design_rag_implementation; full contract via get_rag_section section behavioralContracts) and record a finding or explicit pass per item before freezing." },
@@ -39,7 +39,7 @@ export function getRagMcpInfo() {
       { step: 8, tool: "build_rag_evaluation_plan", purpose: "Turn caller-supplied quality and operational targets into release gates and representative test slices." }
     ],
     toolSelection: [
-      { tool: "analyze_rag_specification", useWhen: "You need to discover missing or contradictory requirements before selecting an architecture." },
+      { tool: "analyze_rag_specification", useWhen: "You need to discover missing or contradictory requirements, or targets that are hard to meet or demonstrate (feasibilityWarnings), before selecting an architecture." },
       { tool: "design_rag_implementation", useWhen: "You want the primary end-to-end answer with concrete selections inline; the focused recommend_* selectors are for direct control or overriding derived inputs." },
       { tool: "visualize_rag_implementation", useWhen: "You want renderer-neutral architecture views, scenarios, Mermaid, or structural comparisons between complete options." },
       { tool: "recommend_chunking_configuration", useWhen: "You need focused chunk sizes, overlaps, boundaries, alternatives, and a validation experiment; averageDocumentTokens caps chunks at the typical document length and favours parent-child chunking above 8,000 tokens." },

@@ -13,6 +13,7 @@ import { buildRagEvaluationPlanFromAnalysis } from "../core/evaluation.js";
 import { classifyWorkloadScale } from "../core/scale.js";
 import { indexFreeFoundationIds } from "../core/planner/foundations.js";
 import { estimateVectorCount, type SystemSelections } from "../core/selections.js";
+import type { FeasibilityWarning } from "../core/feasibility.js";
 import { analyzeWorkloadSpecification } from "../core/specification.js";
 import { recommendVectorStore } from "../core/vector-databases.js";
 import { renderImplementationResolutionPolicy } from "../core/implementation-resolution.js";
@@ -164,6 +165,7 @@ export function summarizeImplementationDesign(
     "",
     ...renderCapabilitySelection(capabilitySelection),
     "",
+    ...renderFeasibilityWarnings(analysis.feasibilityWarnings),
     "## Why this is the optimal eligible design",
     ""
   ];
@@ -721,4 +723,16 @@ function embeddingModalities(modalities: string[]): string[] {
     if (["image", "audio", "video", "multimodal"].includes(modality)) return "multimodal";
     return "text";
   }))];
+}
+
+function renderFeasibilityWarnings(warnings: FeasibilityWarning[]): string[] {
+  if (warnings.length === 0) return [];
+  return [
+    "## Feasibility warnings",
+    "",
+    "These targets are consistent with each other but hard or impossible to meet or to demonstrate. They do not block the design.",
+    "",
+    ...warnings.map(({ severity, message, suggestion }) => `- **${severity === "high-risk" ? "High risk" : "Caution"}:** ${message} ${suggestion}`),
+    ""
+  ];
 }
