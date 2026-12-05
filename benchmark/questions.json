@@ -1,0 +1,953 @@
+{
+  "version": "1.0",
+  "description": "25 realistic questions a RAG builder would ask this server, each with checks on what a sound answer must contain. Run with npm run benchmark.",
+  "questions": [
+    {
+      "id": "q01",
+      "category": "understanding",
+      "question": "We want to answer customer questions about our 300-page product manual. What kind of task is that?",
+      "tool": "analyze_rag_specification",
+      "arguments": {
+        "workload": {
+          "task": {
+            "description": {
+              "strength": "context",
+              "value": "Answer customer questions about our 300-page product manual"
+            }
+          },
+          "corpus": {
+            "documentCount": {
+              "strength": "context",
+              "value": 1
+            },
+            "formats": {
+              "strength": "required",
+              "value": [
+                "pdf"
+              ]
+            }
+          },
+          "security": {
+            "aclStrategy": {
+              "strength": "required",
+              "value": "none"
+            }
+          }
+        }
+      },
+      "checks": [
+        {
+          "why": "Plain questions about a manual are fact lookups.",
+          "path": "result.taskIntentInference.primaryIntent",
+          "op": "equals",
+          "value": "fact-lookup"
+        },
+        {
+          "why": "A complete enough workload can go on to architecture selection.",
+          "path": "result.canSelectArchitecture",
+          "op": "equals",
+          "value": true
+        }
+      ]
+    },
+    {
+      "id": "q02",
+      "category": "understanding",
+      "question": "We need to find the strongest counterarguments to claims, using our internal research reports. What kind of task is that?",
+      "tool": "analyze_rag_specification",
+      "arguments": {
+        "workload": {
+          "task": {
+            "description": {
+              "strength": "context",
+              "value": "Find the strongest counterarguments to a claim using our internal research reports"
+            },
+            "examples": {
+              "strength": "context",
+              "value": [
+                "What evidence contradicts the claim that remote work lowers productivity?"
+              ]
+            }
+          },
+          "corpus": {
+            "documentCount": {
+              "strength": "context",
+              "value": 4000
+            },
+            "formats": {
+              "strength": "required",
+              "value": [
+                "pdf"
+              ]
+            }
+          },
+          "security": {
+            "aclStrategy": {
+              "strength": "required",
+              "value": "none"
+            }
+          }
+        }
+      },
+      "checks": [
+        {
+          "why": "Opposing evidence is counterargument retrieval, not a fact lookup.",
+          "path": "result.taskIntentInference.primaryIntent",
+          "op": "equals",
+          "value": "counterargument-retrieval"
+        }
+      ]
+    },
+    {
+      "id": "q03",
+      "category": "understanding",
+      "question": "Everything must stay on our own machines and work offline, but we also want to use only a managed cloud service, and our peak traffic is 20 queries a second against an average of 50. Does that hang together?",
+      "tool": "analyze_rag_specification",
+      "arguments": {
+        "workload": {
+          "corpus": {
+            "documentCount": {
+              "strength": "context",
+              "value": 5000
+            },
+            "formats": {
+              "strength": "required",
+              "value": [
+                "pdf"
+              ]
+            }
+          },
+          "security": {
+            "aclStrategy": {
+              "strength": "required",
+              "value": "none"
+            }
+          },
+          "reliability": {
+            "localOnly": {
+              "strength": "required",
+              "value": true
+            },
+            "offlineRequired": {
+              "strength": "required",
+              "value": true
+            }
+          },
+          "operational": {
+            "deploymentPreference": {
+              "strength": "required",
+              "value": [
+                "managed"
+              ]
+            }
+          },
+          "traffic": {
+            "averageQps": {
+              "strength": "required",
+              "value": 50
+            },
+            "peakQps": {
+              "strength": "required",
+              "value": 20
+            }
+          }
+        }
+      },
+      "checks": [
+        {
+          "why": "Local-only plus managed-only is flagged.",
+          "path": "result.contradictions[*].code",
+          "op": "includes",
+          "value": "LOCAL_ONLY_MANAGED_DEPLOYMENT"
+        },
+        {
+          "why": "Offline plus managed-only is flagged.",
+          "path": "result.contradictions[*].code",
+          "op": "includes",
+          "value": "OFFLINE_MANAGED_DEPLOYMENT"
+        },
+        {
+          "why": "A peak below the average is flagged.",
+          "path": "result.contradictions[*].message",
+          "op": "matches",
+          "value": "Peak QPS cannot be lower"
+        }
+      ]
+    },
+    {
+      "id": "q04",
+      "category": "design",
+      "question": "Design a RAG system for us. (No details given.)",
+      "tool": "design_rag_implementation",
+      "arguments": {
+        "workload": {}
+      },
+      "expectError": true,
+      "checks": [
+        {
+          "why": "The refusal says what to supply instead of guessing.",
+          "path": "$text",
+          "op": "matches",
+          "value": "\\(set [a-z]+\\."
+        }
+      ]
+    },
+    {
+      "id": "q05",
+      "category": "design",
+      "question": "Design a system that answers customer questions from our 300-page product manual.",
+      "tool": "design_rag_implementation",
+      "arguments": {
+        "workload": {
+          "task": {
+            "description": {
+              "strength": "context",
+              "value": "Answer customer questions about our 300-page product manual"
+            }
+          },
+          "corpus": {
+            "documentCount": {
+              "strength": "context",
+              "value": 1
+            },
+            "formats": {
+              "strength": "required",
+              "value": [
+                "pdf"
+              ]
+            }
+          },
+          "security": {
+            "aclStrategy": {
+              "strength": "required",
+              "value": "none"
+            }
+          }
+        }
+      },
+      "checks": [
+        {
+          "why": "The design names a chunking configuration.",
+          "path": "result.selections.chunking.id",
+          "op": "exists"
+        },
+        {
+          "why": "A single long manual is chunked with parents to answer from.",
+          "path": "result.selections.chunking.id",
+          "op": "oneOf",
+          "value": [
+            "parent-child",
+            "document-aware",
+            "hierarchical-chunking"
+          ]
+        },
+        {
+          "why": "The design names at least one embedding option.",
+          "path": "result.selections.embedding",
+          "op": "lengthAtLeast",
+          "value": 1
+        },
+        {
+          "why": "The design names at least one vector store.",
+          "path": "result.selections.vectorStore.recommendations",
+          "op": "lengthAtLeast",
+          "value": 1
+        }
+      ]
+    },
+    {
+      "id": "q06",
+      "category": "retrieval",
+      "question": "Which retrieval methods should we use to search 30,000 source-code files?",
+      "tool": "recommend_retrieval_stack",
+      "arguments": {
+        "workload": {
+          "corpus": {
+            "documentCount": {
+              "strength": "context",
+              "value": 30000
+            },
+            "formats": {
+              "strength": "required",
+              "value": [
+                "code"
+              ]
+            },
+            "contentTraits": {
+              "strength": "required",
+              "value": [
+                "code",
+                "exact_terms"
+              ]
+            },
+            "queryTypes": {
+              "strength": "required",
+              "value": [
+                "code-search"
+              ]
+            }
+          },
+          "security": {
+            "aclStrategy": {
+              "strength": "required",
+              "value": "none"
+            }
+          }
+        }
+      },
+      "checks": [
+        {
+          "why": "Code search needs exact-term matching, so lexical retrieval is included.",
+          "path": "result.methods[*].id",
+          "op": "includes",
+          "value": "bm25"
+        },
+        {
+          "why": "Semantic matching is still part of the stack.",
+          "path": "result.methods[*].id",
+          "op": "includes",
+          "value": "dense-vector"
+        }
+      ]
+    },
+    {
+      "id": "q07",
+      "category": "retrieval",
+      "question": "Support staff look up parts by exact part numbers like PN-48213-B. Which retrieval methods fit?",
+      "tool": "recommend_retrieval_stack",
+      "arguments": {
+        "workload": {
+          "task": {
+            "description": {
+              "strength": "context",
+              "value": "Find spare-part records by exact part number such as PN-48213-B"
+            }
+          },
+          "corpus": {
+            "documentCount": {
+              "strength": "context",
+              "value": 200000
+            },
+            "formats": {
+              "strength": "required",
+              "value": [
+                "html_markdown"
+              ]
+            },
+            "contentTraits": {
+              "strength": "required",
+              "value": [
+                "exact_terms"
+              ]
+            },
+            "queryTypes": {
+              "strength": "required",
+              "value": [
+                "exact-lookup"
+              ]
+            }
+          },
+          "security": {
+            "aclStrategy": {
+              "strength": "required",
+              "value": "none"
+            }
+          }
+        }
+      },
+      "checks": [
+        {
+          "why": "Exact identifiers need lexical matching; dense vectors alone blur them.",
+          "path": "result.methods[*].id",
+          "op": "includes",
+          "value": "bm25"
+        }
+      ]
+    },
+    {
+      "id": "q08",
+      "category": "chunking",
+      "question": "How should we chunk 12,000-token legal contracts so answers cite the right clause?",
+      "tool": "recommend_chunking_configuration",
+      "arguments": {
+        "formats": [
+          "legal_contract"
+        ],
+        "contentTraits": [
+          "structural-units"
+        ],
+        "answerGranularity": "fact",
+        "averageDocumentTokens": 12000
+      },
+      "checks": [
+        {
+          "why": "Contracts are chunked by their structure (sections and clauses).",
+          "path": "result.primary.id",
+          "op": "oneOf",
+          "value": [
+            "parent-child",
+            "document-aware",
+            "hierarchical-chunking"
+          ]
+        },
+        {
+          "why": "The boundary policy keeps clauses whole and cites them.",
+          "path": "result.primary.boundaryPolicy",
+          "op": "matches",
+          "value": "clause"
+        }
+      ]
+    },
+    {
+      "id": "q09",
+      "category": "chunking",
+      "question": "How should we chunk spreadsheets and CSV exports of product data?",
+      "tool": "recommend_chunking_configuration",
+      "arguments": {
+        "formats": [
+          "csv",
+          "spreadsheet"
+        ],
+        "answerGranularity": "fact"
+      },
+      "checks": [
+        {
+          "why": "Tables need table-aware chunking that keeps headers with rows.",
+          "path": "result.primary.id",
+          "op": "equals",
+          "value": "table-aware"
+        },
+        {
+          "why": "Rows are never split across chunks.",
+          "path": "result.primary.boundaryPolicy",
+          "op": "matches",
+          "value": "row"
+        }
+      ]
+    },
+    {
+      "id": "q10",
+      "category": "chunking",
+      "question": "Our help articles average 300 tokens. What chunk size should we use?",
+      "tool": "recommend_chunking_configuration",
+      "arguments": {
+        "formats": [
+          "html_markdown"
+        ],
+        "averageDocumentTokens": 300
+      },
+      "checks": [
+        {
+          "why": "Chunks are no larger than the typical article, so short articles are indexed whole.",
+          "path": "result.primary.childSizeTokens",
+          "op": "atMost",
+          "value": 300
+        },
+        {
+          "why": "The answer explains that the documents fit in one chunk.",
+          "path": "result.primary.reasons",
+          "op": "matches",
+          "value": "fit in one chunk"
+        }
+      ]
+    },
+    {
+      "id": "q11",
+      "category": "chunking",
+      "question": "Our technical reports average 40,000 tokens. How should we chunk them?",
+      "tool": "recommend_chunking_configuration",
+      "arguments": {
+        "formats": [
+          "pdf"
+        ],
+        "averageDocumentTokens": 40000,
+        "answerGranularity": "section"
+      },
+      "checks": [
+        {
+          "why": "Long documents need small chunks to match on and larger parents to answer from.",
+          "path": "result.primary.id",
+          "op": "equals",
+          "value": "parent-child"
+        },
+        {
+          "why": "Parent chunks are larger than child chunks.",
+          "path": "result.primary.parentSizeTokens",
+          "op": "atLeast",
+          "value": 400
+        }
+      ]
+    },
+    {
+      "id": "q12",
+      "category": "embedding",
+      "question": "Our documents may not leave our servers. Which embedding model should we use?",
+      "tool": "recommend_embedding_configuration",
+      "arguments": {
+        "privacyRequired": true
+      },
+      "checks": [
+        {
+          "why": "At least one local option is recommended.",
+          "path": "result.recommendations",
+          "op": "lengthAtLeast",
+          "value": 1
+        },
+        {
+          "why": "Hosted APIs are excluded when data must stay in-house.",
+          "path": "result.excluded[*].id",
+          "op": "includes",
+          "value": "hosted-general-text"
+        },
+        {
+          "why": "No hosted API is recommended.",
+          "path": "result.recommendations[*].id",
+          "op": "none",
+          "value": [
+            "hosted-general-text",
+            "hosted-large-api"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "q13",
+      "category": "embedding",
+      "question": "We search English, German and Japanese documents and cost matters. Which embedding model?",
+      "tool": "recommend_embedding_configuration",
+      "arguments": {
+        "multilingualRequired": true,
+        "languages": [
+          "en",
+          "de",
+          "ja"
+        ],
+        "costSensitivity": "high"
+      },
+      "checks": [
+        {
+          "why": "The top choice handles all three languages well.",
+          "path": "result.recommendations[0].id",
+          "op": "oneOf",
+          "value": [
+            "dedicated-multilingual",
+            "hosted-general-text",
+            "hosted-large-api",
+            "open-weight-llm-embedding"
+          ]
+        },
+        {
+          "why": "Image-only models are never recommended for text search.",
+          "path": "result.recommendations[*].id",
+          "op": "excludes",
+          "value": "image-only"
+        }
+      ]
+    },
+    {
+      "id": "q14",
+      "category": "embedding",
+      "question": "Users search a product catalogue by uploading photos. Which embedding model?",
+      "tool": "recommend_embedding_configuration",
+      "arguments": {
+        "modalities": [
+          "image",
+          "text"
+        ]
+      },
+      "checks": [
+        {
+          "why": "Image search needs a model that embeds images.",
+          "path": "result.recommendations[0].id",
+          "op": "oneOf",
+          "value": [
+            "multimodal-embedding",
+            "unified-multimodal-embedding",
+            "image-only",
+            "visual-document-embedding"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "q15",
+      "category": "vector-store",
+      "question": "Multi-tenant SaaS: 50 million vectors, 5,000 tenants, hybrid search, managed service, 300 queries a second. Which vector store?",
+      "tool": "recommend_vector_store",
+      "arguments": {
+        "vectorCount": 50000000,
+        "tenantCount": 5000,
+        "hybridSearch": "required",
+        "metadataFiltering": "required",
+        "deploymentRequired": [
+          "managed"
+        ],
+        "peakQps": 300
+      },
+      "checks": [
+        {
+          "why": "In-process libraries cannot serve this load.",
+          "path": "result.recommendations[*].id",
+          "op": "none",
+          "value": [
+            "faiss",
+            "chroma",
+            "sqlite-vec"
+          ]
+        },
+        {
+          "why": "Stores that filter after the search lose recall with 5,000 tenants.",
+          "path": "result.recommendations[*].id",
+          "op": "none",
+          "value": [
+            "pgvector",
+            "singlestore"
+          ]
+        },
+        {
+          "why": "Every recommendation offers a managed service.",
+          "path": "result.recommendations[*].deployment",
+          "op": "matches",
+          "value": "managed"
+        }
+      ]
+    },
+    {
+      "id": "q16",
+      "category": "vector-store",
+      "question": "A desktop app with 5,000 vectors that must run embedded. Which vector store?",
+      "tool": "recommend_vector_store",
+      "arguments": {
+        "vectorCount": 5000,
+        "deploymentRequired": [
+          "embedded"
+        ]
+      },
+      "checks": [
+        {
+          "why": "Only stores that run embedded are recommended.",
+          "path": "result.recommendations[*].id",
+          "op": "every",
+          "value": [
+            "milvus",
+            "lancedb",
+            "faiss",
+            "chroma",
+            "sqlite-vec"
+          ]
+        },
+        {
+          "why": "A tie is stated rather than presented as a winner.",
+          "path": "result.tieNote",
+          "op": "matches",
+          "value": "share the top score"
+        },
+        {
+          "why": "The answer says which inputs would narrow the tie.",
+          "path": "result.separatingInputs",
+          "op": "lengthAtLeast",
+          "value": 1
+        }
+      ]
+    },
+    {
+      "id": "q17",
+      "category": "vector-store",
+      "question": "We retrieve page images with a late-interaction model that stores many vectors per page. Which vector store?",
+      "tool": "recommend_vector_store",
+      "arguments": {
+        "vectorCount": 2000000,
+        "multiVector": "required"
+      },
+      "checks": [
+        {
+          "why": "At least one store qualifies.",
+          "path": "result.recommendations",
+          "op": "lengthAtLeast",
+          "value": 1
+        },
+        {
+          "why": "Only stores with reviewed multi-vector support are recommended.",
+          "path": "result.recommendations[*].id",
+          "op": "every",
+          "value": [
+            "qdrant",
+            "weaviate",
+            "milvus",
+            "lancedb",
+            "vespa",
+            "vectorchord"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "q18",
+      "category": "vector-store",
+      "question": "We need 99.95% availability with three replicas and backups. Which vector store?",
+      "tool": "recommend_vector_store",
+      "arguments": {
+        "vectorCount": 5000000,
+        "availabilityTargetPercent": 99.95,
+        "replicationFactor": 3,
+        "backupRequired": true
+      },
+      "checks": [
+        {
+          "why": "At least one store qualifies.",
+          "path": "result.recommendations",
+          "op": "lengthAtLeast",
+          "value": 1
+        },
+        {
+          "why": "Single-machine libraries cannot meet a replicated availability target.",
+          "path": "result.excluded[*].id",
+          "op": "includes",
+          "value": "faiss"
+        },
+        {
+          "why": "No embedded-only store is recommended.",
+          "path": "result.recommendations[*].id",
+          "op": "none",
+          "value": [
+            "faiss",
+            "sqlite-vec",
+            "chroma"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "q19",
+      "category": "evaluation",
+      "question": "How should we evaluate a RAG system over 80,000 English, German and Japanese pages?",
+      "tool": "build_rag_evaluation_plan",
+      "arguments": {
+        "workload": {
+          "corpus": {
+            "documentCount": {
+              "strength": "context",
+              "value": 80000
+            },
+            "formats": {
+              "strength": "required",
+              "value": [
+                "html_markdown"
+              ]
+            },
+            "languages": {
+              "strength": "required",
+              "value": [
+                "en",
+                "de",
+                "ja"
+              ]
+            },
+            "contentTraits": {
+              "strength": "required",
+              "value": [
+                "multilingual"
+              ]
+            }
+          },
+          "security": {
+            "aclStrategy": {
+              "strength": "required",
+              "value": "none"
+            }
+          }
+        }
+      },
+      "checks": [
+        {
+          "why": "With no targets supplied, the plan proposes advisory gates rather than inventing required ones.",
+          "path": "result.advisoryGates",
+          "op": "lengthAtLeast",
+          "value": 1
+        },
+        {
+          "why": "No release gate is invented without targets.",
+          "path": "result.releaseGates",
+          "op": "lengthAtMost",
+          "value": 0
+        },
+        {
+          "why": "Test slices cover the language mix.",
+          "path": "result.testSlices[*].id",
+          "op": "includes",
+          "value": "multilingual"
+        },
+        {
+          "why": "Test slices check queries in one language against documents in another.",
+          "path": "result.testSlices[*].id",
+          "op": "includes",
+          "value": "cross-language-directions"
+        }
+      ]
+    },
+    {
+      "id": "q20",
+      "category": "knowledge",
+      "question": "What do you know about prompt injection through retrieved documents?",
+      "tool": "search_rag_knowledge",
+      "arguments": {
+        "query": "prompt injection",
+        "limit": 5
+      },
+      "checks": [
+        {
+          "why": "The prompt-injection guide is the first result.",
+          "path": "result.results[0].id",
+          "op": "equals",
+          "value": "prompt-injection-via-docs"
+        }
+      ]
+    },
+    {
+      "id": "q21",
+      "category": "knowledge",
+      "question": "Is there a Postgres extension for vector search?",
+      "tool": "search_rag_knowledge",
+      "arguments": {
+        "query": "postgres vector extension",
+        "limit": 5
+      },
+      "checks": [
+        {
+          "why": "pgvector is among the results.",
+          "path": "result.results[*].id",
+          "op": "includes",
+          "value": "pgvector"
+        }
+      ]
+    },
+    {
+      "id": "q22",
+      "category": "knowledge",
+      "question": "Explain GraphRAG: when should we use it, and how sure is that advice?",
+      "tool": "get_rag_pattern",
+      "arguments": {
+        "id": "graph-rag"
+      },
+      "checks": [
+        {
+          "why": "The pattern carries citations.",
+          "path": "result.citations",
+          "op": "lengthAtLeast",
+          "value": 1
+        },
+        {
+          "why": "The pattern states a confidence level.",
+          "path": "result.confidence",
+          "op": "oneOf",
+          "value": [
+            "high",
+            "medium",
+            "low"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "q23",
+      "category": "troubleshooting",
+      "question": "Our bot makes things up, users see other customers' documents, and the same chunk appears three times. What should we fix?",
+      "tool": "retrieval_improvement_plan",
+      "arguments": {
+        "symptoms": [
+          "it makes things up",
+          "users see other customers' documents",
+          "the same chunk appears three times"
+        ]
+      },
+      "checks": [
+        {
+          "why": "Making things up maps to the hallucination guide.",
+          "path": "result.guides[*].id",
+          "op": "includes",
+          "value": "hallucinations"
+        },
+        {
+          "why": "Seeing other customers' documents maps to permission leakage.",
+          "path": "result.guides[*].id",
+          "op": "includes",
+          "value": "permission-leakage"
+        },
+        {
+          "why": "Repeated chunks map to duplicate context.",
+          "path": "result.guides[*].id",
+          "op": "includes",
+          "value": "duplicate-context"
+        },
+        {
+          "why": "Every symptom is matched.",
+          "path": "result.unmatchedSymptoms",
+          "op": "absent"
+        }
+      ]
+    },
+    {
+      "id": "q24",
+      "category": "ingestion",
+      "question": "We have .eml email exports and .dwg CAD drawings. How do we process them?",
+      "tool": "document_processing_guide",
+      "arguments": {
+        "formats": [
+          "eml",
+          "dwg"
+        ]
+      },
+      "checks": [
+        {
+          "why": "Email exports are recognized.",
+          "path": "result.unmatchedFormats[*].format",
+          "op": "excludes",
+          "value": "eml"
+        },
+        {
+          "why": "CAD drawings are reported as unsupported rather than dropped.",
+          "path": "result.unmatchedFormats[*].format",
+          "op": "includes",
+          "value": "dwg"
+        }
+      ]
+    },
+    {
+      "id": "q25",
+      "category": "visualization",
+      "question": "Draw the query path for a 5,000-document knowledge base.",
+      "tool": "visualize_rag_implementation",
+      "arguments": {
+        "workload": {
+          "corpus": {
+            "documentCount": {
+              "strength": "required",
+              "value": 5000
+            }
+          },
+          "security": {
+            "aclStrategy": {
+              "strength": "required",
+              "value": "none"
+            }
+          }
+        },
+        "views": [
+          "query"
+        ],
+        "scenarios": [],
+        "alternatives": {
+          "max": 1
+        }
+      },
+      "checks": [
+        {
+          "why": "The answer includes a Mermaid diagram.",
+          "path": "result.fallbacks.mermaid[0].mermaid",
+          "op": "matches",
+          "value": "flowchart|graph (TD|LR)"
+        }
+      ]
+    }
+  ]
+}
