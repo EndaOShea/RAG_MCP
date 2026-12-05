@@ -35,6 +35,7 @@ Generated output goes to `dist/` and should not be edited directly.
 - `npm run report:vendor-review`: print the checklist of vector-database entries not reviewed in the last 90 days. `.github/workflows/vendor-review.yml` runs it monthly and opens or refreshes the "Vendor review due" issue.
 - `npm start`: run the compiled server from `dist/src/server.js`.
 - `npm run docker:build`: build the local Docker image.
+- `npm run benchmark`: run the 25-question benchmark in `benchmark/questions.json` against a local server, or a deployed one with `-- --url <endpoint>/mcp`. Run it after changing recommendations, and against the live server after a deploy.
 
 For VPS-style local execution, prefer Docker or Docker Compose.
 

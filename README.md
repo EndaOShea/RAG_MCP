@@ -398,6 +398,18 @@ Recommendations are also checked by human review. [`docs/scenario-review.md`](do
 
 GitHub Actions runs the same three checks on every pull request and push to `main`. The linter is Biome, configured in `biome.json`; it checks code problems only and does not enforce formatting.
 
+### Question benchmark
+
+[`benchmark/questions.json`](benchmark/questions.json) holds 25 realistic questions a RAG builder would ask, across understanding, design, retrieval, chunking, embedding, vector stores, evaluation, knowledge search, troubleshooting, ingestion and visualization. Each question names the tool and arguments to call and the checks a sound answer must pass, with the reason for each check. `npm run benchmark` starts a server from this checkout and runs them; point it at a deployed server to test that instead:
+
+```bash
+npm run benchmark
+npm run benchmark -- --url https://rag-mcp.cora-branch.com/mcp
+npm run benchmark -- --only q05,q16 --verbose
+```
+
+`--dump <dir>` saves each raw response and `--report <file>` writes the results as JSON. Against a URL the runner pauses between calls to stay under the hosted limit of 30 tool calls a minute. It exits with status 1 when any check fails. Checks use a small path language (`result.recommendations[*].id`, `result.primary.id`, `$text` for the text content) with operators such as `equals`, `oneOf`, `includes`, `none`, `every`, `matches` and `lengthAtLeast`; see `scripts/run-benchmark.ts`. The benchmark is separate from `npm test`; when a change alters what a sound answer looks like, update the question's checks and its stated reason together.
+
 Build:
 
 ```sh
@@ -526,6 +538,7 @@ Expected advisory output has `primary` set to Hybrid RAG and `alternatives` incl
 ## Project Layout
 
 ```text
+benchmark/            Question benchmark (npm run benchmark)
 data/                 Curated RAG knowledge base
 nginx/                Host nginx reverse proxy vhost
 schemas/              Zod schemas for knowledge entries

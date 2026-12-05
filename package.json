@@ -16,6 +16,7 @@
     "report:vendor-review": "npm run build && node dist/src/core/report-vendor-review.js",
     "generate:visual-fixtures": "tsx scripts/generate-visual-guidance-fixtures.ts",
     "generate:scenario-review": "tsx scripts/generate-scenario-review.ts",
+    "benchmark": "tsx scripts/run-benchmark.ts",
     "docker:build": "docker build -t rag-decision-mcp:local ."
   },
   "dependencies": {
