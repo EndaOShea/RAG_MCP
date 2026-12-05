@@ -349,7 +349,7 @@ export function summarizeImplementationDesign(
       lines.push(
         `- ${label}: **${candidate.name}** (score ${candidate.score?.toFixed(2)}/100) — ` +
         `deployment ${candidate.deployment.join("/")}; metadata filtering ${candidate.metadataFiltering}; hybrid search ${candidate.hybridSearch}; quantization ${candidate.quantization}. ` +
-        `${vectorStoreScoreReason(candidate.scoreBreakdown)} ${index === 0 ? (leaderIsTied ? "It appears first after deterministic tie-breaking, not because the supplied workload proves it is operationally superior." : "It has the highest current qualitative score, but missing operational evidence means that lead is not yet production proof.") : `Score gap from the first-listed candidate: ${((leaderScore ?? 0) - (candidate.score ?? 0)).toFixed(2)} points.`} ` +
+        `${vectorStoreScoreReason(candidate.scoreBreakdown)} ${index === 0 ? (leaderIsTied ? "It appears first after deterministic tie-breaking by how well established its catalog facts are, not because the supplied workload proves it is operationally superior." : "It has the highest current qualitative score, but missing operational evidence means that lead is not yet production proof.") : `Score gap from the first-listed candidate: ${((leaderScore ?? 0) - (candidate.score ?? 0)).toFixed(2)} points.`} ` +
         `Risks: ${candidate.operationalRisks.slice(0, 2).join("; ")}.`
       );
     }

@@ -89,20 +89,35 @@ export function recommendVectorStore(input: VectorStoreRecommendationInput, kb: 
       operationalRisks
     };
   });
+  const byId = new Map(kb.vectorDatabases.map((database) => [database.id, database]));
   const eligible = candidates
     .filter(({ eligible }) => eligible)
-    .sort((left, right) => (right.score ?? 0) - (left.score ?? 0) || vectorStorePriority(left.id) - vectorStorePriority(right.id));
+    .sort((left, right) =>
+      (right.score ?? 0) - (left.score ?? 0) ||
+      compareEvidence(byId.get(left.id), byId.get(right.id)) ||
+      vectorStorePriority(left.id) - vectorStorePriority(right.id) ||
+      left.id.localeCompare(right.id)
+    );
 
   const recommendations = eligible.slice(0, recommendationLimit);
   const topScore = eligible[0]?.score;
   const tiedAtTop = eligible.filter(({ score }) => score === topScore).map(({ id }) => id);
+  const tiedDatabases = tiedAtTop.map((id) => byId.get(id)).filter((database): database is VectorDatabase => Boolean(database));
+  const separatingInputs = tiedAtTop.length > 1 ? findSeparatingInputs(tiedDatabases, input) : [];
   return {
     recommendations,
     // Equal scores mean the curated facts do not separate these stores for this workload. Say so,
     // so the first entry is not read as a measured winner, and list every eligible store that did
     // not fit in the recommendations rather than dropping it silently.
     ...(tiedAtTop.length > 1 ? {
-      tieNote: `${tiedAtTop.length} stores share the top score of ${topScore}: ${tiedAtTop.join(", ")}. The curated facts do not separate them for this workload, so their order is the fixed tie-break order, not a measured difference; choose among them on team familiarity, existing infrastructure, and a benchmark.`
+      tieNote: [
+        `${tiedAtTop.length} stores share the top score of ${topScore}: ${tiedAtTop.join(", ")}.`,
+        "The supplied workload does not separate them, so they are listed with the best-established catalog facts first (reviewed confidence, then fewest unknown capabilities); that order is not a measured difference.",
+        separatingInputs.length > 0
+          ? `Stating any of ${separatingInputs.map(({ input: name }) => name).join(", ")} would narrow the tie (see separatingInputs).`
+          : "No further input in this tool separates them; choose on team familiarity, existing infrastructure, and a benchmark."
+      ].join(" "),
+      separatingInputs
     } : {}),
     otherEligible: eligible.slice(recommendationLimit).map(({ id, name, score }) => ({ id, name, score })),
     excluded: candidates.filter(({ eligible }) => !eligible),
@@ -159,12 +174,13 @@ function workloadFit(database: VectorDatabase, input: VectorStoreRecommendationI
   return clamp(score);
 }
 
+// A preferred capability earns full credit for reviewed full support and half for partial support.
 function capabilityFit(database: VectorDatabase, input: VectorStoreRecommendationInput): number {
   let score = 60;
-  if (input.metadataFiltering === "preferred" && database.metadataFiltering === "yes") score += 12;
-  if (input.hybridSearch === "preferred" && database.hybridSearch === "yes") score += 12;
-  if (input.quantization === "preferred" && database.quantization === "yes") score += 10;
-  if (input.multiVector === "preferred" && database.multiVector === "yes") score += 10;
+  if (input.metadataFiltering === "preferred") score += 12 * supportCredit(database.metadataFiltering);
+  if (input.hybridSearch === "preferred") score += 12 * supportCredit(database.hybridSearch);
+  if (input.quantization === "preferred") score += 10 * supportCredit(database.quantization);
+  if (input.multiVector === "preferred") score += 10 * supportCredit(database.multiVector);
   if (input.deploymentPreferred?.some((target) => database.deployment.includes(target as never))) score += 12;
   return clamp(score);
 }
@@ -188,6 +204,84 @@ function costFit(database: VectorDatabase, sensitivity: VectorStoreRecommendatio
   if (sensitivity === "high") return base;
   if (sensitivity === "medium") return (base + 60) / 2;
   return neutralCostFit;
+}
+
+function supportCredit(support: string | undefined): number {
+  return support === "yes" ? 1 : support === "partial" ? 0.5 : 0;
+}
+
+const confidenceRank: Record<string, number> = { high: 0, medium: 1, low: 2 };
+const coreCapabilities = ["metadataFiltering", "hybridSearch", "quantization", "hnsw"] as const;
+
+// Orders stores the workload did not separate: those whose catalog facts are better established
+// come first. This prefers reviewed evidence over gaps; it is not a preference about the workload.
+function compareEvidence(left: VectorDatabase | undefined, right: VectorDatabase | undefined): number {
+  if (!left || !right) return 0;
+  return (confidenceRank[left.confidence] ?? 3) - (confidenceRank[right.confidence] ?? 3) ||
+    unknownCapabilities(left) - unknownCapabilities(right);
+}
+
+function unknownCapabilities(database: VectorDatabase): number {
+  return coreCapabilities.filter((field) => database[field] === "unknown").length;
+}
+
+export type SeparatingInput = { input: string; reason: string };
+
+// Lists the inputs the caller left unstated on which the tied stores' reviewed facts differ, so
+// stating any of them would change the scores. Only scoring inputs this tool reads are named.
+function findSeparatingInputs(tied: VectorDatabase[], input: VectorStoreRecommendationInput): SeparatingInput[] {
+  const separating: SeparatingInput[] = [];
+  const capabilities = [
+    ["metadataFiltering", "metadata filtering"],
+    ["hybridSearch", "hybrid search"],
+    ["quantization", "quantization"],
+    ["multiVector", "multi-vector search"]
+  ] as const;
+  for (const [field, label] of capabilities) {
+    if (input[field] !== undefined) continue;
+    const full = tied.filter((database) => database[field] === "yes");
+    if (full.length === 0 || full.length === tied.length) continue;
+    separating.push({ input: field, reason: `Reviewed full ${label} support among the tied stores: ${namesOf(full)}. Set it to required or preferred if you need it.` });
+  }
+  if (input.costSensitivity === undefined || input.costSensitivity === "low") {
+    const tiers = new Set(tied.map((database) => database.costProfile?.infra ?? "medium"));
+    if (tiers.size > 1) {
+      const cheapest = tied.filter((database) => (database.costProfile?.infra ?? "medium") === (tiers.has("low") ? "low" : "medium"));
+      separating.push({ input: "costSensitivity", reason: `Infrastructure cost tiers differ among the tied stores; lowest tier: ${namesOf(cheapest)}.` });
+    }
+  }
+  if (input.vectorCount === undefined) {
+    const scaling = tied.filter(scalesOut);
+    const small = tied.filter((database) => database.deployment.some((target) => target === "local" || target === "embedded"));
+    if ((scaling.length > 0 && scaling.length < tied.length) || (small.length > 0 && small.length < tied.length)) {
+      separating.push({ input: "vectorCount", reason: "The tied stores differ in whether they scale out past 10M vectors or run locally for under 100K vectors." });
+    }
+  }
+  if (input.peakQps === undefined && input.averageQps === undefined && input.peakConcurrency === undefined) {
+    const service = tied.filter((database) => database.deployment.some((target) => target === "server" || target === "managed" || target === "distributed"));
+    if (service.length > 0 && service.length < tied.length) {
+      separating.push({ input: "peakQps", reason: `Sustained load favours stores that run as a service; among the tied stores: ${namesOf(service)}.` });
+    }
+  }
+  if (input.tenantCount === undefined && input.filterSelectivityPercent === undefined) {
+    const postFilter = tied.filter((database) => database.filteredSearch === "post-filter");
+    const fullFilter = tied.filter((database) => database.metadataFiltering === "yes");
+    if ((postFilter.length > 0 && postFilter.length < tied.length) || (fullFilter.length > 0 && fullFilter.length < tied.length)) {
+      separating.push({ input: "tenantCount", reason: "The tied stores differ in metadata filtering or filter-after-search behaviour, which matters for many tenants or selective filters." });
+    }
+  }
+  if (!input.deploymentPreferred?.length) {
+    const shapes = new Set(tied.map((database) => [...database.deployment].sort().join("/")));
+    if (shapes.size > 1) {
+      separating.push({ input: "deploymentPreferred", reason: "The tied stores offer different deployments (local, embedded, server, managed, distributed)." });
+    }
+  }
+  return separating;
+}
+
+function namesOf(databases: VectorDatabase[]): string {
+  const shown = databases.slice(0, 5).map(({ id }) => id).join(", ");
+  return databases.length > 5 ? `${databases.length} (${shown} and ${databases.length - 5} more)` : `${databases.length} (${shown})`;
 }
 
 function supportsBackup(database: VectorDatabase): boolean {

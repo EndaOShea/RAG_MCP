@@ -267,6 +267,39 @@ test("a single clear winner carries no tie note", () => {
   const result = recommendVectorStore({ vectorCount: 20000000, costSensitivity: "high", tenantCount: 500, metadataFiltering: "required" }, kb);
   assert.ok(result.recommendations[0].score !== result.recommendations[1].score);
   assert.equal(result.tieNote, undefined);
+  assert.equal(result.separatingInputs, undefined);
+});
+
+test("a tie names the unstated inputs that would separate the tied stores, and each one does", () => {
+  const base = { vectorCount: 5000, deploymentRequired: ["embedded"] };
+  const tied = recommendVectorStore(base, kb);
+  const inputs = (tied.separatingInputs ?? []).map(({ input }) => input);
+  assert.ok(inputs.includes("hybridSearch") && inputs.includes("costSensitivity"));
+  assert.match(tied.tieNote ?? "", /narrow the tie/);
+  const topCount = (result: ReturnType<typeof recommendVectorStore>) => {
+    const all = [...result.recommendations, ...result.otherEligible];
+    return all.filter(({ score }) => score === all[0]?.score).length;
+  };
+  for (const extra of [{ hybridSearch: "preferred" as const }, { costSensitivity: "high" as const }, { quantization: "preferred" as const }]) {
+    assert.ok(topCount(recommendVectorStore({ ...base, ...extra }, kb)) < topCount(tied), JSON.stringify(extra));
+  }
+  assert.ok(!inputs.includes("vectorCount"), "a stated input is never suggested");
+});
+
+test("tied stores are ordered by how well established their catalog facts are", () => {
+  const confidence = new Map(kb.vectorDatabases.map(({ id, confidence: level }) => [id, level]));
+  const result = recommendVectorStore({ vectorCount: 5000, deploymentRequired: ["embedded"] }, kb);
+  const levels = result.recommendations.map(({ id }) => confidence.get(id));
+  assert.deepEqual(levels, [...levels].sort((left, right) => (left === "high" ? 0 : 1) - (right === "high" ? 0 : 1)));
+});
+
+test("a preferred capability gives half credit for partial support", () => {
+  const result = recommendVectorStore({ hybridSearch: "preferred" }, kb);
+  const all = [...result.recommendations, ...result.otherEligible];
+  const score = (id: string) => all.find((candidate) => candidate.id === id)?.score ?? 0;
+  // Capability fit carries a 0.3 weight: full support adds 12 points to it (3.6), partial adds 6 (1.8).
+  assert.equal(Math.round((score("qdrant") - score("faiss")) * 100) / 100, 3.6);
+  assert.equal(Math.round((score("pgvector") - score("faiss")) * 100) / 100, 1.8);
 });
 
 test("embedding cost sensitivity changes the ranking only when declared", () => {
