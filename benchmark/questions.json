@@ -805,19 +805,85 @@
     },
     {
       "id": "q21",
-      "category": "knowledge",
-      "question": "Is there a Postgres extension for vector search?",
-      "tool": "search_rag_knowledge",
+      "category": "understanding",
+      "question": "Our system must run offline on our own machines, answer in 50 ms at 2,000 queries a second, and abstain correctly 99% of the time. Is that realistic?",
+      "tool": "analyze_rag_specification",
       "arguments": {
-        "query": "postgres vector extension",
-        "limit": 5
+        "workload": {
+          "constraints": {
+            "strength": "required",
+            "value": [
+              "offline"
+            ]
+          },
+          "corpus": {
+            "documentCount": {
+              "strength": "context",
+              "value": 5000
+            },
+            "formats": {
+              "strength": "required",
+              "value": [
+                "pdf"
+              ]
+            }
+          },
+          "latency": {
+            "p95Ms": {
+              "strength": "required",
+              "value": 50
+            }
+          },
+          "quality": {
+            "abstentionAccuracy": {
+              "strength": "required",
+              "value": 0.99
+            }
+          },
+          "security": {
+            "aclStrategy": {
+              "strength": "required",
+              "value": "none"
+            }
+          },
+          "reliability": {
+            "localOnly": {
+              "strength": "required",
+              "value": true
+            }
+          },
+          "traffic": {
+            "peakQps": {
+              "strength": "required",
+              "value": 2000
+            }
+          }
+        }
       },
       "checks": [
         {
-          "why": "pgvector is among the results.",
-          "path": "result.results[*].id",
+          "why": "A 50 ms budget leaves no time to generate an answer.",
+          "path": "result.feasibilityWarnings[*].code",
           "op": "includes",
-          "value": "pgvector"
+          "value": "LATENCY_LEAVES_NO_GENERATION_TIME"
+        },
+        {
+          "why": "About 100 requests are in flight at peak, which every stage must serve.",
+          "path": "result.feasibilityWarnings[*].code",
+          "op": "includes",
+          "value": "HIGH_IN_FLIGHT_REQUESTS"
+        },
+        {
+          "why": "A 99% target needs at least 300 clean test cases to demonstrate.",
+          "path": "result.feasibilityWarnings[*].message",
+          "op": "matches",
+          "value": "at least 300"
+        },
+        {
+          "why": "Hard targets are warnings, not a refusal: the workload can still be designed.",
+          "path": "result.canSelectArchitecture",
+          "op": "equals",
+          "value": true
         }
       ]
     },

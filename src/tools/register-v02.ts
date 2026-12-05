@@ -30,16 +30,21 @@ const workloadInput = { workload: WorkloadSpecificationSchema };
 const resolutionDescription = "When the result identifies a family, capability, or strategy without an exact artifact, the calling LLM must research current candidates, select and pin a compliant implementation, and record the rationale before evaluation.";
 
 export function registerV02Tools(server: McpServer): void {
-  register(server, "analyze_rag_specification", "Normalize a RAG workload, infer task intent from ordinary-language descriptions and examples, and return contradictions, unknowns, or short plain-language clarification questions.", workloadInput,
+  register(server, "analyze_rag_specification", "Normalize a RAG workload, infer task intent from ordinary-language descriptions and examples, and return contradictions, unknowns, or short plain-language clarification questions. feasibilityWarnings flags targets that are consistent but hard or impossible to meet or to demonstrate (latency left for generation, requests in flight, evaluation-set size for quality targets, recovery time against the downtime budget, sub-minute index updates), each with its basis, a suggestion and a citation; they never block a design.", workloadInput,
     ({ workload }) => analyzeWorkloadSpecification(workload, loadKnowledgeBase()),
-    (result) => result.canSelectArchitecture ? "Specification is complete enough for architecture selection." : `Specification needs ${result.clarificationQuestions.length} clarification(s).`);
+    (result) => [
+      result.canSelectArchitecture ? "Specification is complete enough for architecture selection." : `Specification needs ${result.clarificationQuestions.length} clarification(s).`,
+      ...(result.feasibilityWarnings.length > 0
+        ? [`${result.feasibilityWarnings.length} feasibility warning(s): ${result.feasibilityWarnings.map(({ message }) => message).join(" ")}`]
+        : [])
+    ].join(" "));
 
   // The human summary must describe the complete design even when the structured
   // response is filtered (capabilityComponents or include), so the full unfiltered
   // result is kept per response for the summarize step.
   const designSections = ["architecture", "blueprint", "capabilitySelection", "selections"] as const;
   const summarySources = new WeakMap<object, Parameters<typeof summarizeImplementationDesign>[0]>();
-  register(server, "design_rag_implementation", "Compose a constraint-safe architecture and return a versioned component-capability selection contract plus an extensive LLM-readable rationale, blueprint, alternatives, processing, retrieval, generation, operations, and evaluation guidance.", {
+  register(server, "design_rag_implementation", "Compose a constraint-safe architecture and return a versioned component-capability selection contract plus an extensive LLM-readable rationale, blueprint, alternatives, processing, retrieval, generation, operations, and evaluation guidance. Targets that are hard or impossible to meet or demonstrate are returned in feasibilityWarnings and listed in the summary; they do not block the design.", {
     workload: WorkloadSpecificationSchema,
     capabilityComponents: z.array(z.string().min(1)).max(20).optional()
       .describe("Return full capability requirements only for these components; the rest are summarized in capabilitySelection.omittedComponents. Omit for all components inline."),
@@ -68,12 +73,15 @@ export function registerV02Tools(server: McpServer): void {
           }
         : capabilitySelection;
       const metadataPrerequisites = buildMetadataPrerequisites(analysis.taskIntentInference);
+      // Like metadataPrerequisites, warnings are always returned, whatever sections or detail are requested.
+      const feasibility = analysis.feasibilityWarnings.length > 0 ? { feasibilityWarnings: analysis.feasibilityWarnings } : {};
       const fullResponse = {
         architecture,
         blueprint,
         capabilitySelection: filteredSelection,
         selections: buildSystemSelections(workload, architecture.selectedComponentIds, kb, architecture.retrievalPlan.map(({ id }) => id)),
-        ...(metadataPrerequisites ? { metadataPrerequisites } : {})
+        ...(metadataPrerequisites ? { metadataPrerequisites } : {}),
+        ...feasibility
       };
       const included = new Set(include ?? designSections);
       const compact = detailLevel !== "full";
@@ -92,10 +100,11 @@ export function registerV02Tools(server: McpServer): void {
             ...detail,
             ...Object.fromEntries(designSections.filter((section) => included.has(section)).map((section) => [section, sections[section]])),
             omittedSections: designSections.filter((section) => !included.has(section)),
-            ...(metadataPrerequisites ? { metadataPrerequisites } : {})
+            ...(metadataPrerequisites ? { metadataPrerequisites } : {}),
+            ...feasibility
           }
         : compact
-          ? { ...detail, ...sections, ...(metadataPrerequisites ? { metadataPrerequisites } : {}) }
+          ? { ...detail, ...sections, ...(metadataPrerequisites ? { metadataPrerequisites } : {}), ...feasibility }
           : fullResponse;
       summarySources.set(response, { ...fullResponse, capabilitySelection });
       return response;

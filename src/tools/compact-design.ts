@@ -21,6 +21,7 @@ export interface FullDesignSections {
 
 export const compactSummaryHeadings: readonly string[] = [
   "## Recommended implementation",
+  "## Feasibility warnings",
   "## Why this is the optimal eligible design",
   "## Selected configuration",
   "## Mandatory controls",

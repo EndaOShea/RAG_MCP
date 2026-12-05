@@ -12,6 +12,7 @@ import {
 } from "./vocabulary.js";
 import type { TaskIntentInference } from "../../schemas/capabilities.js";
 import { inferTaskIntent } from "./task-intent.js";
+import { type FeasibilityWarning, findFeasibilityWarnings } from "./feasibility.js";
 
 export type DecisionImpact = "critical" | "high" | "medium" | "low";
 
@@ -53,6 +54,8 @@ export type SpecificationAnalysis = {
   assumptions: SpecificationAssumption[];
   unknownValues: SpecificationUnknown[];
   contradictions: SpecificationContradiction[];
+  // Targets that are consistent but hard or impossible to meet or demonstrate. Never blocking.
+  feasibilityWarnings: FeasibilityWarning[];
   clarificationQuestions: ClarificationQuestion[];
   normalizationDiagnostics: VocabularyDiagnostic[];
   canSelectArchitecture: boolean;
@@ -380,6 +383,7 @@ export function analyzeWorkloadSpecification(
         })
     ],
     contradictions,
+    feasibilityWarnings: findFeasibilityWarnings(normalized),
     clarificationQuestions,
     normalizationDiagnostics,
     canSelectArchitecture:
@@ -523,6 +527,16 @@ function findContradictions(specification: WorkloadSpecification): Specification
       code: "PEAK_QPS_BELOW_AVERAGE",
       message: "Peak QPS cannot be lower than average QPS.",
       fields: ["traffic.averageQps", "traffic.peakQps"]
+    });
+  }
+
+  // A day's queries spread evenly give the lowest possible peak; a stated peak below that is impossible.
+  const dailyQueryCount = getKnownValue<number>(specification, "traffic.dailyQueryCount");
+  if (dailyQueryCount !== undefined && peakQps !== undefined && dailyQueryCount / 86400 > peakQps) {
+    contradictions.push({
+      code: "DAILY_QUERIES_EXCEED_PEAK",
+      message: `${dailyQueryCount} queries a day average ${Math.round(dailyQueryCount / 86400 * 100) / 100} a second, which is above the stated peak of ${peakQps} QPS; the peak cannot be lower than the daily average.`,
+      fields: ["traffic.dailyQueryCount", "traffic.peakQps"]
     });
   }
 
