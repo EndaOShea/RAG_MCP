@@ -152,7 +152,7 @@ export function registerV02Tools(server: McpServer): void {
   }, loadKnowledgeBase()),
   (result) => `Recommended ${result.recommendations[0]?.id ?? "no embedding option"}.`);
 
-  register(server, "recommend_vector_store", "Recommend vector stores using hard deployment and capability requirements before scored preferences. multiVector set to required excludes stores without reviewed multi-vector support; deploymentPreferred raises stores offering a preferred deployment without excluding others. Stores that share the top score are named in tieNote, and eligible stores beyond the first five are listed in otherEligible.", {
+  register(server, "recommend_vector_store", "Recommend vector stores using hard deployment and capability requirements before scored preferences. multiVector set to required excludes stores without reviewed multi-vector support; deploymentPreferred raises stores offering a preferred deployment without excluding others. A preferred capability earns half credit for partial support. Stores that share the top score are named in tieNote, ordered by how well established their catalog facts are, and separatingInputs lists the unstated inputs that would narrow the tie; eligible stores beyond the first five are listed in otherEligible.", {
     vectorCount: z.number().int().nonnegative().optional(), dimensions: z.number().int().positive().optional(),
     averageQps: z.number().nonnegative().optional(), peakQps: z.number().nonnegative().optional(), peakConcurrency: z.number().int().nonnegative().optional(),
     filterSelectivityPercent: z.number().min(0).max(100).optional(), tenantCount: z.number().int().nonnegative().optional(),
